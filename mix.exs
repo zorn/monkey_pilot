@@ -240,11 +240,14 @@ defmodule MonkeyPilot.MixProject do
       # title lint. The steps that call actionlint, Betterleaks, and cargo need
       # those tools installed (see the README).
       precommit: [
+        # Runs in a subprocess, as the CI setup action does before it compiles.
+        "cmd mix deps.get --check-locked",
         "compile --all-warnings --warnings-as-errors",
         "deps.unlock --check-unused",
         "format",
         "credo --strict",
-        "xref graph --label compile-connected --fail-above 0",
+        # Runs in a subprocess so `xref` checks the dev build, as CI does.
+        "cmd sh -c 'MIX_ENV=dev mix xref graph --label compile-connected --fail-above 0'",
         "sobelow --config",
         "deps.audit --ignore-file .deps-audit-ignore",
         # Runs in a subprocess because `compile` drops Hex's tasks from this
@@ -253,8 +256,11 @@ defmodule MonkeyPilot.MixProject do
         # Lints the GitHub workflows, as the Actionlint workflow does.
         "cmd actionlint",
         # Scans for secrets with `.betterleaksignore`, as the Secret Scan job
-        # does: the committed history, then staged and unstaged changes.
-        "cmd sh -c 'betterleaks git . --redact --no-banner --log-opts=HEAD && betterleaks git . --redact --no-banner --staged && betterleaks git . --redact --no-banner --pre-commit'",
+        # does: the committed history with merge diffs, then staged and
+        # unstaged changes. Betterleaks 2 drops these flags, so the scan stops
+        # first with a clear message when a different major version is on the
+        # PATH. The README says how to install 1.10.1.
+        "cmd sh -c 'case $(betterleaks version) in 1.*) ;; *) echo Precommit needs Betterleaks 1.x, see the README >&2; exit 1 ;; esac && betterleaks git . --redact --no-banner --log-opts=\"--diff-merges=first-parent HEAD\" && betterleaks git . --redact --no-banner --staged && betterleaks git . --redact --no-banner --pre-commit'",
         # Runs in a subprocess because ExDoc is a dev-only dependency.
         "cmd sh -c 'MIX_ENV=dev mix docs --warnings-as-errors'",
         # The Rust Quality workflow's checks for the Tauri shell. `cargo fmt`

@@ -34,11 +34,11 @@ inputs:
   install-rebar:
     required: false
     default: "true"
-    description: By default, we will install Rebar (mix local.rebar --force).
+    description: By default, setup-beam installs Rebar.
   install-hex:
     required: false
     default: "true"
-    description: By default, we will install Hex (mix local.hex --force).
+    description: By default, setup-beam installs Hex.
   cache-key:
     required: false
     # Bump this to discard the cached `_build`, for example when Boundary
@@ -63,6 +63,8 @@ runs:
       with:
         version-file: .tool-versions
         version-type: strict
+        install-hex: ${{ inputs.install-hex }}
+        install-rebar: ${{ inputs.install-rebar }}
 
     - name: Get deps cache
       uses: actions/cache@v6
@@ -103,20 +105,6 @@ runs:
         mix deps.clean --all
         mix clean
       shell: sh
-
-    - name: Install Rebar
-      run: |
-        cd ${{ inputs.working-directory }}
-        mix local.rebar --force
-      shell: sh
-      if: inputs.install-rebar == 'true'
-
-    - name: Install Hex
-      run: |
-        cd ${{ inputs.working-directory }}
-        mix local.hex --force
-      shell: sh
-      if: inputs.install-hex == 'true'
 
     # `--check-locked` fails when resolving deps would change `mix.lock`, for
     # example when `mix.exs` changed a dependency but the lockfile was not

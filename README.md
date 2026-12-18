@@ -72,11 +72,22 @@ Before you commit, run the same checks CI runs:
 mix precommit
 ```
 
-Besides the Mix checks, it lints the GitHub workflows with actionlint, scans for secrets with Betterleaks, and checks the Rust shell with cargo. Install the two extra tools once:
+Besides the Mix checks, it lints the GitHub workflows with actionlint, scans for secrets with Betterleaks, and checks the Rust shell with cargo. Install the two extra tools once. actionlint comes from Homebrew:
 
 ```sh
-brew install actionlint betterleaks
+brew install actionlint
 ```
+
+Betterleaks must be version 1.10.1, the version CI pins. Homebrew now installs Betterleaks 2, which drops the flags `precommit` uses, so install the 1.10.1 release binary instead. On Apple silicon:
+
+```sh
+curl -fsSLO https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_darwin_arm64.tar.gz
+echo "ca91eb3b006f15478411f235b5e2712fb15cea74f6701ebadc2364efe0af1403  betterleaks_1.10.1_darwin_arm64.tar.gz" | shasum -a 256 --check
+tar -xzf betterleaks_1.10.1_darwin_arm64.tar.gz betterleaks
+mkdir -p ~/.local/bin && mv betterleaks ~/.local/bin/
+```
+
+Make sure `~/.local/bin` is on your `PATH`, and run `betterleaks version` to confirm it prints `1.10.1`. If Homebrew already installed 1.10.1 for you, run `brew pin betterleaks` instead, so `brew upgrade` leaves it alone.
 
 ### Run it in a browser instead
 

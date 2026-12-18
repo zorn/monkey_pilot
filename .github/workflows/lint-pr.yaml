@@ -6,10 +6,14 @@ name: "Lint PR"
 # `pull-requests: read` below covers. Adapted from Flick.
 on:
   pull_request:
+    # `labeled` and `unlabeled` rerun the check when a skip label in
+    # `ignoreLabels` is added or removed.
     types:
       - opened
       - edited
       - synchronize
+      - labeled
+      - unlabeled
 
 permissions:
   pull-requests: read

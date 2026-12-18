@@ -119,13 +119,20 @@ jobs:
       # the history reachable from `main`. Without a range, Betterleaks scans
       # every fetched branch, and one branch's finding then fails every other
       # branch's run.
+      #
+      # The pull request range ends at the branch's own head, not at `HEAD`,
+      # which is GitHub's temporary merge commit and would report the branch's
+      # changes a second time. `--diff-merges=first-parent` scans the diff of
+      # each merge commit, which `git log -p` skips by default. Without it, a
+      # secret added while resolving a merge conflict goes unseen.
       - name: Scan git history for secrets
         env:
           BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ -n "$BASE_REF" ]; then
-            range="origin/${BASE_REF}..HEAD"
+            range="origin/${BASE_REF}..${HEAD_SHA}"
           else
             range="HEAD"
           fi
-          betterleaks git . --redact --no-banner --verbose --log-opts="$range"
+          betterleaks git . --redact --no-banner --verbose --log-opts="--diff-merges=first-parent $range"
