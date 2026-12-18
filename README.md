@@ -1,5 +1,11 @@
 # MonkeyPilot
 
+**Automated QA for teams without a tester.**
+
+MonkeyPilot is an open source QA tool: automated testers walk through your web or mobile app before each release, following test plans that live in your repo.
+
+MonkeyPilot is in early development. The repo holds the project skeleton, a Phoenix LiveView app in a Tauri desktop shell, and it cannot run tests yet.
+
 ## Run MonkeyPilot locally on macOS
 
 MonkeyPilot is a Phoenix LiveView app that runs as a macOS desktop app inside a [Tauri](https://tauri.app/) shell. The same app also runs in a web browser, which is handy for quick UI work.
@@ -114,11 +120,3 @@ open -W --stdout $(tty) --stderr $(tty) tauri/target/release/bundle/macos/Monkey
 ```
 
 The bundle is not signed or notarized, so it is for trying a release build on your own Mac, not for sharing.
-
-## Learn more
-
-* Official website: https://www.phoenixframework.org/
-* Guides: https://phoenix.hexdocs.pm/overview.html
-* Docs: https://phoenix.hexdocs.pm
-* Forum: https://elixirforum.com/c/phoenix-forum
-* Source: https://github.com/phoenixframework/phoenix
