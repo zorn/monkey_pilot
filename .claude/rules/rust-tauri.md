@@ -49,4 +49,4 @@ Do not add another channel, such as Tauri commands or a custom socket, without a
 - Keep Rust minimal. Business logic belongs in Elixir. Rust handles only the native window and the process lifecycle.
 - Do not add Tauri commands (`#[tauri::command]`) for work that Phoenix and LiveView can do.
 - The `SECRET_KEY_BASE` in `lib.rs` is a placeholder for local desktop use only, never a web deployment.
-- Before you push, run `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` in `tauri/`. CI will enforce both, with `cargo test`.
+- The Rust Quality workflow (`.github/workflows/rust-quality.yaml`) runs `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test` in `tauri/`. `mix precommit` runs the same three, so run it before you push.

@@ -1,0 +1,123 @@
+name: Rust Quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# Cancel any in-progress instances of this workflow when this instance is triggered.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The Rust equivalents of the Elixir checks: `cargo fmt` mirrors
+# `mix format --check-formatted`, and `cargo clippy -D warnings` mirrors Credo
+# `--strict` with warnings as errors. `cargo test` runs even though the shell
+# has no tests yet, so a new test runs as soon as someone adds it. Adapted from
+# LocalCents's workflow of the same name.
+jobs:
+  # The Tauri desktop shell. Its Cargo.toml has a path dependency on
+  # `../deps/elixirkit/elixirkit_rs`, which only exists after `mix deps.get`
+  # materializes the gitignored Mix `deps/` tree — so we run the Elixir setup
+  # (deps only, no compile) before any cargo command. Compiling the crate also
+  # links the Tauri/WebKitGTK system libraries, installed via apt below.
+  tauri:
+    name: Tauri Shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MIX_ENV: dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      # Tauri v2 links against WebKitGTK and friends at compile time, so even a
+      # `clippy`/`test` build (no bundling) needs these system libraries present.
+      # `libgtk-3-dev` arrives transitively via `libwebkit2gtk-4.1-dev`, and
+      # `libssl-dev` is preinstalled on the Ubuntu runner, so neither is listed.
+      #
+      # Guardrails against a flaky apt mirror. Each attempt runs under a `timeout`,
+      # so a hung fetch is killed and retried on a fresh mirror rather than riding
+      # the job to its budget. The cap is per-attempt, not whole-step — a
+      # whole-step cap would let the first hang consume the budget before any retry
+      # runs. 5 minutes clears a slow-but-healthy WebKitGTK download (25 MB+ of
+      # `-dev` packages) while still catching a real hang; the job's own
+      # `timeout-minutes: 20` is the outer backstop. `Acquire::Retries` handles a
+      # per-file blip underneath.
+      - name: Install Tauri system dependencies
+        run: |
+          install_deps() {
+            sudo timeout 300 apt-get update -o Acquire::Retries=3 \
+              && sudo timeout 300 apt-get install -y -o Acquire::Retries=3 \
+                libwebkit2gtk-4.1-dev \
+                libayatana-appindicator3-dev \
+                librsvg2-dev \
+                libxdo-dev
+          }
+          for attempt in 1 2; do
+            if install_deps; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 2 ]; then
+              echo "::warning::apt install attempt ${attempt} failed or timed out; retrying in 5s" >&2
+              sleep 5
+            fi
+          done
+          echo "::error::apt install failed after 2 attempts" >&2
+          exit 1
+
+      # Fetch Mix deps so the `elixirkit_rs` path dependency resolves. We skip
+      # dep/app compilation (`build-*: false`) — only the `deps/` source tree is
+      # needed for cargo to see the path dependency.
+      - name: Setup Elixir Project
+        uses: ./.github/actions/elixir-setup
+        with:
+          build-deps: false
+          build-app: false
+          build-cache: false
+
+      # The cache is about 700 MB. Only `main` saves it, so pull request branches
+      # restore `main`'s copy without each saving their own and evicting the
+      # Elixir caches from the repo's 10 GB cache limit.
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      # `tauri.conf.json` bundles `target/rel` (the Elixir release) as a resource,
+      # and the `tauri-build` build script fails the compile if that path is
+      # missing — but the release only exists after a full `cargo tauri build`,
+      # which we deliberately don't run here. An empty placeholder directory
+      # satisfies the existence check so `clippy`/`test` can compile the crate.
+      - name: Create placeholder release resource directory
+        run: mkdir -p tauri/target/rel
+
+      # `cargo fmt` runs WITHOUT `--all`: `--all` also reformats local path
+      # dependencies, and `elixirkit_rs` lives inside the repo's Cargo workspace
+      # directory without being a member, which makes `cargo metadata` (and thus
+      # `cargo fmt --all`) error out. Dropping `--all` formats only the Tauri
+      # crate's own sources, which is all we own here.
+      - name: Check formatting
+        run: cargo fmt --check
+        working-directory: tauri
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+        working-directory: tauri
+        if: always()
+
+      - name: Run tests
+        run: cargo test
+        working-directory: tauri
+        if: always()

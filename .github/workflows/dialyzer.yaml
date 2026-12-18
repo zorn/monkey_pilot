@@ -1,0 +1,65 @@
+name: Run Dialyzer
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# Cancel any in-progress instances of this workflow when this instance is triggered.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Run Dialyzer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      MIX_ENV: dev
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Elixir Project
+        uses: ./.github/actions/elixir-setup
+        id: beam
+        with:
+          build-app: false
+
+      # `mix.exs` points Dialyxir's PLTs at `_build/plts`, so this cache holds
+      # them. Building the PLTs from nothing takes several minutes. The PLTs
+      # hold OTP and dependency modules, not ours, so the key tracks the
+      # runtime versions and the dependency configuration only. An edit to
+      # `lib/` reuses the cached PLTs without saving a new copy.
+      - name: Restore PLT cache
+        uses: actions/cache@v6
+        id: plt_cache
+        with:
+          key: plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('mix.lock', 'mix.exs') }}
+          restore-keys: |
+            plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+            plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-
+          path: _build/plts
+
+      # Builds the PLTs when no cache matched exactly, and updates a partial
+      # match. A retried job deletes the restored PLTs first, because Dialyxir
+      # keeps a PLT whose saved hash still matches, even with `--plt`. That
+      # way a bad cached PLT can't fail the retry too.
+      - name: Create PLTs
+        if: steps.plt_cache.outputs.cache-hit != 'true' || github.run_attempt != '1'
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          if [ "$RUN_ATTEMPT" != "1" ]; then
+            rm -rf _build/plts
+          fi
+          mix dialyzer --plt
+
+      - name: Run Dialyzer
+        run: mix dialyzer --format github

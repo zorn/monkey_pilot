@@ -1,0 +1,136 @@
+name: Setup Elixir Project
+description: Checks out the code, configures Elixir, fetches dependencies, and manages build caching.
+inputs:
+  #################################################################
+  # Everything below this line is optional.
+  #
+  # It's designed to make compiling a reasonably standard Elixir
+  # codebase "just work," though there may be speed gains to be had
+  # by tweaking these flags.
+  #################################################################
+  working-directory:
+    required: false
+    description: the working directory of the elixir project
+    default: "."
+  build-deps:
+    required: false
+    default: "true"
+    description: True if we should compile dependencies
+  build-app:
+    required: false
+    default: "true"
+    description: True if we should compile the application itself
+  build-flags:
+    required: false
+    default: "--all-warnings"
+    description: Flags to pass to mix compile
+  build-cache:
+    required: false
+    default: "true"
+    description: >-
+      True if we should restore and save the `_build` cache. A job that compiles
+      nothing should pass false, so it never saves an empty `_build` over the
+      key a compiling job uses.
+  install-rebar:
+    required: false
+    default: "true"
+    description: By default, setup-beam installs Rebar.
+  install-hex:
+    required: false
+    default: "true"
+    description: By default, setup-beam installs Hex.
+  cache-key:
+    required: false
+    # Bump this to discard the cached `_build`, for example when Boundary
+    # reports "unknown module ... is listed as an export" for a module that
+    # exists. An incremental compile over a stale cache can cause that.
+    # See https://github.com/sasa1977/boundary/issues/72
+    default: "v1"
+    description: If you need to reset the cache for some reason, you can change this key.
+outputs:
+  otp-version:
+    description: "Exact OTP version selected by the BEAM setup step"
+    value: ${{ steps.beam.outputs.otp-version }}
+  elixir-version:
+    description: "Exact Elixir version selected by the BEAM setup step"
+    value: ${{ steps.beam.outputs.elixir-version }}
+runs:
+  using: "composite"
+  steps:
+    - name: Setup elixir
+      uses: erlef/setup-beam@v1
+      id: beam
+      with:
+        version-file: .tool-versions
+        version-type: strict
+        install-hex: ${{ inputs.install-hex }}
+        install-rebar: ${{ inputs.install-rebar }}
+
+    - name: Get deps cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ inputs.working-directory }}/deps/
+        key: deps-${{ inputs.cache-key }}-${{ runner.os }}-${{ hashFiles('**/mix.lock') }}
+        restore-keys: |
+          deps-${{ inputs.cache-key }}-${{ runner.os }}-
+
+    - name: Get build cache
+      uses: actions/cache@v6
+      id: build-cache
+      if: inputs.build-cache == 'true'
+      with:
+        path: ${{ inputs.working-directory }}/_build/${{env.MIX_ENV}}/
+        key: build-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ env.MIX_ENV }}-${{ hashFiles('**/mix.lock') }}
+        restore-keys: |
+          build-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ env.MIX_ENV }}-
+
+    - name: Get Hex cache
+      uses: actions/cache@v6
+      id: hex-cache
+      with:
+        path: ~/.hex
+        key: build-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('**/mix.lock') }}
+        restore-keys: |
+          build-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
+
+    # In my experience, I have issues with incremental builds maybe 1 in 100
+    # times that are fixed by doing a full recompile.
+    # In order to not waste dev time on such trivial issues (while also reaping
+    # the time savings of incremental builds for *most* day-to-day development),
+    # I force a full recompile only on builds that we retry.
+    - name: Clean to rule out incremental build as a source of flakiness
+      if: github.run_attempt != '1'
+      run: |
+        cd ${{ inputs.working-directory }}
+        mix deps.clean --all
+        mix clean
+      shell: sh
+
+    # `--check-locked` fails when resolving deps would change `mix.lock`, for
+    # example when `mix.exs` changed a dependency but the lockfile was not
+    # committed.
+    - name: Install Dependencies
+      run: |
+        cd ${{ inputs.working-directory }}
+        mix deps.get --check-locked
+      shell: sh
+
+    # Normally we'd use `mix deps.compile` here, however that incurs a large
+    # performance penalty when the dependencies are already fully compiled:
+    # https://elixirforum.com/t/github-action-cache-elixir-always-recompiles-dependencies-elixir-1-13-3/45994/12
+    #
+    # According to Jose Valim at the above link `mix loadpaths` will check and
+    # compile missing dependencies
+    - name: Compile Dependencies
+      run: |
+        cd ${{ inputs.working-directory }}
+        mix loadpaths
+      shell: sh
+      if: inputs.build-deps == 'true'
+
+    - name: Compile Application
+      run: |
+        cd ${{ inputs.working-directory }}
+        mix compile ${{ inputs.build-flags }}
+      shell: sh
+      if: inputs.build-app == 'true'

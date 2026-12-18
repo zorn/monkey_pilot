@@ -4,8 +4,8 @@ MonkeyPilot is an open source QA tool for small teams without a tester. Automate
 
 - **Before you write or edit code, read [`CODING_STANDARDS.md`](CODING_STANDARDS.md).** It is the index of how code is written here, and it links each rule's authoritative home
 - Use `mix precommit` alias when you are done with all changes and fix any pending issues
-- Add every new CI check to the `precommit` alias in `mix.exs`, unless it needs a tool that isn't a Mix task. `precommit` mirrors CI's Mix checks, so a green local run predicts a green pull request
-- Branch each pull request from an up-to-date `main`, not from whatever is checked out: `git switch main && git pull`, then `git switch -c <name>`. Branching off another feature branch stacks the two, so the new pull request inherits the other's commits. Until CI exists, changes go straight to `main` instead (see [#1](https://github.com/zorn/monkey_pilot/issues/1))
+- Add every new CI check to the `precommit` alias in `mix.exs`. `precommit` mirrors every CI check except the pull request title lint, including the Rust, actionlint, and Betterleaks checks, so a green local run predicts a green pull request
+- Branch each pull request from an up-to-date `main`, not from whatever is checked out: `git switch main && git pull`, then `git switch -c <name>`. Branching off another feature branch stacks the two, so the new pull request inherits the other's commits.
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 - The browser pipeline sets a strict Content-Security-Policy in `lib/monkey_pilot_web/router.ex`. A new outside script, analytics snippet, or inline `<script>` is blocked until the policy allows it, so check the browser console for CSP errors when something fails to load
 

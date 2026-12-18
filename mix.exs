@@ -24,6 +24,14 @@ defmodule MonkeyPilot.MixProject do
       # docs/testing-coverage.md.
       test_coverage: [tool: ExCoveralls],
 
+      # Keeps the PLTs in `_build/plts`, the path the Dialyzer workflow caches.
+      # Building them from nothing takes several minutes. Not under `priv`,
+      # because `mix release` copies all of `priv` into the desktop app.
+      dialyzer: [
+        plt_core_path: "_build/plts",
+        plt_local_path: "_build/plts"
+      ],
+
       # Docs
       name: "MonkeyPilot",
       source_url: "https://github.com/zorn/monkey_pilot",
@@ -155,7 +163,7 @@ defmodule MonkeyPilot.MixProject do
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_view, "~> 1.2.0"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
-      {:phoenix_live_dashboard, "~> 0.8.3"},
+      {:phoenix_live_dashboard, "~> 0.9.1"},
       {:lazy_html, ">= 0.1.0", only: :test},
 
       # For building and serving front-end assets.
@@ -228,20 +236,34 @@ defmodule MonkeyPilot.MixProject do
         "esbuild monkey_pilot --minify",
         "phx.digest"
       ],
-      # Mirrors the Mix checks CI will run, fastest first.
+      # Mirrors every check CI runs, fastest first, except the pull request
+      # title lint. The steps that call actionlint, Betterleaks, and cargo need
+      # those tools installed (see the README).
       precommit: [
+        # Runs in a subprocess, as the CI setup action does before it compiles.
+        "cmd mix deps.get --check-locked",
         "compile --all-warnings --warnings-as-errors",
         "deps.unlock --check-unused",
         "format",
         "credo --strict",
-        "xref graph --label compile-connected --fail-above 0",
+        # Runs in a subprocess so `xref` checks the dev build, as CI does.
+        "cmd sh -c 'MIX_ENV=dev mix xref graph --label compile-connected --fail-above 0'",
         "sobelow --config",
         "deps.audit --ignore-file .deps-audit-ignore",
         # Runs in a subprocess because `compile` drops Hex's tasks from this
         # code path ("task could not be found").
         "cmd mix hex.audit",
+        # Lints the GitHub workflows, as the Actionlint workflow does.
+        "cmd actionlint",
+        # Scans for secrets as the Secret Scan job does: the committed
+        # history, staged and unstaged changes, and new untracked files.
+        "cmd bin/secret-scan",
         # Runs in a subprocess because ExDoc is a dev-only dependency.
         "cmd sh -c 'MIX_ENV=dev mix docs --warnings-as-errors'",
+        # The Rust Quality workflow's checks for the Tauri shell. `cargo fmt`
+        # fixes formatting, as `format` does above. The Tauri build script
+        # needs `target/rel` to exist.
+        "cmd sh -c 'cd tauri && mkdir -p target/rel && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test'",
         # Runs in a subprocess so Dialyzer checks the dev build, as CI does.
         "cmd sh -c 'MIX_ENV=dev mix dialyzer'",
         "test --warnings-as-errors"
