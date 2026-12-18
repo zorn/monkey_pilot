@@ -1,0 +1,52 @@
+---
+paths:
+  - "tauri/**"
+---
+
+# Tauri and Rust
+
+MonkeyPilot uses [Tauri v2](https://tauri.app/) to package the Phoenix LiveView app as a desktop application. Tauri is a thin native shell: it starts the Phoenix server as a child process and opens a WebView window on it. Why the app is shaped this way: [ADR 0001](../../docs/adr/0001-desktop-first-tauri-shell.md). This file is adapted from LocalCents's rule of the same name.
+
+## How it works
+
+1. Rust creates an `elixirkit::PubSub` listener on a random TCP port.
+2. Rust starts the Elixir process (see dev and release below) and passes the PubSub URL in the `ELIXIRKIT_PUBSUB` environment variable.
+3. Once the endpoint is up, `MonkeyPilot.Application` sends `"ready"` on the `"messages"` PubSub channel.
+4. Rust responds with `create_window()`, which opens the `main` WebView window on `http://127.0.0.1:<PORT>`. `PORT` defaults to 4000, the same default Phoenix uses, so a worktree on another port opens its own app.
+5. When the shell exits, `ElixirKit.PubSub`'s `on_exit` stops the Elixir app with it.
+
+The UI is entirely Phoenix LiveView. Tauri adds nothing but the native window.
+
+## ElixirKit
+
+`elixirkit` is a Mix dependency that ships a Rust crate at `deps/elixirkit/elixirkit_rs`, so `mix deps.get` must run before any `cargo` command. It provides two things:
+
+- **`PubSub`**: a TCP bridge. Rust listens, and Elixir connects and sends messages. This is the only channel between Rust and Elixir.
+- **Command helpers**: `elixirkit::mix(task, args)` builds a `mix` command, and `elixirkit::release(dir, name)` builds a command that runs an Elixir release.
+
+Do not add another channel, such as Tauri commands or a custom socket, without a strong reason. The PubSub bridge is the intended extension point.
+
+## Dev and release
+
+`elixir_command()` in `tauri/src/lib.rs` picks the Elixir command by build mode:
+
+- **Debug (`cargo tauri dev`)** runs `mix phx.server` from the project root, one directory above `tauri/`. Code reloading works as it does in a browser.
+- **Release (`cargo tauri build`)** runs the Elixir release bundled in the app's resource directory. `beforeBuildCommand` in `tauri.conf.json` builds it into `tauri/target/rel`:
+
+  ```
+  MIX_ENV=prod mix do compile + assets.deploy + release --overwrite --path tauri/target/rel
+  ```
+
+  The release gets `PHX_SERVER=true`, `PHX_HOST=127.0.0.1`, `PORT`, and a placeholder `SECRET_KEY_BASE`.
+
+`tauri.conf.json` bundles `target/rel` as a resource, and the Tauri build script fails when that folder is missing. `beforeDevCommand` creates it for `cargo tauri dev`. Before a plain `cargo` command, such as `cargo clippy`, run `mkdir -p tauri/target/rel` once.
+
+## Rust guidelines
+
+- Run `cargo tauri dev` from the project root to develop the desktop app, not `cargo run`.
+- Run `cargo tauri build` to produce the release app bundle. Output lands in `tauri/target/release/bundle/`. The bundle is not signed or notarized, so it runs only on the machine that built it.
+- The crate's lib name is `monkey_pilot_lib`. The `_lib` suffix avoids a Windows linker conflict with the binary name.
+- Keep Rust minimal. Business logic belongs in Elixir. Rust handles only the native window and the process lifecycle.
+- Do not add Tauri commands (`#[tauri::command]`) for work that Phoenix and LiveView can do.
+- The `SECRET_KEY_BASE` in `lib.rs` is a placeholder for local desktop use only, never a web deployment.
+- Before you push, run `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` in `tauri/`. CI will enforce both, with `cargo test`.

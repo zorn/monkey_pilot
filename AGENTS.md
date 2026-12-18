@@ -9,6 +9,16 @@ MonkeyPilot is an open source QA tool for small teams without a tester. Automate
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
 - The browser pipeline sets a strict Content-Security-Policy in `lib/monkey_pilot_web/router.ex`. A new outside script, analytics snippet, or inline `<script>` is blocked until the policy allows it, so check the browser console for CSP errors when something fails to load
 
+### Area-specific conventions
+
+Conventions that matter for only one part of the tree live in `.claude/rules/`. Claude loads them when it reads a matching file, so they stay out of unrelated sessions:
+
+| Rule file | Loads when Claude reads |
+|---|---|
+| `.claude/rules/rust-tauri.md` | `tauri/**` |
+
+Because they load on read, a session that creates a new file in an area may not have seen them yet. Open the matching rule directly before starting new work there.
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content

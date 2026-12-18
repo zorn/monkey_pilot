@@ -1,13 +1,94 @@
 # MonkeyPilot
 
-To start your Phoenix server:
+## Run MonkeyPilot locally on macOS
 
-* Run `mix setup` to install and setup dependencies
-* Start Phoenix endpoint with `mix phx.server` or inside IEx with `iex -S mix phx.server`
+MonkeyPilot is a Phoenix LiveView app that runs as a macOS desktop app inside a [Tauri](https://tauri.app/) shell. The same app also runs in a web browser, which is handy for quick UI work.
 
-Now you can visit [`localhost:4000`](http://localhost:4000) from your browser.
+### Prerequisites
 
-Ready to run in production? Please [check our deployment guides](https://phoenix.hexdocs.pm/deployment.html).
+Install these once. The [Tauri prerequisites](https://tauri.app/start/prerequisites/) page has more detail.
+
+1. **Xcode Command Line Tools**, which provide the compiler and the macOS SDK. Full Xcode is not needed for the desktop app.
+
+   ```sh
+   xcode-select --install
+   ```
+
+2. **Erlang and Elixir**, at the versions in `.tool-versions`. With [asdf](https://asdf-vm.com/) and its `erlang` and `elixir` plugins, run this from the project root:
+
+   ```sh
+   asdf install
+   ```
+
+3. **Rust**, through [rustup](https://rustup.rs/):
+
+   ```sh
+   curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh
+   ```
+
+4. **The Tauri CLI**, which adds the `cargo tauri` command:
+
+   ```sh
+   cargo install tauri-cli --version "^2" --locked
+   ```
+
+### Set up the project
+
+From the project root, fetch the Elixir dependencies and the asset tools:
+
+```sh
+mix setup
+```
+
+Run `mix setup` before the first desktop build. The desktop shell builds against a Rust crate that ships inside the `elixirkit` Elixir dependency.
+
+### Launch the desktop app
+
+From the project root:
+
+```sh
+cargo tauri dev
+```
+
+This starts the Phoenix server and opens a MonkeyPilot window once the server is ready. The first launch compiles the Rust dependencies and takes a few minutes. Later launches take seconds.
+
+While it runs:
+
+- Changes to Elixir code, templates, and CSS reload in the window, as they do in a browser.
+- Server logs print in the terminal.
+- Quitting the app (`⌘Q`) stops the Phoenix server and ends `cargo tauri dev`.
+
+To run on a port other than 4000, for example beside another Phoenix app, set `PORT`. The server and the window both use it:
+
+```sh
+PORT=4001 cargo tauri dev
+```
+
+### Run it in a browser instead
+
+From the project root:
+
+```sh
+iex -S mix phx.server
+```
+
+Then visit [`localhost:4000`](http://localhost:4000).
+
+### Build a standalone app bundle
+
+To try a release build, which bundles its own Erlang runtime and needs no `mix`:
+
+```sh
+cargo tauri build
+```
+
+The app lands at `tauri/target/release/bundle/macos/MonkeyPilot.app`. To launch it with its logs in the terminal (this works in bash, zsh, and fish):
+
+```sh
+open -W --stdout $(tty) --stderr $(tty) tauri/target/release/bundle/macos/MonkeyPilot.app
+```
+
+The bundle is not signed or notarized, so it is for trying a release build on your own Mac, not for sharing.
 
 ## Learn more
 

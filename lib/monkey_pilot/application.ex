@@ -10,14 +10,28 @@ defmodule MonkeyPilot.Application do
 
   @impl Application
   def start(_type, _args) do
+    # Set when the Tauri desktop shell starts the app. See
+    # `.claude/rules/rust-tauri.md`.
+    pubsub = System.get_env("ELIXIRKIT_PUBSUB")
+
     children = [
       MonkeyPilotWeb.Telemetry,
       {DNSCluster, query: Application.get_env(:monkey_pilot, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: MonkeyPilot.PubSub},
+
+      # The bridge to the Tauri shell. Without `ELIXIRKIT_PUBSUB`, as under
+      # `mix phx.server` or in tests, it starts with `connect: :ignore` and does
+      # nothing, so the Phoenix side runs on its own. When the shell exits,
+      # the app stops with it. See https://hexdocs.pm/elixirkit/tauri.html.
+      {ElixirKit.PubSub, connect: pubsub || :ignore, on_exit: fn -> System.stop() end},
+
       # Start a worker by calling: MonkeyPilot.Worker.start_link(arg)
       # {MonkeyPilot.Worker, arg},
       # Start to serve requests, typically the last entry
-      MonkeyPilotWeb.Endpoint
+      MonkeyPilotWeb.Endpoint,
+
+      # Once the endpoint is up, tells the Tauri shell it can open its window.
+      {Task, fn -> if pubsub, do: ElixirKit.PubSub.broadcast("messages", "ready") end}
     ]
 
     # See https://elixir.hexdocs.pm/Supervisor.html

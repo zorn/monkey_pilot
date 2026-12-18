@@ -145,6 +145,11 @@ defmodule MonkeyPilot.MixProject do
       # Sobelow scans our code, and mix_audit scans `mix.lock`.
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
 
+      # Bridges the Elixir app and the Tauri desktop shell in `tauri/`: a
+      # PubSub over TCP, plus the Rust crate the shell builds against. See
+      # https://hexdocs.pm/elixirkit/tauri.html and ADR 0001.
+      {:elixirkit, github: "livebook-dev/elixirkit"},
+
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},
