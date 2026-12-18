@@ -5,6 +5,10 @@ on:
     branches:
       - main
   pull_request:
+  # Lets you run the workflow on `main` by hand, for example after GitHub
+  # skipped the push run because the squash commit's message quoted
+  # `[skip ci]`. Run it with `gh workflow run <file> --ref main`.
+  workflow_dispatch:
 
 permissions:
   contents: read
