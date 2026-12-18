@@ -1,0 +1,5 @@
+# Gitignored files a new worktrunk worktree needs. Build state comes along so
+# the first compile is incremental, not cold.
+_build/
+deps/
+.claude/settings.local.json
