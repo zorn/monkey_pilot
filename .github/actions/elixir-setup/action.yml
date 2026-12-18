@@ -24,6 +24,13 @@ inputs:
     required: false
     default: "--all-warnings"
     description: Flags to pass to mix compile
+  build-cache:
+    required: false
+    default: "true"
+    description: >-
+      True if we should restore and save the `_build` cache. A job that compiles
+      nothing should pass false, so it never saves an empty `_build` over the
+      key a compiling job uses.
   install-rebar:
     required: false
     default: "true"
@@ -68,6 +75,7 @@ runs:
     - name: Get build cache
       uses: actions/cache@v6
       id: build-cache
+      if: inputs.build-cache == 'true'
       with:
         path: ${{ inputs.working-directory }}/_build/${{env.MIX_ENV}}/
         key: build-${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ env.MIX_ENV }}-${{ hashFiles('**/mix.lock') }}

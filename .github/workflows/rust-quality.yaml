@@ -84,11 +84,16 @@ jobs:
         with:
           build-deps: false
           build-app: false
+          build-cache: false
 
+      # The cache is about 700 MB. Only `main` saves it, so pull request branches
+      # restore `main`'s copy without each saving their own and evicting the
+      # Elixir caches from the repo's 10 GB cache limit.
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # `tauri.conf.json` bundles `target/rel` (the Elixir release) as a resource,
       # and the `tauri-build` build script fails the compile if that path is

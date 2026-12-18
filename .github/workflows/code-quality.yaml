@@ -20,6 +20,10 @@ jobs:
     name: Formatting, Credo, and Unused Deps
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Names the environment so these jobs share the dev `_build` cache with
+    # the Dialyzer workflow.
+    env:
+      MIX_ENV: dev
 
     steps:
       - name: Checkout repository
@@ -59,6 +63,10 @@ jobs:
     name: Dependency Audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Names the environment so these jobs share the dev `_build` cache with
+    # the Dialyzer workflow.
+    env:
+      MIX_ENV: dev
 
     steps:
       - name: Checkout repository
