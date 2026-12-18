@@ -180,7 +180,7 @@ defmodule MonkeyPilot.MixProject do
       # The daisyUI Tailwind plugin that the generated `app.css` loads.
       {:daisyui,
        github: "saadeghi/daisyui",
-       tag: "v5.5.20",
+       tag: "v5.8.3",
        sparse: "packages/bundle",
        app: false,
        compile: false,
@@ -203,7 +203,7 @@ defmodule MonkeyPilot.MixProject do
       {:jason, "~> 1.2"},
 
       # For clustering nodes through DNS.
-      {:dns_cluster, "~> 0.2.0"},
+      {:dns_cluster, "~> 0.3.1"},
 
       # The HTTP server that runs the Phoenix endpoint.
       {:bandit, "~> 1.5"}
