@@ -40,18 +40,23 @@ defmodule MonkeyPilot.MixProject do
     ]
   end
 
+  # The decisions are globbed, so a new one publishes without an edit here.
+  # `about.md` leads them; `__template.md` does not match the glob on purpose.
   defp extras do
     [
       "README.md",
+      "docs/ubiquitous_language.md",
       "docs/module-boundaries.md",
       "docs/testing-coverage.md",
-      "docs/command-line-history.md"
-    ]
+      "docs/command-line-history.md",
+      "docs/adr/about.md"
+    ] ++ Enum.sort(Path.wildcard("docs/adr/0*.md"))
   end
 
   defp groups_for_extras do
     [
-      Guides: ~r{^docs/[^/]+\.md$}
+      Guides: ~r{^docs/[^/]+\.md$},
+      Decisions: ~r{docs/adr/}
     ]
   end
 
