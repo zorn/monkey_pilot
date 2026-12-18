@@ -28,6 +28,7 @@ defmodule MonkeyPilotWeb.ConnCase do
       import Plug.Conn
       import Phoenix.ConnTest
       import MonkeyPilotWeb.ConnCase
+      import TinyMaps
     end
   end
 

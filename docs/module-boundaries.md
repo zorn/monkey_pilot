@@ -1,0 +1,97 @@
+# Module Boundaries
+
+MonkeyPilot uses the [`boundary`](https://hexdocs.pm/boundary) library to keep its domain contexts isolated from one another and from the web layer. This document explains the rule, how the boundaries are arranged, and how a new context declares its own. The setup follows [Flick](https://github.com/zorn/flick/blob/main/docs/module-boundaries.md) and [LocalCents](https://github.com/zorn/local_cents/blob/main/docs/module-boundaries.md).
+
+## The rule
+
+> Call sites must go through a context's public API module. The context's internals are off-limits from the outside.
+
+Without enforcement, nothing stops a LiveView from calling a helper buried inside a context. That couples the caller to an implementation detail, so a later change to the context breaks call sites it never promised to support.
+
+Boundary turns the rule into a compile-time check. Each boundary lists the boundaries it may call (`deps`) and the modules of its own that others may call (`exports`). A reference that breaks either list is a compiler warning. `mix precommit` compiles with `--warnings-as-errors`, so the warning fails the build.
+
+## The boundaries in this app
+
+Every module belongs to exactly one boundary, chosen by its name. Each boundary declares itself with `use Boundary` in its root module.
+
+| Boundary | Declared in | Exports | May depend on |
+|---|---|---|---|
+| `MonkeyPilot` | `lib/monkey_pilot.ex` | — | — |
+| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | — |
+| `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilotWeb` |
+
+The app has no domain contexts yet, so the web layer depends on nothing.
+
+A boundary's root module is always callable by a boundary that depends on it. That module is the public API. `exports` only adds more modules to the public surface, such as the structs a context hands to its callers.
+
+The root `MonkeyPilot` boundary exports nothing, and nothing depends on it. It holds shared infrastructure, such as `MonkeyPilot.Mailer`, that no other boundary may call.
+
+A boundary can depend only on a sibling, its parent, or a dependency of an ancestor, and it sees only what that boundary exports. A module left inside the root `MonkeyPilot` boundary is therefore unreachable. That is why each context is a top-level boundary, even though its name sits under `MonkeyPilot.*`.
+
+`MonkeyPilot.Application` is top-level so that it can depend on `MonkeyPilotWeb` to build the supervision tree.
+
+### Alias references are checked too
+
+`mix.exs` sets `boundary: [default: [check: [aliases: true]]]`. By default, Boundary checks only function calls and struct expansions. A module named as a plain value, such as a Gettext backend in `use Gettext, backend: MonkeyPilotWeb.Gettext`, escapes that check. With alias checks on, a domain module that names any `MonkeyPilotWeb` module fails the build.
+
+## Adding a new context
+
+1. Create the context's public API module, for example `lib/monkey_pilot/test_plans.ex`.
+2. Declare it as a top-level boundary, and export only the data types that cross the boundary:
+
+   ```elixir
+   defmodule MonkeyPilot.TestPlans do
+     use Boundary, top_level?: true, deps: [], exports: [TestPlan]
+   end
+   ```
+
+3. Add it to the `deps` of each boundary that calls it, for example in `lib/monkey_pilot_web.ex`:
+
+   ```elixir
+   use Boundary, deps: [MonkeyPilot.TestPlans], exports: [Endpoint, Telemetry]
+   ```
+
+4. If the context needs a module from the root `MonkeyPilot` boundary, such as `MonkeyPilot.Mailer`, promote that module to a top-level leaf boundary instead of exporting it from `MonkeyPilot`.
+
+5. Update the table above.
+
+## See a violation
+
+Call the mailer from a controller, for example in `home/2` of `lib/monkey_pilot_web/controllers/page_controller.ex`:
+
+```elixir
+def home(conn, _params) do
+  _ = MonkeyPilot.Mailer.deliver(Swoosh.Email.new())
+  render(conn, :home)
+end
+```
+
+Then run `mix compile --warnings-as-errors`. The build fails with a warning that names the forbidden reference:
+
+```text
+warning: forbidden reference to MonkeyPilot.Mailer
+  (references from MonkeyPilotWeb to MonkeyPilot are not allowed)
+```
+
+Revert the demo edit afterward.
+
+## Useful commands
+
+```console
+# Print every boundary with its exports and deps.
+mix boundary.spec
+
+# Show external (library) dependencies grouped by boundary.
+mix boundary.find_external_deps
+
+# Generate Graphviz .dot files of the boundaries.
+mix boundary.visualize
+```
+
+## Troubleshooting
+
+**`unknown module X is listed as an export`**: an incremental compile can report an exported module as unknown when only the boundary file recompiled. This is a [known Boundary issue](https://github.com/sasa1977/boundary/issues/72). A clean compile resolves it:
+
+```console
+mix clean && mix compile
+```

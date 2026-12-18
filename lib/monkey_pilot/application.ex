@@ -3,9 +3,12 @@ defmodule MonkeyPilot.Application do
   # for more information on OTP Applications
   @moduledoc false
 
+  # Top-level, so the supervision tree can start the web layer.
+  use Boundary, top_level?: true, deps: [MonkeyPilotWeb]
+
   use Application
 
-  @impl true
+  @impl Application
   def start(_type, _args) do
     children = [
       MonkeyPilotWeb.Telemetry,
@@ -25,7 +28,7 @@ defmodule MonkeyPilot.Application do
 
   # Tell Phoenix to update the endpoint configuration
   # whenever the application is updated.
-  @impl true
+  @impl Application
   def config_change(changed, _new, removed) do
     MonkeyPilotWeb.Endpoint.config_change(changed, removed)
     :ok

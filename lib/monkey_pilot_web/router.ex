@@ -7,11 +7,45 @@ defmodule MonkeyPilotWeb.Router do
     plug :fetch_live_flash
     plug :put_root_layout, html: {MonkeyPilotWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+
+    # Our Content Security Policy, adapted from Flick's. Notes:
+    #
+    # - `img-src` allows `data:` URLs because Tailwind uses SVG data URLs for
+    #   icons.
+    # - `font-src` allows `data:` URLs because LiveDashboard's CSS embeds its
+    #   font as one.
+    # - `style-src` allows `'unsafe-inline'` for the inline styles that
+    #   LiveDashboard and the generated components set.
+    #
+    # `put_csp_nonce` below adds a per-request nonce to `script-src`, so the
+    # inline theme `<script>` in the root layout runs without opening
+    # `script-src` to `'unsafe-inline'`. The full policy stays a literal here,
+    # because Sobelow's `Config.CSP` check reads it statically.
+    #
+    # https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" =>
+        "default-src 'self'; img-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    }
+
+    plug :put_csp_nonce
   end
 
   pipeline :api do
     plug :accepts, ["json"]
+  end
+
+  # Generates a per-request nonce, assigns it to the conn so the root layout can
+  # stamp it onto its inline `<script>`, and splices it into the `script-src`
+  # directive of the CSP header set by `put_secure_browser_headers`.
+  defp put_csp_nonce(conn, _opts) do
+    nonce = 18 |> :crypto.strong_rand_bytes() |> Base.encode64()
+
+    conn
+    |> assign(:csp_nonce, nonce)
+    |> update_resp_header("content-security-policy", "", fn csp ->
+      String.replace(csp, "script-src ", "script-src 'nonce-#{nonce}' ")
+    end)
   end
 
   scope "/", MonkeyPilotWeb do
@@ -37,7 +71,10 @@ defmodule MonkeyPilotWeb.Router do
     scope "/dev" do
       pipe_through :browser
 
-      live_dashboard "/dashboard", metrics: MonkeyPilotWeb.Telemetry
+      live_dashboard "/dashboard",
+        metrics: MonkeyPilotWeb.Telemetry,
+        csp_nonce_assign_key: %{script: :csp_nonce}
+
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
   end

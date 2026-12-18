@@ -5,13 +5,61 @@ defmodule MonkeyPilot.MixProject do
     [
       app: :monkey_pilot,
       version: "0.1.0",
-      elixir: "~> 1.17",
+      elixir: "~> 1.20",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      usage_rules: usage_rules(),
+      # `:boundary` must come before `Mix.compilers()`, so its compile tracer
+      # sees every cross-module call. See docs/module-boundaries.md.
+      compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
+      # Checks modules named as plain values too, such as a Gettext backend
+      # passed to `use Gettext`, not only function calls and structs.
+      boundary: [default: [check: [aliases: true]]],
+      listeners: [Phoenix.CodeReloader],
+
+      # Routes `mix test --cover` and the `mix coveralls.*` tasks through
+      # ExCoveralls. Coverage is a local tool, never a gate. See
+      # docs/testing-coverage.md.
+      test_coverage: [tool: ExCoveralls],
+
+      # Docs
+      name: "MonkeyPilot",
+      source_url: "https://github.com/zorn/monkey_pilot",
+      source_ref: "main",
+      docs: [
+        main: "readme",
+        extras: extras(),
+        groups_for_extras: groups_for_extras(),
+        groups_for_modules: groups_for_modules(),
+        # The module-boundaries guide names this hidden (`@moduledoc false`)
+        # module, so ExDoc must not try to autolink it.
+        skip_code_autolink_to: ["MonkeyPilot.Application"]
+      ]
+    ]
+  end
+
+  defp extras do
+    [
+      "README.md",
+      "docs/module-boundaries.md",
+      "docs/testing-coverage.md",
+      "docs/command-line-history.md"
+    ]
+  end
+
+  defp groups_for_extras do
+    [
+      Guides: ~r{^docs/[^/]+\.md$}
+    ]
+  end
+
+  # A module lands in the first group it matches.
+  defp groups_for_modules do
+    [
+      Core: [MonkeyPilot, ~r/^MonkeyPilot\./],
+      Web: [MonkeyPilotWeb, ~r/^MonkeyPilotWeb/]
     ]
   end
 
@@ -27,7 +75,14 @@ defmodule MonkeyPilot.MixProject do
 
   def cli do
     [
-      preferred_envs: [precommit: :test]
+      preferred_envs: [
+        precommit: :test,
+        # Coverage reads the compiled `:test` modules, so these run under
+        # `MIX_ENV=test`.
+        coveralls: :test,
+        "coveralls.html": :test,
+        "coveralls.detail": :test
+      ]
     ]
   end
 
@@ -40,12 +95,60 @@ defmodule MonkeyPilot.MixProject do
   # Type `mix help deps` for examples and options.
   defp deps do
     [
+      # For documentation generation.
+      {:ex_doc, "~> 0.40.5", only: :dev, runtime: false, warn_if_outdated: true},
+
+      # For installing and configuring packages and for code refactoring with
+      # `mix igniter.*` tasks.
+      {:igniter, "~> 0.9.0", only: [:dev, :test]},
+
+      # Gathers the `usage-rules.md` files that dependencies ship for AI agents
+      # into AGENTS.md. Run `mix usage_rules.sync` after changing usage_rules/0.
+      {:usage_rules, "~> 1.3", only: :dev},
+
+      # For test-driven development: `mix test.watch` reruns tests on save.
+      {:mix_test_watch, "~> 1.4", only: [:dev, :test], runtime: false},
+
+      # For the `~M` sigil map shorthand (`~M{conn}` for `%{conn: conn}`), which
+      # cuts repetition in test setups.
+      {:tiny_maps, "~> 3.0", only: :test, runtime: false},
+
+      # For feature tests that read as user flows (`visit/2`, `click_button/2`,
+      # `fill_in/3`, `assert_has/3`).
+      {:phoenix_test, "~> 0.14.0", only: :test, runtime: false},
+
+      # For local test coverage reports (`mix coveralls.html`). It stays out of
+      # `precommit` and CI, because coverage is never a gate here.
+      {:excoveralls, "~> 0.18.5", only: :test, runtime: false},
+
+      # For code style and logic checks.
+      {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
+
+      # Extra Credo checks for higher-quality Elixir, LiveView, and test code.
+      # See https://github.com/Jump-App/credo_checks.
+      {:jump_credo_checks, "~> 0.7.1", only: [:dev, :test], runtime: false},
+
+      # Enforces module boundaries at compile time, so each context exposes a
+      # public API and keeps its internals private.
+      {:boundary, "~> 0.12.1", runtime: false},
+
+      # For security scans of our own code.
+      {:sobelow, "~> 0.20.0", only: [:dev, :test], runtime: false},
+
+      # Checks the locked dependencies against known security advisories.
+      # Sobelow scans our code, and mix_audit scans `mix.lock`.
+      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
+
+      # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},
-      {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.0"},
-      {:lazy_html, ">= 0.1.0", only: :test},
+      {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_dashboard, "~> 0.8.3"},
+      {:lazy_html, ">= 0.1.0", only: :test},
+
+      # For building and serving front-end assets.
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.5", runtime: Mix.env() == :dev},
       {:heroicons,
@@ -55,6 +158,8 @@ defmodule MonkeyPilot.MixProject do
        app: false,
        compile: false,
        depth: 1},
+
+      # The daisyUI Tailwind plugin that the generated `app.css` loads.
       {:daisyui,
        github: "saadeghi/daisyui",
        tag: "v5.5.20",
@@ -62,14 +167,38 @@ defmodule MonkeyPilot.MixProject do
        app: false,
        compile: false,
        depth: 1},
+
+      # For composing and sending email.
       {:swoosh, "~> 1.16"},
+
+      # The project's HTTP client.
       {:req, "~> 0.5"},
+
+      # For collecting and reporting runtime metrics.
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
+
+      # For internationalization and localization.
       {:gettext, "~> 1.0"},
+
+      # For JSON encoding and decoding.
       {:jason, "~> 1.2"},
+
+      # For clustering nodes through DNS.
       {:dns_cluster, "~> 0.2.0"},
+
+      # The HTTP server that runs the Phoenix endpoint.
       {:bandit, "~> 1.5"}
+    ]
+  end
+
+  # Configures `mix usage_rules.sync`, which writes a managed section of
+  # AGENTS.md. Link mode adds a pointer to each dependency's rules instead of
+  # inlining the full text. `:all` picks up every dependency that ships rules.
+  defp usage_rules do
+    [
+      file: "AGENTS.md",
+      usage_rules: {:all, link: :markdown}
     ]
   end
 
@@ -89,7 +218,24 @@ defmodule MonkeyPilot.MixProject do
         "esbuild monkey_pilot --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      # Mirrors the Mix checks CI will run, fastest first.
+      precommit: [
+        "compile --all-warnings --warnings-as-errors",
+        "deps.unlock --check-unused",
+        "format",
+        "credo --strict",
+        "xref graph --label compile-connected --fail-above 0",
+        "sobelow --config",
+        "deps.audit --ignore-file .deps-audit-ignore",
+        # Runs in a subprocess because `compile` drops Hex's tasks from this
+        # code path ("task could not be found").
+        "cmd mix hex.audit",
+        # Runs in a subprocess because ExDoc is a dev-only dependency.
+        "cmd sh -c 'MIX_ENV=dev mix docs --warnings-as-errors'",
+        # Runs in a subprocess so Dialyzer checks the dev build, as CI does.
+        "cmd sh -c 'MIX_ENV=dev mix dialyzer'",
+        "test --warnings-as-errors"
+      ]
     ]
   end
 end
