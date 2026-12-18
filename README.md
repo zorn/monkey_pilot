@@ -64,6 +64,20 @@ To run on a port other than 4000, for example beside another Phoenix app, set `P
 PORT=4001 cargo tauri dev
 ```
 
+### Run the checks
+
+Before you commit, run the same checks CI runs:
+
+```sh
+mix precommit
+```
+
+Besides the Mix checks, it lints the GitHub workflows with actionlint, scans for secrets with Betterleaks, and checks the Rust shell with cargo. Install the two extra tools once:
+
+```sh
+brew install actionlint betterleaks
+```
+
 ### Run it in a browser instead
 
 From the project root:

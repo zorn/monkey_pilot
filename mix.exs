@@ -24,6 +24,13 @@ defmodule MonkeyPilot.MixProject do
       # docs/testing-coverage.md.
       test_coverage: [tool: ExCoveralls],
 
+      # Keeps the PLTs in `priv/plts` (gitignored), the path the Dialyzer
+      # workflow caches. Building them from nothing takes several minutes.
+      dialyzer: [
+        plt_core_path: "priv/plts",
+        plt_local_path: "priv/plts"
+      ],
+
       # Docs
       name: "MonkeyPilot",
       source_url: "https://github.com/zorn/monkey_pilot",
@@ -228,7 +235,9 @@ defmodule MonkeyPilot.MixProject do
         "esbuild monkey_pilot --minify",
         "phx.digest"
       ],
-      # Mirrors the Mix checks CI will run, fastest first.
+      # Mirrors every check CI runs, fastest first, except the pull request
+      # title lint. The steps that call actionlint, Betterleaks, and cargo need
+      # those tools installed (see the README).
       precommit: [
         "compile --all-warnings --warnings-as-errors",
         "deps.unlock --check-unused",
@@ -240,8 +249,17 @@ defmodule MonkeyPilot.MixProject do
         # Runs in a subprocess because `compile` drops Hex's tasks from this
         # code path ("task could not be found").
         "cmd mix hex.audit",
+        # Lints the GitHub workflows, as the Actionlint workflow does.
+        "cmd actionlint",
+        # Scans for secrets with `.betterleaksignore`, as the Secret Scan job
+        # does: the committed history, then staged and unstaged changes.
+        "cmd sh -c 'betterleaks git . --redact --no-banner --log-opts=HEAD && betterleaks git . --redact --no-banner --staged && betterleaks git . --redact --no-banner --pre-commit'",
         # Runs in a subprocess because ExDoc is a dev-only dependency.
         "cmd sh -c 'MIX_ENV=dev mix docs --warnings-as-errors'",
+        # The Rust Quality workflow's checks for the Tauri shell. `cargo fmt`
+        # fixes formatting, as `format` does above. The Tauri build script
+        # needs `target/rel` to exist.
+        "cmd sh -c 'cd tauri && mkdir -p target/rel && cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test'",
         # Runs in a subprocess so Dialyzer checks the dev build, as CI does.
         "cmd sh -c 'MIX_ENV=dev mix dialyzer'",
         "test --warnings-as-errors"

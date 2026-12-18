@@ -1,0 +1,10 @@
+# Betterleaks findings accepted as false positives. Each line is one finding's
+# fingerprint (`<commit>:<file>:<rule>:<line>`). A new secret in the same file
+# still fails the scan. Every entry is a dev, test, or CI placeholder that no
+# deployed environment uses. Put a comment above each one naming the value it
+# covers. Adapted from Flick.
+
+# Dev `secret_key_base`, from the `phx.new` output.
+a639d728c4838c20cf9dd1a851861c23346bf57e:config/dev.exs:generic-api-key:16
+# Test `secret_key_base`, from the `phx.new` output.
+a639d728c4838c20cf9dd1a851861c23346bf57e:config/test.exs:generic-api-key:7

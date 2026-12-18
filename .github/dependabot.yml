@@ -1,0 +1,24 @@
+version: 2
+updates:
+  - package-ecosystem: "mix"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      elixir-dependencies:
+        patterns:
+          - "*"
+
+  # No cargo entry for /tauri: `tauri/Cargo.toml` has a path dependency on
+  # `../deps/elixirkit/elixirkit_rs`, which lives in the gitignored Mix `deps/`
+  # directory. Dependabot must fetch every path dependency before it evaluates
+  # updates, so a /tauri entry errors on every run. LocalCents hit this.
+  # Update the Tauri crates by hand with `cargo update` in `tauri/`.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

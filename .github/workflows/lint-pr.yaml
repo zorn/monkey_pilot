@@ -1,0 +1,49 @@
+name: "Lint PR"
+
+# `pull_request`, as the action's README recommends. Since 2026-12-02, GitHub
+# blocks `pull_request_target` on public repositories unless an Actions policy
+# allows it. The only API call here is `pulls.get`, which the
+# `pull-requests: read` below covers. Adapted from Flick.
+on:
+  pull_request:
+    types:
+      - opened
+      - edited
+      - synchronize
+
+permissions:
+  pull-requests: read
+
+jobs:
+  main:
+    name: Validate PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: amannn/action-semantic-pull-request@48f256284bd46cdaab1048c3721360e808335d50 # v6.1.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # The Conventional Commits types this repo allows.
+          types: |
+            fix
+            feat
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+          # The subject must not start with an uppercase letter.
+          subjectPattern: ^(?![A-Z]).+$
+          subjectPatternError: |
+            The subject "{subject}" found in the pull request title "{title}"
+            didn't match the configured pattern. Please ensure that the subject
+            doesn't start with an uppercase character.
+          # A pull request with one of these labels skips the check.
+          ignoreLabels: |
+            bot
+            ignore-semantic-pull-request

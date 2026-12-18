@@ -1,0 +1,123 @@
+name: Code Quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+# Cancel any in-progress instances of this workflow when this instance is triggered.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Checks whose remedy is to edit our own code.
+  quality_checks:
+    name: Formatting, Credo, and Unused Deps
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Elixir Project
+        uses: ./.github/actions/elixir-setup
+        with:
+          build-app: false
+
+      - name: Check for unused deps
+        run: mix deps.unlock --check-unused
+
+      - name: Check code formatting
+        run: mix format --check-formatted
+        if: always()
+
+      - name: Run Credo
+        run: mix credo --strict
+        if: always()
+
+      - name: Check for compile-time dependencies
+        run: mix xref graph --label compile-connected --fail-above 0
+        if: always()
+
+      - name: Check for security vulnerabilities in Phoenix project
+        run: mix sobelow --config
+        if: always()
+
+      - name: Check documentation for warnings
+        run: mix docs --warnings-as-errors
+        if: always()
+
+  # Runs as its own job so that an advisory reports on its own status line.
+  # Accepted advisories go in `.deps-audit-ignore`.
+  dependency_audit:
+    name: Dependency Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Elixir Project
+        uses: ./.github/actions/elixir-setup
+        with:
+          build-app: false
+
+      - name: Check dependencies for known vulnerabilities
+        run: mix deps.audit --ignore-file .deps-audit-ignore
+
+      - name: Check dependencies for retired packages
+        run: mix hex.audit
+        if: always()
+
+  # Catches generic secrets that GitHub's free secret scanning has no pattern
+  # for, such as a `SECRET_KEY_BASE`. Accepted false positives go in
+  # `.betterleaksignore`. Dependabot does not track this pinned release, so
+  # bump the version and checksum by hand, and keep them in step with the
+  # version `mix precommit` uses locally.
+  secret_scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BETTERLEAKS_VERSION: 1.10.1
+      BETTERLEAKS_SHA256: c174b42d7aa60caf58c0c3e555c0e4bed01fe6b0d99a412bce777b5af4ce913e
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # Both ranges need the full history. A pull request excludes
+          # everything reachable from its base, and `main` scans everything
+          # reachable from `HEAD`.
+          fetch-depth: 0
+
+      - name: Install Betterleaks
+        run: |
+          tarball="betterleaks_${BETTERLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --fail --silent --show-error --location --output "$tarball" \
+            "https://github.com/betterleaks/betterleaks/releases/download/v${BETTERLEAKS_VERSION}/${tarball}"
+          echo "${BETTERLEAKS_SHA256}  ${tarball}" | sha256sum --check
+          tar --extract --gzip --file "$tarball" betterleaks
+          sudo install betterleaks /usr/local/bin/betterleaks
+
+      # A pull request scans only the commits it adds. A push to `main` scans
+      # the history reachable from `main`. Without a range, Betterleaks scans
+      # every fetched branch, and one branch's finding then fails every other
+      # branch's run.
+      - name: Scan git history for secrets
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ -n "$BASE_REF" ]; then
+            range="origin/${BASE_REF}..HEAD"
+          else
+            range="HEAD"
+          fi
+          betterleaks git . --redact --no-banner --verbose --log-opts="$range"
