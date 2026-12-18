@@ -35,3 +35,6 @@ monkey_pilot-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Claude Code settings for one developer and machine.
+.claude/settings.local.json
