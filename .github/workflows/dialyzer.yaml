@@ -32,7 +32,7 @@ jobs:
         with:
           build-app: false
 
-      # `mix.exs` points Dialyxir's PLTs at `priv/plts`, so this cache holds
+      # `mix.exs` points Dialyxir's PLTs at `_build/plts`, so this cache holds
       # them. Building the PLTs from nothing takes several minutes.
       - name: Restore PLT cache
         uses: actions/cache@v6
@@ -43,7 +43,7 @@ jobs:
             plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-${{ hashFiles('**/mix.lock') }}-
             plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-${{ steps.beam.outputs.elixir-version }}-
             plt-${{ runner.os }}-${{ steps.beam.outputs.otp-version }}-
-          path: priv/plts
+          path: _build/plts
 
       # Create PLTs if no cache was found.
       # Always rebuild PLT when a job is retried

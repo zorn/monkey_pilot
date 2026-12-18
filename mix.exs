@@ -24,11 +24,12 @@ defmodule MonkeyPilot.MixProject do
       # docs/testing-coverage.md.
       test_coverage: [tool: ExCoveralls],
 
-      # Keeps the PLTs in `priv/plts` (gitignored), the path the Dialyzer
-      # workflow caches. Building them from nothing takes several minutes.
+      # Keeps the PLTs in `_build/plts`, the path the Dialyzer workflow caches.
+      # Building them from nothing takes several minutes. Not under `priv`,
+      # because `mix release` copies all of `priv` into the desktop app.
       dialyzer: [
-        plt_core_path: "priv/plts",
-        plt_local_path: "priv/plts"
+        plt_core_path: "_build/plts",
+        plt_local_path: "_build/plts"
       ],
 
       # Docs
