@@ -1,10 +1,16 @@
 # Betterleaks findings accepted as false positives. Each line is one finding's
-# fingerprint (`<commit>:<file>:<rule>:<line>`). A new secret in the same file
-# still fails the scan. Every entry is a dev, test, or CI placeholder that no
-# deployed environment uses. Put a comment above each one naming the value it
-# covers. Adapted from Flick.
+# fingerprint, written as `<file>:<rule>:<line>` without the commit that
+# Betterleaks prints first. Squash merging gives every pull request a new commit
+# on `main`, so an entry pinned to a branch commit would stop matching after
+# the merge. Without the commit, the entry matches that line in any commit. If
+# the line moves, the entry stops matching and the scan fails, so update the
+# line number. A new secret in the same file still fails the scan.
+#
+# Every entry is a dev, test, or CI placeholder that no deployed environment
+# uses. Put a comment above each one naming the value it covers. Adapted from
+# Flick.
 
 # Dev `secret_key_base`, from the `phx.new` output.
-a639d728c4838c20cf9dd1a851861c23346bf57e:config/dev.exs:generic-api-key:16
+config/dev.exs:generic-api-key:16
 # Test `secret_key_base`, from the `phx.new` output.
-a639d728c4838c20cf9dd1a851861c23346bf57e:config/test.exs:generic-api-key:7
+config/test.exs:generic-api-key:7
