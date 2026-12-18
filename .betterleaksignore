@@ -4,7 +4,13 @@
 # on `main`, so an entry pinned to a branch commit would stop matching after
 # the merge. Without the commit, the entry matches that line in any commit. If
 # the line moves, the entry stops matching and the scan fails, so update the
-# line number. A new secret in the same file still fails the scan.
+# line number.
+#
+# An entry skips every finding of its rule on its line, not only the
+# placeholder, so a real secret put on that line would pass too. Keep only the
+# placeholder on each listed line, and look closely at any change to one in
+# review. Other lines in the same file are still scanned. Betterleaks 2 matches
+# the value itself instead, which closes this gap (see issue #5).
 #
 # Every entry is a dev, test, or CI placeholder that no deployed environment
 # uses. Put a comment above each one naming the value it covers. Adapted from
