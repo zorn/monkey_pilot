@@ -5,19 +5,27 @@ MonkeyPilot is an open source QA tool for small teams without a tester. This fil
 ## Language
 
 **Target app**:
-The web or mobile app that MonkeyPilot tests, as opposed to MonkeyPilot itself. A target app's own repo holds its test plans.\
+The web or mobile app that MonkeyPilot tests, as opposed to MonkeyPilot itself.\
 _Avoid_: the app, the product, the project
 
+**Starting state**:
+The one known condition a target app is reset to before every run, such as empty or filled with sample data. A target app has a single starting state, and a test plan that needs other data creates it through the app (see [ADR 0003](adr/0003-target-app-lifecycle.md)).\
+_Avoid_: seed data, fixtures
+
 **Test plan**:
-A plain-English description of what to check in a target app, kept in that app's repo so it changes along with the code. A test plan can start from a fresh app with no data or from seeded data, and it can involve one persona or several who interact. When the target app's behavior changes, MonkeyPilot opens a pull request that updates the plan to match.\
+A plain-English description of one crucial user flow in a target app, such as registering an account, written so that an agent or a person can follow it. It stands alone, with a goal, steps, and Checks, and it never depends on another plan having run. It lives in MonkeyPilot for now, and moving it into the target app's repo is a later goal.\
 _Avoid_: test script, test case
 
+**Check**:
+An expected result in a test plan, stated so that two people would judge it the same way.\
+_Avoid_: assertion, expectation
+
 **Persona**:
-The point of view an automated tester takes while following a test plan, such as an everyday user, a newcomer who doesn't know the product, or a troublemaker who tries to break things. Each persona tests the same target app with different knowledge and intent, so each finds different problems.\
+The point of view an automated tester takes while following a test plan, such as an everyday user, a newcomer who doesn't know the product, or a troublemaker who tries to break things. The test plan sets the flow and its Checks, and the persona decides how to walk it, so each persona finds different problems. The first persona is the QA tester, who follows the steps as written and reports anything else that looks wrong.\
 _Avoid_: agent, bot, user
 
 **Run**:
-One pass of a test plan against one release of a target app, with its personas. A run captures screenshots, recordings, and bug reports that cite the target app's code.\
+One pass of a test plan against one release of a target app, by a persona, from the app's starting state. Only one run happens at a time. A run captures screenshots, recordings, and bug reports that cite the target app's code.\
 _Avoid_: test run, session, execution
 
 **Archive**:
