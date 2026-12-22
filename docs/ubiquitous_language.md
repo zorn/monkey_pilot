@@ -9,19 +9,19 @@ The web or mobile app that MonkeyPilot tests, as opposed to MonkeyPilot itself.\
 _Avoid_: the app, the product, the project
 
 **Starting state**:
-The one known condition a target app is reset to before every run, such as empty or filled with sample data. A target app has a single starting state, and a test plan that needs other data creates it through the app (see [ADR 0003](adr/0003-target-app-lifecycle.md)).\
+The one known condition a target app is reset to before every run, such as empty or filled with sample data. For now, a target app has a single starting state, and a test plan that needs other data creates it through the app (see [ADR 0003](adr/0003-target-app-lifecycle.md)).\
 _Avoid_: seed data, fixtures
 
 **Test plan**:
-A plain-English description of one crucial user flow in a target app, such as registering an account, written so that an agent or a person can follow it. It stands alone, with a goal, steps, and Checks, and it never depends on another plan having run. It lives in MonkeyPilot for now, and moving it into the target app's repo is a later goal.\
+A plain-English description of one crucial user flow in a target app, such as registering an account, written so that an agent or a person can follow it. It stands alone, with a goal, steps, and expected results, and it never depends on another plan having run. It lives in MonkeyPilot for now, and moving it into the target app's repo is a later goal.\
 _Avoid_: test script, test case
 
-**Check**:
-An expected result in a test plan, stated so that two people would judge it the same way.\
+**Expected result**:
+What must be true after a step in a test plan, stated so that two people would judge it the same way. Not a "check," because that word is vague and also names CI jobs.\
 _Avoid_: assertion, expectation
 
 **Persona**:
-The point of view an automated tester takes while following a test plan, such as an everyday user, a newcomer who doesn't know the product, or a troublemaker who tries to break things. The test plan sets the flow and its Checks, and the persona decides how to walk it, so each persona finds different problems. The first persona is the QA tester, who follows the steps as written and reports anything else that looks wrong.\
+The point of view an automated tester takes while following a test plan, such as an everyday user, a newcomer who doesn't know the product, or a troublemaker who tries to break things. The test plan sets the flow and its expected results, and the persona decides how to walk it, so each persona finds different problems. The first persona is the QA tester, who follows the steps as written and reports anything else that looks wrong.\
 _Avoid_: agent, bot, user
 
 **Run**:
