@@ -1,6 +1,6 @@
 # Target App Lifecycle
 
-A run is only worth repeating if it starts from the same place every time, and one plan can't assume the plan before it finished cleanly. On 2026-12-22 we chose to have MonkeyPilot stop, reset, and start the target app before every run, with a start command and a reset command saved for that target app. The user confirms before each run, because the reset erases the app's local data.
+A test run is only worth repeating if it starts from the same place every time, and one plan can't assume the plan before it finished cleanly. On 2026-12-22 we chose to have MonkeyPilot stop, reset, and start the target app before every run, with a start command and a reset command saved for that target app. The user confirms before each run, because the reset erases the app's local data.
 
 ## Consequences & Tradeoffs
 

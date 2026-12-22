@@ -9,7 +9,7 @@ The web or mobile app that MonkeyPilot tests, as opposed to MonkeyPilot itself.\
 _Avoid_: the app, the product, the project
 
 **Starting state**:
-The one known condition a target app is reset to before every run, such as empty or filled with sample data. For now, a target app has a single starting state, and a test plan that needs other data creates it through the app (see [ADR 0003](adr/0003-target-app-lifecycle.md)).\
+The one known condition a target app is reset to before every test run, such as empty or filled with sample data. For now, a target app has a single starting state, and a test plan that needs other data creates it through the app (see [ADR 0003](adr/0003-target-app-lifecycle.md)).\
 _Avoid_: seed data, fixtures
 
 **Test plan**:
@@ -24,10 +24,10 @@ _Avoid_: assertion, expectation
 The point of view an automated tester takes while following a test plan, such as an everyday user, a newcomer who doesn't know the product, or a troublemaker who tries to break things. The test plan sets the flow and its expected results, and the persona decides how to walk it, so each persona finds different problems. The first persona is the QA tester, who follows the steps as written and reports anything else that looks wrong.\
 _Avoid_: agent, bot, user
 
-**Run**:
-One pass of a test plan against one release of a target app, by a persona, from the app's starting state. Only one run happens at a time. A run captures screenshots, recordings, and bug reports that cite the target app's code.\
-_Avoid_: test run, session, execution
+**Test run**:
+One pass of a test plan against one release of a target app, by a persona, from the app's starting state. Only one test run happens at a time. It captures screenshots, recordings, and bug reports that cite the target app's code. "Run" is fine as a short form once the meaning is clear.\
+_Avoid_: session, execution
 
 **Archive**:
-The collected runs for a target app, kept over time. The archive shows how the target app looked and behaved from release to release.\
+The collected test runs for a target app, kept over time. The archive shows how the target app looked and behaved from release to release.\
 _Avoid_: history, log
