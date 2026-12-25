@@ -1,5 +1,7 @@
 # Desktop-First Tauri Shell
 
+> **Extended by [ADR 0005](0005-one-data-folder.md)** — persistence, left open here, is SQLite and plain files in one data folder.
+
 MonkeyPilot could run in the cloud, where a team deploys it to test each release, or on a developer's own computer. On 2026-12-18 we chose the desktop first: the Phoenix LiveView app ships inside a Tauri shell, through `elixirkit`, the same way LocalCents does. A desktop app can use the platform tools that mobile testing needs, such as Xcode for iOS and the Android tools, which a cloud runner would have to provide separately (iOS needs macOS runners). It also fits the first use case, where a developer starts MonkeyPilot at the end of the day and reads its reports the next morning.
 
 ## Consequences & Tradeoffs
