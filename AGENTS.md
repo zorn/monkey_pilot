@@ -27,7 +27,7 @@ The Tidewave MCP server connects you to the running dev app. Prefer it to guessi
 - `get_logs` reads the app's logs. Use it after a request misbehaves
 - `get_docs` and `get_source_location` look up docs and source for the exact dependency versions this project uses
 
-Every call needs the `port` of the running app. Use the `PORT` the server started with, or 4000 if it was not set. If a call cannot connect, the app is not running on that port. Ask for the right port. Do not try others, because another port may belong to another worktree or app.
+Every call needs the `port` of the running app. Use the `PORT` the server started with, or 4000 if it was not set. Another worktree or app may be running on that port, so a call that connects can still reach the wrong app. Before you trust any result, run `File.cwd!()` through `project_eval` and check that it returns your own project root. If the path differs, or a call cannot connect, ask for the right port. Do not try others.
 
 ### Phoenix v1.8 guidelines
 

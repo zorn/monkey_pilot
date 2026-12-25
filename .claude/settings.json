@@ -39,6 +39,9 @@
       "mcp__tidewave__get_docs",
       "mcp__tidewave__get_logs",
       "mcp__tidewave__get_source_location"
+    ],
+    "ask": [
+      "mcp__tidewave__project_eval"
     ]
   }
 }
