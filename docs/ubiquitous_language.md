@@ -25,8 +25,21 @@ The point of view an automated tester takes while following a test plan, such as
 _Avoid_: agent, bot, user
 
 **Test run**:
-One pass of a test plan against one release of a target app, by a persona, from the app's starting state. Only one test run happens at a time. It captures screenshots, recordings, and bug reports that cite the target app's code. "Run" is fine as a short form once the meaning is clear.\
+One pass of a test plan against one release of a target app, by a persona, from the app's starting state. Only one test run happens at a time. It captures screenshots, recordings, and findings. "Run" is fine as a short form once the meaning is clear.\
 _Avoid_: session, execution
+
+**Finding**:
+Something a persona reports during a test run. Every finding is a bug, a suggestion, or a plan correction.\
+_Avoid_: issue, defect
+
+**Bug**:
+A finding that something in the target app is broken: an expected result that was not met, or an obvious fault such as an error page. A bug may name a likely source in the target app's code, which is added after the persona finishes (see [ADR 0004](adr/0004-runner-never-sees-the-code.md)).
+
+**Suggestion**:
+A finding about something in the target app that works but confused the persona.
+
+**Plan correction**:
+A finding that the test plan is out of date or unclear, as opposed to a fault in the target app. MonkeyPilot reports it and never changes the plan itself.
 
 **Archive**:
 The collected test runs for a target app, kept over time. The archive shows how the target app looked and behaved from release to release.\
