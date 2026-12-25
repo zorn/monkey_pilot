@@ -7,7 +7,7 @@ MonkeyPilot is an open source QA tool for small teams without a tester. Automate
 - Add every new CI check to the `precommit` alias in `mix.exs`. `precommit` mirrors every CI check except the pull request title lint, including the Rust, actionlint, and Betterleaks checks, so a green local run predicts a green pull request
 - Branch each pull request from an up-to-date `main`, not from whatever is checked out: `git switch main && git pull`, then `git switch -c <name>`. Branching off another feature branch stacks the two, so the new pull request inherits the other's commits.
 - Use the already included and available `:req` (`Req`) library for HTTP requests, **avoid** `:httpoison`, `:tesla`, and `:httpc`. Req is included by default and is the preferred HTTP client for Phoenix apps
-- The browser pipeline sets a strict Content-Security-Policy in `lib/monkey_pilot_web/router.ex`. A new outside script, analytics snippet, or inline `<script>` is blocked until the policy allows it, so check the browser console for CSP errors when something fails to load
+- The browser pipeline sets a strict Content-Security-Policy in `lib/monkey_pilot_web/router.ex`. A new outside script, analytics snippet, or inline `<script>` is blocked until the policy allows it, so check the browser console for CSP errors when something fails to load. Dev hides `unsafe-eval` and `frame-ancestors` violations, because Tidewave loosens the policy there
 
 ### Area-specific conventions
 
@@ -25,9 +25,9 @@ The Tidewave MCP server connects you to the running dev app. Prefer it to guessi
 
 - `project_eval` runs Elixir code inside the app. Use it to check what a function returns or to reproduce a bug
 - `get_logs` reads the app's logs. Use it after a request misbehaves
-- `get_docs` and `get_source_location` look up the exact dependency versions this project uses
+- `get_docs` and `get_source_location` look up docs and source for the exact dependency versions this project uses
 
-Every call needs the `port` of the running app. That is the `PORT` the server was started with, or 4000 when it was not set. If a call cannot connect, the app is not running on that port, so ask for the right one instead of trying others: another port may belong to another worktree or app.
+Every call needs the `port` of the running app. Use the `PORT` the server started with, or 4000 if it was not set. If a call cannot connect, the app is not running on that port. Ask for the right port. Do not try others, because another port may belong to another worktree or app.
 
 ### Phoenix v1.8 guidelines
 

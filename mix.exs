@@ -119,9 +119,8 @@ defmodule MonkeyPilot.MixProject do
       # into AGENTS.md. Run `mix usage_rules.sync` after changing usage_rules/0.
       {:usage_rules, "~> 1.3", only: :dev},
 
-      # Lets a coding agent inspect the running dev app over MCP: evaluate code,
-      # read logs, and look up docs. It runs any code it is sent, so it must
-      # never reach a production build. See the README.
+      # Lets a coding agent inspect the running dev app over MCP. It runs any
+      # code it is sent, so keep it dev-only. See the README.
       {:tidewave, "~> 0.9", only: :dev},
 
       # For test-driven development: `mix test.watch` reruns tests on save.

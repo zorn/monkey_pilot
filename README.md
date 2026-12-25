@@ -112,9 +112,9 @@ In development, the app includes [Tidewave](https://github.com/tidewave-ai/tidew
 The repo's `.mcp.json` sets it up for Claude Code:
 
 1. Run `mix setup` if you haven't yet. The connection runs through a Mix task, `mix tidewave.proxy`, so the dependencies must be installed.
-2. Start the app, with `cargo tauri dev` or `mix phx.server`.
+2. Start the app with `cargo tauri dev` or `mix phx.server`.
 3. Start Claude Code from the project root, and approve the `tidewave` server when it asks.
-4. Run `/mcp` and check that `tidewave` is connected. That only shows that the proxy started, so ask Claude to read the app's logs to test the whole path.
+4. Run `/mcp` and check that `tidewave` is connected. A connected status only shows that the proxy started. To test the whole path, ask Claude to read the app's logs.
 
 The agent sends the app's port with each call. If you set `PORT` to something other than 4000, tell the agent which port you used.
 

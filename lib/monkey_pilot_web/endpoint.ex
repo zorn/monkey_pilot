@@ -29,12 +29,12 @@ defmodule MonkeyPilotWeb.Endpoint do
     raise_on_missing_only: code_reloading?
 
   # Serves Tidewave's MCP server at `/tidewave/mcp`, so a coding agent can
-  # inspect the running app. It must stay above the code reloading block.
+  # inspect the running app. Tidewave raises if it runs after live reload or
+  # body parsing, so keep it above both.
   #
   # The toolbar is off because it loads a script from tidewave.ai into every
-  # page. Even so, Tidewave loosens the Content-Security-Policy on every dev
-  # page: it adds `'unsafe-eval'` to `script-src` and drops `frame-ancestors`.
-  # Dev therefore does not show those two kinds of CSP violation.
+  # page. Tidewave still adds `'unsafe-eval'` to `script-src` and drops
+  # `frame-ancestors`, so dev hides those two kinds of CSP violation.
   if Mix.env() == :dev do
     plug Tidewave, toolbar: false
   end
