@@ -28,6 +28,17 @@ defmodule MonkeyPilotWeb.Endpoint do
     only: MonkeyPilotWeb.static_paths(),
     raise_on_missing_only: code_reloading?
 
+  # Serves Tidewave's MCP server at `/tidewave/mcp`, so a coding agent can
+  # inspect the running app. Tidewave raises if it runs after live reload or
+  # body parsing, so keep it above both.
+  #
+  # The toolbar is off because it loads a script from tidewave.ai into every
+  # page. Tidewave still adds `'unsafe-eval'` to `script-src` and drops
+  # `frame-ancestors`, so dev hides those two kinds of CSP violation.
+  if Mix.env() == :dev do
+    plug Tidewave, toolbar: false
+  end
+
   # Code reloading can be explicitly enabled under the
   # :code_reloader configuration of your endpoint.
   if code_reloading? do

@@ -33,8 +33,12 @@
       "WebFetch(domain:tailwind.hexdocs.pm)",
       "WebFetch(domain:telemetry-metrics.hexdocs.pm)",
       "WebFetch(domain:telemetry-poller.hexdocs.pm)",
+      "WebFetch(domain:tidewave.hexdocs.pm)",
       "WebFetch(domain:tiny-maps.hexdocs.pm)",
-      "WebFetch(domain:usage-rules.hexdocs.pm)"
+      "WebFetch(domain:usage-rules.hexdocs.pm)",
+      "mcp__tidewave__get_docs",
+      "mcp__tidewave__get_logs",
+      "mcp__tidewave__get_source_location"
     ]
   }
 }
