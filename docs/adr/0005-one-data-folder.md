@@ -1,5 +1,7 @@
 # One Data Folder
 
+> **Extended by [ADR 0006](0006-real-data-needs-a-release.md)** — only an official release build may open the installed app's folder, and every migration starts with a database backup.
+
 MonkeyPilot has to keep target apps, test plans, and an archive of test runs with many large captures. On 2026-12-25 we chose SQLite, through Ecto, for the records and plain files for the captures, together in one data folder on the user's machine and outside the target app's repo. One folder is easy to find, back up, and erase, and a second copy of MonkeyPilot can be given its own.
 
 ## Decision Made
