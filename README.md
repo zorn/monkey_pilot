@@ -118,7 +118,7 @@ The repo's `.mcp.json` sets it up for Claude Code:
 
 The agent sends the app's port with each call. If you set `PORT` to something other than 4000, tell the agent which port you used.
 
-Tidewave can run any code on your machine, and it has no login. It accepts only local requests, but any program on your machine can use it. An `ask` rule in `.claude/settings.json` makes Claude Code confirm each `project_eval` call, because that tool can run commands that your other permission rules would block. Tidewave is a dev-only dependency and is never part of a release build.
+Tidewave can run any code on your machine, and it has no login. It accepts only local requests, but any program on your machine can use it. The shared `.claude/settings.json` leaves `project_eval` out of its `allow` list, because that tool can run commands that your other permission rules would block. Claude Code asks before each call in its default permission mode, and auto mode reviews each call instead. Tidewave is a dev-only dependency and is never part of a release build.
 
 ### Build a standalone app bundle
 
