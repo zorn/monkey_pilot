@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tidewave": {
+      "command": "mix",
+      "args": ["tidewave.proxy", "--no-browser-tools"]
+    }
+  }
+}

@@ -19,6 +19,16 @@ Conventions that matter for only one part of the tree live in `.claude/rules/`. 
 
 Because they load on read, a session that creates a new file in an area may not have seen them yet. Open the matching rule directly before starting new work there.
 
+### Inspecting the running app
+
+The Tidewave MCP server connects you to the running dev app. Prefer it to guessing from the source:
+
+- `project_eval` runs Elixir code inside the app. Use it to check what a function returns or to reproduce a bug
+- `get_logs` reads the app's logs. Use it after a request misbehaves
+- `get_docs` and `get_source_location` look up the exact dependency versions this project uses
+
+Every call needs the `port` of the running app. That is the `PORT` the server was started with, or 4000 when it was not set. If a call cannot connect, the app is not running on that port, so ask for the right one instead of trying others: another port may belong to another worktree or app.
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content

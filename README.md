@@ -105,6 +105,21 @@ iex -S mix phx.server
 
 Then visit [`localhost:4000`](http://localhost:4000).
 
+### Connect a coding agent
+
+In development, the app includes [Tidewave](https://github.com/tidewave-ai/tidewave_phoenix), an open source MCP server that lets a coding agent evaluate code in the running app, read its logs, and look up docs. You don't need a Tidewave subscription.
+
+The repo's `.mcp.json` sets it up for Claude Code:
+
+1. Run `mix setup` if you haven't yet. The connection runs through a Mix task, `mix tidewave.proxy`, so the dependencies must be installed.
+2. Start the app, with `cargo tauri dev` or `mix phx.server`.
+3. Start Claude Code from the project root, and approve the `tidewave` server when it asks.
+4. Run `/mcp` and check that `tidewave` is connected. That only shows that the proxy started, so ask Claude to read the app's logs to test the whole path.
+
+The agent sends the app's port with each call. If you set `PORT` to something other than 4000, tell the agent which port you used.
+
+Tidewave can run any code on your machine, and it has no login. It accepts only local requests, but any program on your machine can use it. Claude Code asks before each `project_eval` call, because that tool can run commands that your other permission rules would block. Tidewave is a dev-only dependency and is never part of a release build.
+
 ### Build a standalone app bundle
 
 To try a release build, which bundles its own Erlang runtime and needs no `mix`:
