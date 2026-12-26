@@ -5,83 +5,81 @@ function startFlight(root,opt,ART){
   const S={};for(const k in ART)S[k]=bake(ART[k]);
   const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};
   const put=(s,x,y)=>c.drawImage(s,Math.round(x),Math.round(y));
-  const BASE=200,GY=47,FY=12,LOW=33,X0=Math.round(W*.2),GAP=Math.round(W/3),RUN=600;
-  let ph,pt,t=0,sx,v,x,y,vy,pieces,land,bans,bits,got,tour=opt.tour,tourN=0,lit,cloud=0,raf,last=0;
+  const BASE=200,GY=47,FY=14,X0=Math.round(W*.2),RUN=600,COAST=160,ROLL=170,FAST=95,N=opt.steps||10;
+  let ph,pt,t=0,sx,v,y,y0,pieces,land,lights,bits,steps,tour=opt.tour,wait,cloud=0,raf,last=0,rud=0,kicks=[],rest=2;
+  const TOUR=[2.5,1.2,6.5,1,4.5,8,1.4,1.4,5.5,3];
   const go=p=>{ph=p;pt=0;sync()};
-  function reset(){sx=BASE;v=0;x=X0;y=GY;vy=0;pieces=[0];land=null;bans=[];bits=[];got=0;lit=0;tourN=0;go('wait')}
+  function reset(){sx=BASE;v=0;y=GY;pieces=[0];land=null;lights=[];bits=[];steps=0;wait=0;go('wait')}
   function start(){reset();go('goggles')}
-  function finish(){if(ph!=='fly')return;land=Math.ceil(sx)+W+10;pieces=pieces.filter(p=>p+RUN>sx).concat(land);go('land')}
-  function drop(bx,by){if(ph!=='fly'||bans.length>11)return false;bans.push({x:sx+bx,y:Math.max(8,Math.min(LOW+34,by)),a:0});return true}
-  function sync(){const r=root.querySelector('[data-run]'),f=root.querySelector('[data-finish]'),s=root.querySelector('[data-say]');
-    if(r)r.disabled=!(ph==='wait'||ph==='done');if(f)f.disabled=ph!=='fly';
-    if(s)s.textContent={wait:'Waiting for a run',goggles:'Goggles down',roll:'Taking off',fly:'Click the sky to drop a banana',land:'Coming in to land',done:'The run is finished'}[ph]}
+  // One finished step sends in one lighthouse. No finished step, no lighthouse.
+  function stepDone(){
+    if((ph!=='fly'&&ph!=='roll')||steps>=N)return;
+    steps++;wait=0;
+    const lastX=lights.length?lights[lights.length-1].x:-1e9,shore=pieces.length?pieces[pieces.length-1]+RUN+COAST+34:-1e9;
+    lights.push({x:Math.max(sx+W+30,lastX+74,shore),on:false});sync();
+  }
+  function finish(){if(ph!=='fly')return;land=Math.ceil(sx)+W+10+COAST;pieces=pieces.filter(p=>p+RUN+COAST>sx).concat(land);y0=y;go('land')}
+  function sync(){const q=k=>root.querySelector(k),r=q('[data-run]'),n=q('[data-step]'),f=q('[data-finish]'),s=q('[data-say]');
+    if(r)r.disabled=!(tour||ph==='wait'||ph==='done');if(n)n.disabled=!(ph==='fly'||ph==='roll')||steps>=N;if(f)f.disabled=ph!=='fly';
+    if(s)s.textContent=(tour?'Demo. ':'')+(ph==='wait'?'Waiting for a run':ph==='goggles'?'Starting':ph==='land'?'Coming in to land':ph==='done'?'The run is finished':steps>=N?'All '+N+' steps finished':'Working on step '+(steps+1)+' of '+N)}
   const ease=q=>q<0?0:q>1?1:q*q*(3-2*q);
   function step(dt){
     t+=dt;pt+=dt;
     if(tour){
       if(ph==='wait'&&pt>1.6)start();
-      if(ph==='fly'){const at=[.8,1.7,2.6,5,5.8,6.6],b=[[.85,60],[.9,24],[.95,58],[.8,16],[.9,38],[.97,62]];if(tourN<6&&pt>at[tourN]){drop(b[tourN][0]*W,b[tourN][1]);tourN++}if(pt>12)finish()}
+      if(ph==='fly'&&steps<N){wait+=dt;if(wait>TOUR[steps%TOUR.length])stepDone()}
       if(ph==='done'&&pt>6)reset();
     }
     if(ph==='goggles'&&pt>1.3)go('roll');
-    if(ph==='roll'){v=Math.min(62,v+34*dt);y=GY+(FY+4-GY)*ease((pt-1.7)/1.9);if(pt>3.6){vy=0;go('fly')}}
+    if(ph==='roll'){v=Math.min(62,v+34*dt);y=GY+(FY-GY)*ease((pt-1.7)/2.1);if(pt>3.8)go('fly')}
     if(ph==='fly'){
-      v+=(opt.speed-v)*dt*1.5;if(opt.lit==null)lit=Math.min(2,Math.floor(pt/3.5));
-      const nose=x+56;let aim=null;for(const b of bans)if(!aim||b.x<aim.x)aim=b;
-      let ty=FY+4+Math.sin(t*1.7)*4,tx=X0;
-      if(aim){ty=aim.y-24;const s=aim.x-sx;if(s<nose)tx=s-28;else if(s-nose<70)tx=X0+6}
-      ty=Math.max(-3,Math.min(LOW,ty));tx=Math.max(2,Math.min(W-70,tx));
-      vy+=((ty-y)*14-vy*6)*dt;vy=Math.max(-75,Math.min(75,vy));y+=vy*dt;x+=Math.max(-70,Math.min(45,(tx-x)*3))*dt;
-      for(const b of bans){b.a+=dt;const s=b.x-sx;if(s>x+2&&s<x+60&&b.y>y+4&&b.y<y+42){b.hit=1;got++;for(let i=0;i<7;i++)bits.push({x:s,y:b.y,vx:Math.cos(i*.9)*26,vy:Math.sin(i*.9)*26,l:.45,c:'#fff0ae',g:0});bits.push({x:s-3,y:b.y-4,vx:0,vy:-26,l:.6,ban:1,g:0})}}
-      bans=bans.filter(b=>!b.hit&&b.x-sx>-8);
+      const dark=lights.some(l=>!l.on),overLand=pieces.some(p=>p+RUN+COAST>sx);
+      v+=((dark||overLand?58:opt.speed)-v)*dt*1.4;                       // hurry to a new lighthouse, then idle
+      y=FY+Math.sin(pt*1.3)*3*Math.min(1,pt/2);
+      if(steps>=N&&!dark){wait+=dt;if(wait>2.2)finish()}
     }
     if(ph==='land'){
-      const d=land+BASE-sx;bans=[];x+=(X0-x)*dt*2.5;
-      v=d>200?v+(110-v)*dt*2:Math.min(v,Math.max(5,110*Math.sqrt(d/200)));
-      const q=ease(1-(d-190)/(W+20));if(pt<dt*1.5)vy=y;y=vy+(GY-vy)*q;
-      if(d<=.6){sx=BASE;pieces=[0];land=null;v=0;x=X0;y=GY;vy=0;go('done')}
+      const d=land+BASE-sx;
+      v=d>ROLL?v+(FAST-v)*dt*1.3:Math.min(v,Math.max(5,FAST*Math.sqrt(d/ROLL)));
+      y=y0+(GY-y0)*ease(1-(d-ROLL+20)/430);
+      if(d<=.6){sx=BASE;pieces=[0];land=null;lights=[];v=0;y=GY;go('done')}
     }
-    if(ph==='done'&&pt>1.1&&pt<3.2&&Math.random()<dt*42)bits.push({x:x+27+(Math.random()-.5)*16,y:y+OY+4,vx:(Math.random()-.5)*70,vy:-55-Math.random()*45,l:2.6,g:95,c:['#ffd94a','#ff8a7a','#8fe3ee','#9af0a9','#ffffff'][Math.floor(Math.random()*5)]});
+    if(ph==='done'&&pt>1.1&&pt<3.2&&Math.random()<dt*42)bits.push({x:X0+27+(Math.random()-.5)*16,y:y+OY+4,vx:(Math.random()-.5)*70,vy:-55-Math.random()*45,l:2.6,g:95,c:['#ffd94a','#ff8a7a','#8fe3ee','#9af0a9','#ffffff'][Math.floor(Math.random()*5)]});
+    // The tail rests, then twitches once or a few times, never on a beat.
+    if(kicks.length){kicks[0][1]-=dt;rud=kicks[0][0];if(kicks[0][1]<=0)kicks.shift()}
+    else{rud=0;rest-=dt;if(rest<=0){let side=Math.random()<.5?1:2;for(let i=1+Math.floor(Math.random()*Math.random()*4);i>0;i--){kicks.push([side,.14+Math.random()*.45]);if(Math.random()<.6)kicks.push([0,.08+Math.random()*.35]);if(Math.random()<.7)side=3-side}rest=1.2+Math.random()*Math.random()*9}}
     sx+=v*dt;cloud+=(v*.25+1.5)*dt;
+    for(const l of lights)if(!l.on&&l.x-sx<W*.74){l.on=true;for(let i=0;i<10;i++)bits.push({x:l.x-sx,y:70+OY,vx:Math.cos(i*.63)*24-v,vy:Math.sin(i*.63)*24,l:.55,c:'#fff0ae',g:0})}
+    lights=lights.filter(l=>l.x-sx>-40);
     for(const b of bits){b.l-=dt;b.vy+=(b.g||0)*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}bits=bits.filter(b=>b.l>0);
   }
   function plane(){
-    const X=Math.round(x),Y=Math.round(y)+OY,air=ph==='roll'||ph==='fly'||ph==='land',spin=air||ph==='goggles'||(ph==='done'&&pt<.5);
+    const X=X0,Y=Math.round(y)+OY,air=ph==='roll'||ph==='fly'||ph==='land',spin=air||ph==='goggles'||(ph==='done'&&pt<.5);
     const hop=ph==='done'&&pt>1.1&&pt<3.2?Math.round(Math.abs(Math.sin((pt-1.1)*7.5))*4):0;
     const face=air?'side':ph==='goggles'?(pt<.35?'up':'down'):ph==='done'&&pt<.8?'down':'up';
     if(hop)box(X+25,Y+21-hop,6,hop+1,'#8a5233');
     put(S[face],X+20,Y+9-hop);
-    const sw=air?[0,1,0,2][Math.floor(t*3.2)%4]:0;
-    put(S['body'+sw],X,Y);
+    put(S['body'+(air?rud:0)],X,Y);
     if(spin)put(S[Math.floor(t*16)%2?'propA':'propB'],X+55,Y+10);else box(X+56,Y+16,2,24,'#2a1712');
     const r='#d8412f',d='#a32c22',w=(a,b,k,h,f)=>box(X+a,Y+b-hop,k,h,f);
     w(23,21,10,1,r);w(20,19,4,3,r);w(20,21,3,1,d);
-    if(air||ph==='goggles'){const n=air?14:9,sp=air?11:5;for(let i=0;i<n;i++){const o=Math.round(Math.sin(t*sp-i*.72)*Math.min(i/4.5,2.2)+(air?0:i*.35)),h=i>n-4?2:3;box(X+19-i,Y+19+o,1,h,r);box(X+19-i,Y+18+o+h,1,1,d)}}
-    else{w(18,21,3,2,r);box(X+17,Y+22-hop,3,6+hop,r);box(X+17,Y+27,3,1,d)}
-    if(ph==='done'&&pt>1.1)put(S.banana,X+36,Y+4-hop);
+    if(air||ph==='goggles'){const n=air?8:6,sp=air?11:5;for(let i=0;i<n;i++){const o=Math.round(Math.sin(t*sp-i*.85)*Math.min(i/3,1.7)+(air?0:i*.4)),h=i>n-3?2:3;box(X+19-i,Y+19+o,1,h,r);box(X+19-i,Y+18+o+h,1,1,d)}}
+    else{w(18,21,3,2,r);box(X+17,Y+22-hop,3,5+hop,r);box(X+17,Y+26,3,1,d)}
   }
   function draw(){
     put(S.sky,W-330,OY);
     for(const k of [[40,14],[150,26],[262,10],[370,20]]){const cx=((k[0]-cloud)%400+400)%400-30;put(S.cloud,cx,k[1]+OY)}
-    box(0,82+OY,W,18,'#2c4f86');const o=-(Math.floor(sx)%110);for(let i=o;i<W;i+=110)put(S.sea,i,82+OY);
-    const free=a=>pieces.every(p=>a<p-26||a>p+RUN+26);
-    for(let k=Math.floor((sx-60)/GAP);k*GAP<sx+W+60;k++){const a=k*GAP+20;if(free(a))put(S[((k%3)+3)%3<(opt.lit==null?lit:opt.lit)?'lightOn':'lightOff'],a-sx-26,66+OY)}
-    for(const p of pieces)if(p-sx<W&&p+RUN>sx)put(S.field,p-26-Math.floor(sx),50+OY);
-    for(const b of bans)put(S.banana,b.x-sx-4,b.y+OY-4+Math.sin(t*4+b.x)*1.4);
+    box(0,82+OY,W,18,'#2c4f86');for(let i=-(Math.floor(sx)%110);i<W;i+=110)put(S.sea,i,82+OY);
+    for(const l of lights)put(S[l.on?'lightOn':'lightOff'],l.x-sx-26,66+OY);
+    for(const p of pieces)if(p-COAST-sx<W&&p+RUN+COAST>sx)put(S.field,p-COAST-Math.floor(sx),50+OY);
     plane();
-    for(const b of bits)if(b.ban)put(S.banana,b.x,b.y+OY);else box(b.x,b.g?b.y:b.y+OY,b.g?2:1,b.g?2:1,b.c);
-    if(got){put(S.banana,6,6);const s=String(got);[...s].forEach((n,i)=>{DIG[+n].forEach((row,j)=>{for(let q=0;q<3;q++)if(row&(4>>q)){box(19+i*5+q,8+j,1,1,'#fff')}})})}
+    for(const b of bits)box(b.x,b.y,b.g?2:1,b.g?2:1,b.c);
   }
-  const DIG=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,3,1,7],[5,5,7,1,1],[7,4,7,1,7],[7,4,7,5,7],[7,1,1,2,2],[7,5,7,5,7],[7,5,7,1,7]];
   function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;step(dt);draw();raf=requestAnimationFrame(frame)}
-  const own=()=>{tour=false};
-  const click=e=>{own();const r=cv.getBoundingClientRect();drop((e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H-OY)};
-  const key=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();own();drop(W*(.75+Math.random()*.2),12+Math.random()*50)}};
-  const br=root.querySelector('[data-run]'),bf=root.querySelector('[data-finish]');
-  const onRun=()=>{own();start()},onFin=()=>{own();finish()};
-  reset();if(opt.fly){sx=900;pieces=[];y=FY+4;v=opt.speed;got=0;go('fly')}
-  if(calm){draw();return{stop(){},peek:()=>({ph,got})}}
-  cv.addEventListener('click',click);cv.addEventListener('keydown',key);if(br)br.addEventListener('click',onRun);if(bf)bf.addEventListener('click',onFin);
+  reset();if(opt.fly){sx=900;pieces=[];y=FY;v=opt.speed;lights=opt.fly.map(a=>({x:sx+a,on:true}));steps=lights.length;tour=false;go('fly')}
+  const own=f=>()=>{tour=false;f();sync()},on=[['[data-run]',own(start)],['[data-step]',own(stepDone)],['[data-finish]',own(finish)]].map(([q,f])=>[root.querySelector(q),f]).filter(a=>a[0]);
+  if(calm){draw();return{stop(){}}}
+  for(const [e,f] of on)e.addEventListener('click',f);
   raf=requestAnimationFrame(frame);
-  return{stop(){cancelAnimationFrame(raf);cv.removeEventListener('click',click);cv.removeEventListener('keydown',key);if(br)br.removeEventListener('click',onRun);if(bf)bf.removeEventListener('click',onFin)},peek:()=>({ph,got,n:bans.length,x,y}),run(s){for(let i=0;i<s*60;i++)step(1/60);draw()},own,start,finish,drop}
+  return{stop(){cancelAnimationFrame(raf);for(const [e,f] of on)e.removeEventListener('click',f)},peek:()=>({ph,steps,lights:lights.map(l=>[Math.round(l.x-sx),l.on]),v:Math.round(v),rud}),run(s){for(let i=0;i<s*60;i++)step(1/60);draw()},step:stepDone}
 }

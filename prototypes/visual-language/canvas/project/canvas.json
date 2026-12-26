@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-26T17:20:46Z"
+  "at": "2026-12-26T17:27:11Z"
  },
  "title": "MonkeyPilot visual language",
  "launch": {
@@ -38,14 +38,6 @@
    "w": 1392,
    "h": 560,
    "title": "The whole flight",
-   "page": "sheets"
-  },
-  "Takeoff.dc.html": {
-   "x": 0,
-   "y": 1000,
-   "w": 1392,
-   "h": 834,
-   "title": "Takeoff",
    "page": "sheets"
   },
   "Racers.dc.html": {
@@ -523,7 +515,6 @@
  },
  "order": [
   "Flight.dc.html",
-  "Takeoff.dc.html",
   "Racers.dc.html",
   "Places.dc.html",
   "Monkeys.dc.html",
@@ -588,15 +579,7 @@
   "t6-fly": {
    "x": 0,
    "y": -240,
-   "text": "Play it: run, bananas, landing",
-   "kind": "title1",
-   "maxW": 4240,
-   "page": "sheets"
-  },
-  "t5-take": {
-   "x": 0,
-   "y": 760,
-   "text": "The takeoff, step by step",
+   "text": "Play it: takeoff, steps, landing",
    "kind": "title1",
    "maxW": 4240,
    "page": "sheets"

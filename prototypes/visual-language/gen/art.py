@@ -107,9 +107,9 @@ def tie(g,ox,oy,phase=0,hang=False):
     def scarf(x,y,w,h,c):g.r(x+ox,y+oy,w,h,c)
     scarf(23,13,10,1,'S');scarf(20,11,4,3,'S');scarf(20,13,3,1,'s')
     if hang:
-        scarf(18,13,3,2,'S');scarf(17,14,3,6,'S');scarf(17,19,3,1,'s');return
-    for i in range(12):
-        y=11+round(math.sin(phase*2.4-i*.75)*min(i/5,1.6));scarf(19-i,y,1,3 if i<9 else 2,'S');scarf(19-i,y+2 if i<9 else y+1,1,1,'s')
+        scarf(18,13,3,2,'S');scarf(17,14,3,5,'S');scarf(17,18,3,1,'s');return
+    for i in range(7):
+        y=11+round(math.sin(phase*2.4-i*.75)*min(i/3,1.5));scarf(19-i,y,1,3 if i<5 else 2,'S');scarf(19-i,y+2 if i<5 else y+1,1,1,'s')
 def plane(spin=0,scarf=0,asleep=False,parked=False):
     g=Grid(62,36)
     g.disc(28,20,25,7.5,'K');g.disc(28,20,24,6.5,'P')                 # body

@@ -21,7 +21,7 @@ A rebuild redraws the older type-style screens (`Sky*`, `Focus*`, and `CompareSk
 - `gen/art.py`: the pixel monkey, the plane, the scarf, and the first scenes.
 - `gen/racer.py`: the yellow racer variations, six of the places, and the side-view pilot.
 - `gen/sheets.py`: the pilots, the other planes, and the first six places.
-- `gen/flight.js`: the takeoff, the banana game, and the landing. `gen/flight.py` packs the art for it.
+- `gen/flight.js`: the takeoff, a lighthouse for each finished step, and the landing. `gen/flight.py` packs the art for it.
 - `gen/build3.py`: the current screens, the buttons, and the selection styles.
 - `gen/round4.py`, `gen/round5.py`, and `gen/round6.py`: later changes. Each one builds on the one before it.
 - `shots/`: screenshots of Flick. The canvas serves its own uploaded copies of them.

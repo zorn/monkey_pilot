@@ -14,8 +14,7 @@ def rows(keys,pg,y=0):
     return y
 R2=[('sky1','SkyA'),('sky2','SkyB'),('sky3','SkyC'),('sky4','SkyD')]
 def B(f,**k):add(f+'.dc.html',**k)
-title('t6-fly',0,'Play it: run, bananas, landing','sheets');B('Flight',x=0,y=0,w=1392,h=560,title='The whole flight',page='sheets')
-title('t5-take',1000,'The takeoff, step by step','sheets');B('Takeoff',x=0,y=1000,w=1392,h=834,title='Takeoff',page='sheets')
+title('t6-fly',0,'Play it: takeoff, steps, landing','sheets');B('Flight',x=0,y=0,w=1392,h=560,title='The whole flight',page='sheets')
 title('t5-race',2274,'Yellow racer variations','sheets');B('Racers',x=0,y=2274,w=1360,h=720,title='Six yellow racers',page='sheets')
 title('t5-place',3434,'What it flies over','sheets');B('Places',x=0,y=3434,w=2110,h=1353,title='Twelve places',page='sheets')
 title('t4-monkey',5227,'Earlier: pilots and planes','sheets');B('Monkeys',x=0,y=5227,w=1360,h=720,title='Six pilots',page='sheets');B('Planes',x=1440,y=5227,w=1360,h=720,title='Six planes',page='sheets')
