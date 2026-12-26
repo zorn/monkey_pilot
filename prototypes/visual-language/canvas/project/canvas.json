@@ -2,14 +2,18 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-26T17:27:11Z"
+  "at": "2026-12-26T17:36:54Z"
  },
  "title": "MonkeyPilot visual language",
  "launch": {
   "view": "canvas",
-  "page": "sheets"
+  "page": "forms"
  },
  "pages": [
+  {
+   "id": "forms",
+   "name": "Forms and editor"
+  },
   {
    "id": "sheets",
    "name": "Monkey, plane, and places"
@@ -32,6 +36,102 @@
   }
  ],
  "boards": {
+  "Editor1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "1. Colored text",
+   "page": "forms"
+  },
+  "Editor2.dc.html": {
+   "x": 1440,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "2. Step gutter",
+   "page": "forms"
+  },
+  "Editor3.dc.html": {
+   "x": 2880,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "3. Shaded rows",
+   "page": "forms"
+  },
+  "EditorLeave.dc.html": {
+   "x": 4320,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Leaving with an unsaved edit",
+   "page": "forms"
+  },
+  "FieldLooks.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 1500,
+   "h": 590,
+   "title": "Field styles",
+   "page": "forms"
+  },
+  "FormAddApp.dc.html": {
+   "x": 0,
+   "y": 2350,
+   "w": 1360,
+   "h": 898,
+   "title": "Add target app",
+   "page": "forms"
+  },
+  "FormAddError.dc.html": {
+   "x": 1440,
+   "y": 2350,
+   "w": 1360,
+   "h": 959,
+   "title": "Add target app, no AI tool, with a mistake",
+   "page": "forms"
+  },
+  "FormStartRun.dc.html": {
+   "x": 2880,
+   "y": 2350,
+   "w": 1360,
+   "h": 880,
+   "title": "Start a run",
+   "page": "forms"
+  },
+  "FormStartBlocked.dc.html": {
+   "x": 4320,
+   "y": 2350,
+   "w": 1360,
+   "h": 880,
+   "title": "Start a run, address in use",
+   "page": "forms"
+  },
+  "FormAiTool.dc.html": {
+   "x": 0,
+   "y": 3420,
+   "w": 1360,
+   "h": 880,
+   "title": "Set up your AI tool",
+   "page": "forms"
+  },
+  "FormSettings.dc.html": {
+   "x": 1440,
+   "y": 3420,
+   "w": 1360,
+   "h": 880,
+   "title": "Settings",
+   "page": "forms"
+  },
+  "FormCleanUp.dc.html": {
+   "x": 2880,
+   "y": 3420,
+   "w": 1360,
+   "h": 880,
+   "title": "Clean up disk space",
+   "page": "forms"
+  },
   "Flight.dc.html": {
    "x": 0,
    "y": 0,
@@ -514,6 +614,18 @@
   }
  },
  "order": [
+  "Editor1.dc.html",
+  "Editor2.dc.html",
+  "Editor3.dc.html",
+  "EditorLeave.dc.html",
+  "FieldLooks.dc.html",
+  "FormAddApp.dc.html",
+  "FormAddError.dc.html",
+  "FormStartRun.dc.html",
+  "FormStartBlocked.dc.html",
+  "FormAiTool.dc.html",
+  "FormSettings.dc.html",
+  "FormCleanUp.dc.html",
   "Flight.dc.html",
   "Racers.dc.html",
   "Places.dc.html",
@@ -576,6 +688,30 @@
   "CompareSkyC.dc.html"
  ],
  "notes": {
+  "t7-ed": {
+   "x": 0,
+   "y": -240,
+   "text": "The Markdown editor. Press Play and type in it",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "forms"
+  },
+  "t7-look": {
+   "x": 0,
+   "y": 1080,
+   "text": "Three ways to draw a field",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "forms"
+  },
+  "t7-app": {
+   "x": 0,
+   "y": 2110,
+   "text": "Forms, with the sunken fields",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "forms"
+  },
   "t6-fly": {
    "x": 0,
    "y": -240,

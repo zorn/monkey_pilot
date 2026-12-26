@@ -14,6 +14,12 @@ def rows(keys,pg,y=0):
     return y
 R2=[('sky1','SkyA'),('sky2','SkyB'),('sky3','SkyC'),('sky4','SkyD')]
 def B(f,**k):add(f+'.dc.html',**k)
+title('t7-ed',0,'The Markdown editor. Press Play and type in it','forms')
+for i,(f,n) in enumerate((('Editor1','1. Colored text'),('Editor2','2. Step gutter'),('Editor3','3. Shaded rows'),('EditorLeave','Leaving with an unsaved edit'))):B(f,x=i*1440,y=0,w=1360,h=880,title=n,page='forms')
+title('t7-look',1320,'Three ways to draw a field','forms');B('FieldLooks',x=0,y=1320,w=1500,h=590,title='Field styles',page='forms')
+title('t7-app',2350,'Forms, with the sunken fields','forms')
+for i,(f,n,h) in enumerate((('FormAddApp','Add target app',898),('FormAddError','Add target app, no AI tool, with a mistake',959),('FormStartRun','Start a run',880),('FormStartBlocked','Start a run, address in use',880))):B(f,x=i*1440,y=2350,w=1360,h=h,title=n,page='forms')
+for i,(f,n) in enumerate((('FormAiTool','Set up your AI tool'),('FormSettings','Settings'),('FormCleanUp','Clean up disk space'))):B(f,x=i*1440,y=3420,w=1360,h=880,title=n,page='forms')
 title('t6-fly',0,'Play it: takeoff, steps, landing','sheets');B('Flight',x=0,y=0,w=1392,h=560,title='The whole flight',page='sheets')
 title('t5-race',2274,'Yellow racer variations','sheets');B('Racers',x=0,y=2274,w=1360,h=720,title='Six yellow racers',page='sheets')
 title('t5-place',3434,'What it flies over','sheets');B('Places',x=0,y=3434,w=2110,h=1353,title='Twelve places',page='sheets')
@@ -38,4 +44,4 @@ title('t-side',0,'Live runs side by side','live')
 for i,(t,k) in enumerate(order+R2[2:3]):
     f=f'Compare{k}.dc.html';shutil.copy(P+k+'Live.dc.html',P+f)
     add(f,x=i%3*1440,y=i//3*1000,w=1360,h=H[k+'Live'],title=NAMES[t],page='live')
-json.dump(dict(v=3,createdOnFiles=dict(v=1,at=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')),title='MonkeyPilot visual language',launch=dict(view='canvas',page='sheets'),pages=[dict(id='sheets',name='Monkey, plane, and places'),dict(id='third',name='Flying, third round'),dict(id='flying',name='Flying, type styles'),dict(id='directions',name='First five directions'),dict(id='live',name='Live runs side by side')],boards=b,order=o,notes=notes,designSystems=[]),open(P+'canvas.json','w'),indent=1)
+json.dump(dict(v=3,createdOnFiles=dict(v=1,at=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')),title='MonkeyPilot visual language',launch=dict(view='canvas',page='forms'),pages=[dict(id='forms',name='Forms and editor'),dict(id='sheets',name='Monkey, plane, and places'),dict(id='third',name='Flying, third round'),dict(id='flying',name='Flying, type styles'),dict(id='directions',name='First five directions'),dict(id='live',name='Live runs side by side')],boards=b,order=o,notes=notes,designSystems=[]),open(P+'canvas.json','w'),indent=1)

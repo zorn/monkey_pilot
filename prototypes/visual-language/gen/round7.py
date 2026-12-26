@@ -1,0 +1,95 @@
+import round6,json,re,os
+from round6 import *
+from round6 import _side,_runs
+import build3 as r3
+HF=json.load(open('forms.json')) if os.path.exists('forms.json') else {}
+ED=['  - **Expect:** the admin page lists Tacos, Pizza, and Sushi.','- Remove the answer Pizza.\n  - **Expect:** the admin page lists Tacos and Sushi.']
+EDIT=b.MD.replace(ED[0],ED[0]+'\n'+ED[1])
+tick="<path fill='%23ffd94a' d='M2 8h3v3h-3zM5 11h3v3h-3zM8 8h3v3h-3zM11 5h3v3h-3zM14 2h2v3h-2z'/>"
+FLAG="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='14' viewBox='0 0 6 7' shape-rendering='crispEdges'%3E%3Cpath fill='%23f6f2e6' d='M0 0h1v7h-1z'/%3E%3Cpath fill='%238fe3ee' d='M1 0h4v1h1v2h-1v1h-4z'/%3E%3C/svg%3E\")"
+TICK="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' shape-rendering='crispEdges'%3E%3Cpath fill='%23ffd94a' d='M1 7h3v3h-3zM4 10h3v3h-3zM7 7h3v3h-3zM10 4h3v3h-3zM12 2h3v3h-3z'/%3E%3C/svg%3E\")"
+FORM=f'''.form{{max-width:720px;display:flex;flex-direction:column;gap:13px}}.row{{display:grid;grid-template-columns:140px minmax(0,1fr);gap:4px 18px;align-items:start}}.row>label{{padding-top:10px;font-weight:700;color:#fff}}.help{{display:block;margin-top:7px;font-size:12.5px;color:var(--sub)}}.err{{display:flex;gap:8px;align-items:center;margin-top:8px;color:#ffb09a;font-weight:700}}.err svg{{flex:none}}
+.fld{{display:block;position:relative;margin:3px}}.fld input,.fld textarea{{font:400 14px/1.4 "B612",system-ui;color:#fff;width:100%;height:36px;padding:2px 12px;border:0;border-radius:0;outline:0;display:block;appearance:none}}.fld.mono input{{font-family:{MONO};font-size:13.5px}}.fld:focus-within::after,.fld.foc::after,.box:focus-within::after{{content:"";position:absolute;inset:-9px;pointer-events:none;background:{BR}}}
+.fa1 .fld input{{background:#121a3a;box-shadow:0 -3px {O},-3px 0 {O},3px 0 {O},0 3px #7488c0,inset 0 4px #0a0f26}}.fa1 .fld.bad input{{box-shadow:0 -3px #ffb09a,-3px 0 #ffb09a,3px 0 #ffb09a,0 3px #ffb09a,inset 0 4px #0a0f26}}
+.fa2 .fld input{{background:#f6f2e6;color:#1b1430;box-shadow:0 -3px {O},-3px 0 {O},3px 0 {O},0 3px {O},inset 0 3px #cfc8b4}}.fa2 .fld.bad input{{box-shadow:0 -3px #ffb09a,-3px 0 #ffb09a,3px 0 #ffb09a,0 3px #ffb09a}}.fa2 .box input{{background-color:#f6f2e6}}.fa2 .box input:checked{{background-image:{TICK.replace('%23ffd94a','%231b1430')}}}
+.fa3 .fld input{{background:transparent;box-shadow:0 0 0 3px #7488c0}}.fa3 .fld.bad input{{box-shadow:0 0 0 3px #ffb09a}}
+.fld input:disabled{{background:#2b3763!important;color:#b4bfd6;box-shadow:0 0 0 3px {O}!important}}
+.box{{position:relative;display:inline-block;width:20px;height:20px;margin:3px;flex:none}}.box input{{appearance:none;margin:0;width:20px;height:20px;outline:0;display:block;background:#121a3a center/16px no-repeat;box-shadow:0 -3px {O},-3px 0 {O},3px 0 {O},0 3px #7488c0;cursor:pointer}}.box input:checked{{background-image:{TICK}}}.box:focus-within::after{{inset:-8px}}.box.rad input{{clip-path:none;border-radius:0}}.box.rad input:checked{{background-image:linear-gradient(#ffd94a 0 0);background-size:10px 10px}}.box input:disabled{{background-color:#2b3763;box-shadow:0 0 0 3px {O};cursor:default}}
+.opt{{display:flex;gap:14px;align-items:flex-start;background:#2b3a6b;border:3px solid {O};padding:14px 16px;cursor:pointer}}.opt+.opt{{margin-top:-3px}}.opt b{{display:block;font:400 20px/1.1 "Jersey 20",system-ui;color:#fff;margin-bottom:4px}}.opt:has(:checked){{background:#3a4c86}}.opt.off{{cursor:default;color:var(--sub)}}.opt.off b{{color:var(--sub)}}
+.msg{{display:flex;gap:14px;align-items:flex-start;background:#2b3a6b;border:3px solid {O};padding:13px 16px}}.msg svg{{flex:none;margin-top:1px}}.msg h2{{font-size:20px!important;line-height:1.15!important;margin:0 0 4px!important}}.msg.stop{{border-color:#ffb09a}}.msg .btn{{margin-left:auto;flex:none;align-self:center}}.acts{{display:flex;gap:10px;align-items:center;margin-top:6px}}.folder{{display:flex;align-items:center;gap:16px;justify-content:space-between}}.folder b{{font:700 14px {MONO};color:#fff}}
+.mainf{{padding-bottom:26px}}.form h2.sep{{margin:10px 0 0!important;padding-top:16px;border-top:3px solid {O};font-size:20px!important}}.saved{{color:#83e695;font-size:12.5px;align-self:center;min-width:44px}}.short{{display:flex;gap:12px}}.short .fld{{width:110px}}.app.low.on,.app.on{{position:relative}}
+.pick{{display:grid;grid-template-columns:auto minmax(0,1fr) auto 70px;gap:14px;align-items:center;padding:8px 14px;cursor:pointer}}.pick+.pick{{border-top:3px solid {O}}}.pick.sel{{background:#3a4c86}}.pick span:last-child{{text-align:right}}.picks{{border:3px solid {O};background:#2b3a6b}}
+.use{{display:grid;grid-template-columns:minmax(0,1fr) 90px 90px;gap:6px 14px;max-width:460px}}.use span:nth-child(3n),.use span:nth-child(3n+2){{text-align:right}}
+.why{{margin:0;padding:0 12px;font-size:12.5px;color:var(--sub)}}
+.ed{{position:relative;flex:1 1 0;min-height:0;overflow:auto;border-bottom:3px solid {O};background:#1d2851}}.edin{{position:relative;min-height:100%}}.hl,.ed textarea{{margin:0;padding:18px 28px 22px 30px;font:400 13.5px/22px {MONO};letter-spacing:0;white-space:pre-wrap;overflow-wrap:break-word;tab-size:2}}.hl{{min-height:100%;color:#fff}}.ed textarea{{position:absolute;inset:0;width:100%;height:100%;border:0;outline:0;resize:none;overflow:hidden;background:transparent;color:transparent;caret-color:#ffd94a;display:block}}.ed textarea::selection{{background:#7488c080}}.edw{{position:relative;flex:1;min-height:0;display:flex}}.edw:focus-within::after{{content:"";position:absolute;inset:6px 6px 9px;pointer-events:none;background:{BR}}}
+.ln{{position:relative}}.ln i{{font-style:normal;color:#9fb0d6}}.ln.h1l,.ln.h2l{{color:#ffd94a;font-weight:700}}.ln.x b{{color:#8fe3ee}}.ln code{{font:inherit;color:#ffb9e6}}.ln.cur{{background:#ffffff12}}.ln.chg::before{{content:"";position:absolute;left:-20px;top:3px;bottom:3px;width:4px;background:#ffd94a}}
+.gut .hl,.gut .ed textarea,.gut .ed .hl{{padding-left:82px}}.gut .edin::before{{content:"";position:absolute;left:0;top:0;bottom:0;width:58px;background:#18224a;border-right:3px solid {O}}}.gut .ln.chg::before{{left:-17px}}.gut .ln[data-g]::after{{content:attr(data-g);position:absolute;left:-76px;top:0;width:40px;text-align:right;font:400 20px/22px "Jersey 20",system-ui;color:#fff;background:none;inset:auto auto auto -76px;top:0}}.gut .ln[data-f]::after{{content:"";height:22px;background:{FLAG} right center no-repeat}}
+.shade .ln i{{color:#d3dcec}}.shade .ln.h2l{{background:#34457a;box-shadow:-30px 0 #34457a,28px 0 #34457a}}.shade .ln.x{{background:#1f4a5c;box-shadow:-30px 0 #1f4a5c,28px 0 #1f4a5c}}
+.save span.dirty{{color:#ffd94a;font-weight:700}}.save .cnt2{{margin-left:18px;margin-right:auto;color:var(--sub)}}.app0 .planv{{height:768px}}
+.app0{{position:relative}}.veil{{position:absolute;inset:0;background:#0a0e22c4;display:grid;place-items:center;z-index:5}}.dlg{{width:520px;background:#2b3a6b;border:3px solid {O};box-shadow:9px 9px #0a0e22;padding:22px 24px}}.dlg h2{{font-size:25px!important;margin:0 0 8px!important;color:#ffd94a!important}}.dlg .acts{{margin-top:20px}}.dlg .gap{{margin-left:auto}}'''
+r3.FR+=FORM
+WIRE=open('forms.js').read()
+def arm7(page):
+    js=WIRE+'\nconst PLAN_SAVED='+json.dumps(b.MD)+';\nconst PLAN_EDIT='+json.dumps(EDIT)+';\n'
+    if 'class Component extends DCLogic' in page:
+        page=page.replace('data-forms=""','ref="{{ stage }}"',1)
+        return page.replace('class Component extends DCLogic {\nrenderVals() { return {}; }\n}',js+'class Component extends DCLogic {\nstage = { current: null };\ncomponentDidMount() { wireForms(this.stage.current); }\nrenderVals() { return { stage: this.stage }; }\n}')
+    return page.replace('</body>','<script>'+js+'wireForms(document.querySelector("[data-forms]"))</script></body>')
+X=px(["r.....r","rr...rr",".rrrrr.","..rrr..",".rrrrr.","rr...rr","r.....r"],2,{'r':'#ffb09a'})
+WARN=px(["....kk....","...kyyk...","...kyyk...","..kykkyk..","..kykkyk..",".kyykkyyk.",".kyyyyyyk.","kyyykkyyyk","kyyyyyyyyk","kkkkkkkkkk"],3,{'k':'#111833','y':'#ffd94a'})
+STOPI=px(["..kkkkkk..",".krrrrrrk.","krrwrrwrrk","krrwwwwrrk","krrrwwrrrk","krrrwwrrrk","krrwwwwrrk","krrwrrwrrk",".krrrrrrk.","..kkkkkk.."],3,{'k':'#111833','r':'#d8412f','w':'#fff'})
+INFO=px(["..kkkkkk..",".kbbbbbbk.","kbbbwwbbbk","kbbbbbbbbk","kbbbwwbbbk","kbbbwwbbbk","kbbbwwbbbk","kbbbwwbbbk",".kbbbbbbk.","..kkkkkk.."],3,{'k':'#111833','b':'#3f86d6','w':'#fff'})
+a11y=lambda s:html.escape(s,quote=True)
+import html
+def row(id,label,v='',help='',mono=False,err='',ph='',cls='',dis=False):
+    e=f'<span class="err" id="{id}-e">{X}{err}</span>' if err else ''
+    d=f' aria-describedby="{id}-{"e" if err else "h"}"' if err or help else ''
+    return f'<div class="row"><label for="{id}">{label}</label><div><span class="fld{" mono" if mono else ""}{" bad" if err else ""}{cls}"><input id="{id}" type="text" data-v="{html.escape(v,quote=True)}"{d}{" aria-invalid=" + chr(34)+"true"+chr(34) if err else ""}{" disabled" if dis else ""}></span>{e}{f"<span class={chr(34)}help{chr(34)} id={chr(34)}{id}-h{chr(34)}>{help}</span>" if help and not err else ""}</div></div>'
+def msg(kind,h,p,btn=''):return f'<div class="msg{" stop" if kind=="stop" else ""}">{dict(warn=WARN,stop=STOPI,info=INFO)[kind]}<div><h2>{h}</h2><p style="margin:0">{p}</p></div>{btn}</div>'
+def btn(x,c='',a=''):return f'<button type="button" class="btn{" "+c if c else ""}"{" "+a if a else ""}>{x}</button>'
+def nav(sel,flick=(),**k):
+    s=side3(sel,flick,**k)
+    return s.replace(f'class="app low">{sel}</a>',f'class="app low on focus" aria-current="page">{sel}</a>')
+def win(n,side,inner,title,mid='',extra=''):
+    w(n,arm7(shell(side+mid+f'<main class="main mainf fa1" data-forms=""><div class="form">{inner}</div></main>'+extra,title,HF.get(n,880),not mid)))
+def appform(ai=True):
+    f=row
+    return (f('f-name','Name','flick','Taken from the folder name. Change it to anything you like.')+
+      f('f-url','URL','http://localhost:4010' if ai else 'https://flick.example.com','Only addresses on this computer.',True,'' if ai else 'Only addresses on this computer. Try http://localhost and a port.')+
+      f('f-branch','Expected branch','main',mono=True)+'<h2 class="sep">Before every run, MonkeyPilot stops, resets, and starts the app</h2>'+
+      f('f-shell','Shell','fish' if ai else '',mono=True)+f('f-start','Start command','PORT=4010 mix phx.server' if ai else '',mono=True)+
+      f('f-reset','Reset command','mix ecto.reset' if ai else '','This erases the local data of the app.',True)+
+      f('f-state','Starting state','Sample ballots from the seed file. No accounts.' if ai else '','What the app looks like right after a reset.'))
+FOLD='<div class="folder"><b>~/code/flick</b>'+btn('Choose another folder')+'</div>'
+ACTS='<div class="acts">'+btn('Test commands')+btn('Create target app','pri')+'</div>'
+win('FormAddApp',nav('Add target app',None),'<h1>Add target app</h1><p>Claude Code read the repo and suggested the values below. Change any of them.</p>'+FOLD+appform()+ACTS,'Add target app')
+win('FormAddError',nav('Add target app',None),'<h1>Add target app</h1>'+msg('info','Set up your AI tool first, and it can fill this in.','It reads the repo and suggests the URL and commands.',btn('Set up AI tool'))+FOLD+appform(False)+ACTS,'Add target app without an AI tool')
+def opt(h,p,on=False,off=False):return f'<label class="opt{" off" if off else ""}"><span class="box rad"><input type="radio" name="ai"{" data-on=" + chr(34)+chr(34) if on else ""}{" disabled" if off else ""}></span><span><b>{h}</b>{p}</span></label>'
+win('FormAiTool',nav('Getting started',None,gs=True),'<a href="#">Back to Getting started</a><h1>Set up your AI tool</h1><p>Choose what MonkeyPilot uses to walk your app and write reports. You can change it later in Settings.</p><div role="radiogroup" aria-label="AI tool">'+opt('Claude Code','Installed on this computer and signed in.',True)+opt('OpenAI','Not available yet.',off=True)+opt('Local model','Not available yet.',off=True)+'</div><div class="acts">'+btn('Use Claude Code','pri')+btn('Check again')+'</div>','Set up your AI tool')
+lim=lambda id,l,v:f'<div class="row"><label for="{id}">{l}</label><div class="short"><span class="fld"><input id="{id}" type="text" inputmode="decimal" data-v="{v}"></span><span class="saved" role="status">{"Saved" if id=="s-min" else ""}</span></div></div>'
+win('FormSettings',nav('Settings',FL),'<h1>Settings</h1><p>These apply to every target app. Changes are saved as you make them.</p><h2 class="sep">AI tool</h2><div class="folder"><span><b style="font-family:inherit">Claude Code</b><br>Installed on this computer and signed in.</span>'+btn('Change AI tool')+'</div><h2 class="sep">Run limits</h2><p>A run stops itself when it reaches either limit, and still leaves a report.</p><div data-saves="" style="display:flex;flex-direction:column;gap:12px">'+lim('s-min','Minutes','10')+lim('s-usd','Usage, in dollars','5.00')+'</div><p class="sub">Estimated at list price. If your AI tool runs on a subscription, this is not a charge.</p><h2 class="sep">Disk space</h2><p><b>480 MB</b> in 40 runs. MonkeyPilot keeps every run until you remove it.</p><div class="use"><span>Flick</span><span>38 runs</span><span>460 MB</span><span>Remember the Bananas</span><span>2 runs</span><span>20 MB</span></div><div class="acts">'+btn('Clean up disk space')+btn('Show in Finder')+'</div>','Settings')
+RUNS=[('Draft, edit, and publish a ballot','Sep 2, v1.1',14,1),('Vote on a ballot','Sep 2, v1.1',11,1),('Draft, edit, and publish a ballot','Sep 19, no label',12,1),('Vote on a ballot','Oct 6, v1.2',11,0),('Draft, edit, and publish a ballot','Oct 6, v1.2',13,0),('Vote on a ballot','Nov 14, no label',10,0)]
+win('FormCleanUp',nav('Settings',FL),btn('‹ Settings',a='style="align-self:flex-start"')+'<h1>Clean up disk space</h1><p>Choose the runs to remove. The oldest are first. MonkeyPilot is using 480 MB for 40 runs.</p><div class="acts" style="margin:0">'+btn('Select all older than 90 days',a='data-old=""')+btn('Clear selection',a='data-clear=""')+'</div><div class="picks">'+''.join(f'<label class="pick"><span class="box"><input type="checkbox" data-mb="{m}" data-old="{o}"{" data-on="+chr(34)+chr(34) if o else ""}></span><span>{n}</span><span>{f}</span><span>{m} MB</span></label>' for n,f,m,o in RUNS)+'</div><div>'+btn('Show 34 more runs')+'</div><div class="acts"><b data-picked="" role="status">3 runs, 37 MB</b>'+btn('Remove',a='data-remove=""')+'</div>','Clean up disk space')
+def startcol():
+    s=_runs(t,'plan',False).replace('class="tp on"','class="tp"').replace('class="btn pri"','class="btn" disabled',1)
+    i=s.index('<a href="#" class="run"');return s[:i]+'<a href="#" class="run on focus" aria-current="page"><b>New run</b><small>Not started</small></a>'+s[i:]
+def startrun(blocked):
+    top=msg('stop','Something is already running at localhost:4010','MonkeyPilot only stops what it started. Stop the other app, then check again.',btn('Check again','pri')) if blocked else ''
+    return '<h1>Start a run</h1>'+top+msg('warn','This erases the local data of Flick','MonkeyPilot stops Flick, runs <code>mix ecto.reset</code>, and starts it again.')+msg('warn','Check what your local setup connects to.',"MonkeyPilot can't tell which outside services Flick uses. If it's set up with real ones, such as email, payments, or analytics, a run could send test data to them.")+'<h2 class="sep">Release under test</h2><p>main, as expected, at 3f9c2ab.<br>2 files have uncommitted changes.</p>'+row('r-label','Label (optional)','v1.4 candidate')+'<p>The run keeps its own copy of the test plan. It stops at 10 minutes or $5 of usage.</p><div class="acts">'+btn('Reset and run','' if blocked else 'pri','disabled' if blocked else '')+btn('Cancel')+'</div>'
+win('FormStartRun',_side(t,False,False),startrun(False),'Start a run',startcol())
+win('FormStartBlocked',_side(t,False,False),startrun(True),'Start a run, address in use',startcol())
+# the editor, live in three looks
+def edcol():
+    s=_runs(t,'plan',False).replace('class="btn pri"','class="btn pri" data-runbtn=""',1)
+    i=s.index('<a href="#" class="run"');return s[:i]+'<p class="why" data-why="" hidden="">Save or cancel your edit to run this plan.</p>'+s[i:]
+def editor(n,cls,title,leave=False,count=False):
+    m=b.plan(t);i=m.index('<div class="md">');j=m.index('<footer');h=m[:i].replace('class="main planv"','class="main planv '+cls+'" data-forms=""')
+    ed='<div class="edw"><div class="ed"><div class="edin"><div class="hl" aria-hidden="true"></div><textarea data-editor="" data-at="lists Tacos and Sushi." aria-label="Test plan, in Markdown" spellcheck="false"></textarea></div></div></div>'
+    foot='<footer class="save"><span data-note="" role="status">No unsaved changes</span>'+('<span class="cnt2" data-count=""></span>' if count else '')+btn('Cancel',a='data-cancel=""')+btn('Save',a='data-save=""')+'</footer></main>'
+    dlg='<div class="veil"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="ask-t"><h2 id="ask-t">Save your edit to this test plan?</h2><p>If you discard it, the plan goes back to the last saved version.</p><div class="acts">'+btn('Keep editing')+btn('Discard','gap')+btn('Save','pri foc')+'</div></div></div>' if leave else ''
+    w(n,arm7(shell(_side(t,False,False)+edcol()+h+ed+foot+dlg,title,880)))
+editor('Editor1','','Editor: colored text');editor('Editor2','gut','Editor: step gutter',count=True);editor('Editor3','shade','Editor: shaded rows');editor('EditorLeave','gut','Leaving with an unsaved edit',True,True)
+def look(c,n):return f'<section class="{c}" style="display:flex;flex-direction:column;gap:16px"><h2 style="font-size:25px;color:#ffd94a;margin:0">{n}</h2>'+row(c+'n','Name','flick','Taken from the folder name.')+row(c+'s','Start command','PORT=4010 mix phx.server',mono=True,cls=' foc')+row(c+'u','URL','https://flick.example.com',mono=True,err='Only addresses on this computer.')+row(c+'d','Shell','fish',mono=True,dis=True)+f'<div style="display:flex;gap:12px;align-items:center"><span class="box"><input type="checkbox" data-on="" aria-label="Checked"></span>Selected <span class="box" style="margin-left:14px"><input type="checkbox" aria-label="Not checked"></span>Not selected</div><div class="acts">{btn("Create target app","pri")}{btn("Test commands")}</div></section>'
+pg=shell('@@','Three ways to draw a field',560);i=pg.index('<div class="desk">');j=pg.index('@@');e=pg.index('</div></div></div>',j)+18
+pg=pg[:i]+'<div class="app0" style="display:block;min-height:0;width:1500px;background:#223059"><div data-forms="" class="kit" style="padding:36px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px">'+look('fa1','1. Sunken')+look('fa2','2. Paper')+look('fa3','3. Outline')+'</div></div>'+pg[e:]
+w('FieldLooks',arm7(pg.replace('"width":1360','"width":1500').replace('.row{display:grid;grid-template-columns:140px','.kit .row{grid-template-columns:minmax(0,1fr)}.kit .row>label{padding:0}.row{display:grid;grid-template-columns:140px')))

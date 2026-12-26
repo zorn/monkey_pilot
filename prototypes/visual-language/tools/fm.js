@@ -1,0 +1,3 @@
+const {chromium}=require('playwright-core');const fs=require('fs');(async()=>{const [,,D,W,...n]=process.argv;
+const b=await chromium.launch({executablePath:process.env.HOME+'/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-arm64/chrome-headless-shell'});const h={};
+await Promise.all(n.map(async f=>{const p=await b.newPage({viewport:{width:+W,height:880}});p.on('pageerror',e=>console.log(f,'ERR',e.message));await p.goto('file://'+D+'/local/'+f+'.html');await p.waitForTimeout(500);if(f.startsWith('Editor')&&f!=='EditorLeave')await p.focus('textarea');h[f]=await p.evaluate(()=>document.documentElement.scrollHeight);await p.screenshot({path:'../out/'+f+'.png',fullPage:true})}));console.log(JSON.stringify(h));await b.close()})()
