@@ -8,8 +8,8 @@ Read [the breadboards](BREADBOARDS.md) first, then open the wireframes:
 open prototypes/wireframes/index.html
 ```
 
-- The black bar at the bottom switches between the three homes. From Welcome, which is the same in all three, it opens Home. The left and right arrow keys do the same.
-- The strip at the top jumps to a screen, and to its other states where it has them.
-- Buttons and links inside the window move through the flow. Nothing is saved, and all the data is made up.
-- The page address keeps your place, so you can share or reload a screen.
-- Most past runs open the same sample report, and the capture viewer always shows Flick.
+- `index.html` lists every frame. Start at "Getting started" to see the app as a new user would.
+- Buttons and links move through the flow. Some do nothing, because the screen behind them isn't drawn. Links marked "wireframe only" stand in for waiting.
+- Nothing is saved, and all the data is made up. Each frame starts from its own fixed state.
+- `frames/` is a copy of a design canvas. `frames/support.js` stands in for the canvas's own script, so the frames open without it.
+- `first-round.html` holds the three structures we compared first. It is out of date.

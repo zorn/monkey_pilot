@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Getting started</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#222}a:hover{color:#000}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #fff; color: #222; font: 14px/1.45 system-ui, sans-serif"><nav aria-label="Sidebar" style="flex: 1 1 250px; box-sizing: border-box; background: #f3f3f3; border-right: 1px solid #888; padding: 16px 12px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; align-items: center; background: #dcdcdc; border-radius: 4px"><a href="#" aria-current="page" style="color: #222; text-decoration: none; flex: 1; padding: 9px 10px; font-weight: 600">Getting started</a><a href="AddTargetAppNoAi.dc.html" aria-label="Dismiss Getting started" style="color: #222; text-decoration: none; padding: 9px 14px; font-size: 16px">&times;</a></div><div style="display: flex; flex-direction: column; gap: 2px"><a href="Demo.dc.html" style="color: #222; text-decoration: none; display: block; padding: 6px 10px; border-radius: 4px; font-weight: 700">Remember the Bananas</a>
+<a href="DemoReport.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Add and finish a to-do<span style="display: block; font-size: 12px; font-weight: 400; color: #555">1 of 3 not met, 2 bugs</span></a>
+<a href="DemoLists.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Organize to-dos into lists<span style="display: block; font-size: 12px; font-weight: 400; color: #555">All met</span></a>
+<a href="DemoDate.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Finish a to-do on a specific date<span style="display: block; font-size: 12px; font-weight: 400; color: #555">Never run</span></a></div><a href="AddTargetAppNoAi.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Add target app</a><div style="margin-top: auto; border-top: 1px solid #bbb; padding-top: 10px; display: flex; flex-direction: column"><a href="Settings.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Settings</a></div></nav><main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 36px"><div style="max-width: 680px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2">Find the bugs before your users do</h1>
+<p style="margin: 0; font-size: 16px">MonkeyPilot walks your app before each release and reports what broke.</p>
+<ol style="margin: 6px 0 12px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px"><li>You write a test plan in plain English, or have AI draft one.</li><li>MonkeyPilot follows the plan in your running app.</li><li>You get a report with bugs, screenshots, and a video.</li></ol>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; border: 1px solid #888; padding: 14px 18px"><div style="flex: 1 1 300px"><h2 style="margin: 0; font-size: 15px">See a sample report</h2><p style="margin: 4px 0 0">From a run against Remember the Bananas, a to-do app with bugs planted in it. Nothing to set up.</p></div><a href="DemoReport.dc.html" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Read report</a></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; border: 1px solid #888; padding: 14px 18px"><div style="flex: 1 1 300px"><h2 style="margin: 0; font-size: 15px">Set up your AI tool</h2><p style="margin: 4px 0 0">MonkeyPilot uses it to walk your app and write the report.</p></div><a href="AiTool.dc.html" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Set up</a></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; border: 1px solid #888; padding: 14px 18px"><div style="flex: 1 1 300px"><h2 style="margin: 0; font-size: 15px">Run the demo yourself</h2><p style="margin: 4px 0 0">Watch MonkeyPilot test Remember the Bananas.</p><p style="margin: 4px 0 0; font-size: 13px; color: #555">Set up your AI tool first.</p></div><button type="button" disabled style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #aaa; background: #fff; color: #707070; white-space: nowrap; cursor: not-allowed; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Try the demo</button></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; border: 1px solid #888; padding: 14px 18px"><div style="flex: 1 1 300px"><h2 style="margin: 0; font-size: 15px">Test your own app</h2><p style="margin: 4px 0 0">Pick an app in a Git repo on this computer.</p><p style="margin: 4px 0 0; font-size: 13px; color: #555">Set up your AI tool first.</p></div><button type="button" disabled style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #aaa; background: #fff; color: #707070; white-space: nowrap; cursor: not-allowed; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Add target app</button></div>
+</div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1200, "height": 760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

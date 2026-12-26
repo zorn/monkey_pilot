@@ -6,98 +6,143 @@ These breadboards settle the places in MonkeyPilot, what a user finds at each on
 
 A developer is about to release and wants to know if they can ship. They start a run, walk away, and come back to a report they can act on.
 
-## First launch
+## How it is organized
 
-A new user can read a real report before they set anything up. The demo target app is **Remember the Bananas**, a small to-do app with bugs planted in it.
+The app drills down from left to right, like columns in macOS.
 
 ```text
-Welcome                                  Target app: Remember the Bananas
--------                                  --------------------------------
-What MonkeyPilot does                    "A sample app, with bugs planted in it"
-See a sample report  -> Run: ended       Test plans, ready to run
-Try the demo         -> Demo             Archive, with the sample run
-Add your own app     -> Add target app   Run              -> Start run
-                                         Add your own app -> Add target app
-                                         Remove the demo  -> Welcome
+Sidebar                    Plan column              Content
+-------                    -----------              -------
+Getting started (x)        Test plan                The selected plan,
+Target app                 Runs            [Run]    run, page, or form
+  Test plan, last result     Run in progress
+  New test plan              Past runs, newest first
+Add target app
+Settings
 ```
+
+The plan column only appears when a test plan is selected. A run in progress shows as the status of its plan, so it is visible from everywhere.
+
+## First launch
+
+```text
+Getting started                          Set up your AI tool
+---------------                          -------------------
+What MonkeyPilot does                    Claude Code, found and signed in
+See a sample report  -> Report           OpenAI, local model (not yet available)
+Set up your AI tool  -> Set up           Check again
+Try the demo         -> Demo             Use Claude Code -> Getting started
+Test your own app    -> Add target app
+Restore the demo, if it was removed
+Dismiss, reopen from the Help menu
+```
+
+The demo and "Test your own app" are disabled until an AI tool is set up. The sample report never needs one.
+
+## The demo
+
+**Remember the Bananas** is a small to-do app with bugs planted in it. It is an ordinary target app that arrives set up, except that MonkeyPilot serves it, so it has no folder, URL, or commands.
+
+```text
+Remember the Bananas                     Its test plans
+--------------------                     --------------
+What it is                               Add and finish a to-do: sample report, 2 bugs
+Remove the demo -> Getting started       Organize to-dos into lists: sample report, all met
+                                         Finish a to-do on a specific date: never run
+```
+
+Removing it deletes everything in it. Restoring it, from Getting started or Settings, brings back the copy MonkeyPilot ships with.
 
 ## Setup
 
 ```text
-Add target app                           Suggested flows
---------------                           ---------------
-Pick folder                              Crucial flows found in the repo
-Name, URL, expected branch               Draft this flow  -> Test plan
-Shell, start and reset commands          Write my own     -> Test plan
-Starting state note                      Skip for now     -> Target app
-Save                 -> Suggested flows
+Add target app                           Target app (existing)
+--------------                           ---------------------
+Banner: set up your AI tool first        The same fields, saved as they change
+Choose folder                            Test commands
+Name, from the folder name               Remove target app -> Confirm
+URL, expected branch
+Shell, start and reset commands
+Starting state
+Test commands
+Create target app -> New test plan
+
+New test plan                            Drafting
+-------------                            --------
+What a test plan is                      What the AI tool is doing now
+Flows suggested from the repo            Stop drafting -> New test plan
+Draft plan      -> Drafting              (finishes)    -> Test plan, to review
+Suggest others
+Write your own  -> Test plan, from an outline
 ```
 
 ## The loop
 
 ```text
-Target app (home)                        Test plan
------------------                        ---------
-Switch target app                        Goal, steps, expected results
-Live run or latest report -> Run         Edit
-Plans, with last result   -> Test plan   Past runs        -> Run: ended
-Suggest more flows -> Suggested flows    Run              -> Start run
-Archive              -> Archive
-App settings         -> Add target app
+Test plan                                Start a run
+---------                                -----------
+What it is for                           This erases the app's local data
+The plan, as raw Markdown                Check what your local setup connects to
+Save, Cancel                             Branch, commit, uncommitted changes
+Leaving with an edit -> Save, discard,   Label (optional)
+                        or keep editing  Something is already running -> Check again
+Delete test plan     -> Confirm          Reset and run -> Run
+Run                  -> Start a run      Cancel        -> Test plan
 
-Start run                                Archive
----------                                -------
-"This erases the app's local data"       Past runs of this target app
-Branch, commit, uncommitted changes      Open a run       -> Run: ended
-Release label (optional)
-First run only: Claude Code check, browser download
-Reset and run        -> Run: live
+Run                                      Report
+---                                      ------
+Getting ready: browser download on       How it ended, in a sentence, then counts
+  the first run, stop, reset, start      Bugs, with evidence
+Steps, current one marked                Expected results
+Latest screenshot, current action        Suggestions, plan corrections
+Findings so far                          Run details, with viewport
+Time and usage for the whole run         Copy as Markdown
+Stop       -> Report                     Screenshot       -> Screenshot viewer
+(finishes) -> Report                     Test plan used, a copy that never changes
+(fails)    -> What went wrong,           Edit test plan   -> Test plan
+              Try again                  Watch video, show logs
+                                         Delete run       -> Confirm
 
-Run: live                                Run: ended (the report)
----------                                -----------------------
-Plan, current step marked                How it ended, and counts
-Latest screenshot, action note           Bugs, with evidence
-Findings so far                          Plan with results
-Time and usage against limits            Suggestions, plan corrections
-Stop                 -> Run: ended       Run details
-(finishes)           -> Run: ended       Copy finding as Markdown
-                                         Screenshot       -> Capture viewer
-                                         Edit plan        -> Test plan
-                                         Run again        -> Start run
-                                         Delete run       -> Archive
+Screenshot viewer
+-----------------
+Before and after one action
+Hide overlay
+Previous, next action
+Show in Finder, watch video from here
+Report -> Report
 ```
 
-## Anywhere
+## Settings
 
 ```text
-Everywhere                               Settings
-----------                               --------
-Run in progress      -> Run: live        Time and usage limits
-Settings             -> Settings         Disk space: total, and by target app
-                                         Remove old runs
+Settings                                 Clean up disk space
+--------                                 -------------------
+AI tool -> Set up your AI tool           Every run, oldest first
+Time and usage limits                    Select all older than 90 days
+Disk space, by target app                Remove -> Confirm
+Clean up disk space -> Clean up          Settings -> Settings
+Show in Finder
+Restore the demo, if it was removed
 ```
-
-## Three ways to organize it
-
-```text
-A. Target app        B. Test plans       C. Runs
--------------        -------------       -------
-Switch target app    All plans, by app   Live run or latest report
-Plans + last result  Last result         Past runs, all apps
-Archive              Plan -> its runs    New run -> pick a plan
-"How is this app     "What do I          "What happened while
- doing?"              check?"             I was away?"
-```
-
-A is the recommended home. The commands, the release, and the archive all belong to a target app. A also covers C's best moment by putting the live run or the latest report at the top.
 
 ## Settled along the way
 
-- Saving a target app leads straight to suggested flows, so setup does not end on an empty screen.
-- The reset warning and the release details share one place, because the user has to stop there anyway. It is the last chance to notice the wrong branch.
-- A live run turns into its report in the same place.
-- Bugs open inside the report, so one page answers "can I ship?"
-- Disk space sits in Settings, beside the run limits.
-- Claude Code and browser checks wait until the first run, so they don't stand in front of the sample report.
-- Remember the Bananas is an ordinary target app with its setup done. MonkeyPilot serves it, so it needs no Git folder or commands. This is an exception to [how a user adds a target app](https://github.com/zorn/monkey_pilot/issues/14).
-- The proof of concept draws the demo, and building it comes after the loop works on Flick.
+- **Left to right.** We started from three structures: target apps, test plans, or runs as home. Test plans won, with target apps as the top level of the sidebar.
+- **No separate archive page.** Runs live under their test plan. Deleting a plan deletes its runs. This replaces an earlier decision that the runs stay.
+- **MonkeyPilot never deletes anything on its own.** Every deletion is a user's choice, with one confirmation that says what goes. A modal never opens another modal.
+- **Settings and existing target apps save as they change.** Only a test plan has Save and Cancel, because saving an edit replaces its last result with "Needs a rerun."
+- **One run at a time.** Run is disabled everywhere while a run is in progress. A plan can still be edited, because the run uses its own copy.
+- **Time and usage are not progress bars.** They are limits, not something to wait for, and they belong to the whole run.
+- **The AI tool comes before the first run.** Neither the demo nor a user's own app can run without it. The browser download waits for the first run.
+- **The outside services warning makes no claims.** MonkeyPilot can't tell what a target app connects to, so it asks the developer to check. The demo doesn't show it.
+- **The sidebar and the report answer "can I ship?"** There is no overall verdict and no release page.
+
+## Agreed but not drawn
+
+- "Write your own" starts from an outline: a goal, "Before you start," and one numbered section with an `**Expect:**` line.
+- "Delete run" asks first, like the other deletions.
+- While a run is in progress, other plans explain why Run is disabled.
+- A half-filled "Add target app" form is kept when the user leaves it.
+- "Start a run" warns when the repo is on an unexpected branch, and asks the user to leave the repo alone until the run ends.
+- A target app can be created without its commands, but it can't be run.
+- "Copy as Markdown" includes the commit, the viewport, and the screenshot's path, written with `~` so it holds no username.

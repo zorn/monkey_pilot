@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status labels</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#222}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 760px; height: 760px; box-sizing: border-box; padding: 28px; background: #fff; color: #222; font: 14px/1.45 system-ui, sans-serif"><h1 style="margin: 0 0 14px; font-size: 20px">What the line under a test plan can say</h1><ul style="list-style: none; margin: 0; padding: 0"><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">Drafting</span></div><span style="flex: 1">Your AI tool is writing the plan.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">Never run</span></div><span style="flex: 1">No run of this plan yet.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">Needs a rerun</span></div><span style="flex: 1">The plan was edited after its last run.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">Running, 0:41</span></div><span style="flex: 1">A run is in progress. While it starts, this says Getting ready.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">All met</span></div><span style="flex: 1">Every expected result was met, with no bugs.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">All met, 1 bug</span></div><span style="flex: 1">Every expected result was met, but the run found a bug.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">1 of 3 not met, 2 bugs</span></div><span style="flex: 1">At least one expected result was not met.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">Stopped, 2 of 3 not reached</span></div><span style="flex: 1">The run hit a limit, or someone stopped it.</span></li><li style="display: flex; align-items: center; gap: 24px; padding: 8px 0; border-top: 1px solid #ccc"><div style="flex: 0 0 270px; box-sizing: border-box; background: #f3f3f3; padding: 7px 12px">Vote on a ballot<span style="display: block; font-size: 12px; color: #555">Failed</span></div><span style="flex: 1">The run broke, such as when a start command did not work.</span></li></ul></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 760, "height": 760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

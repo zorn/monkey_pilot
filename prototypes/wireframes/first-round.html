@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE, throwaway. Three structures for the full loop (A target app, B test plans, C runs), switchable from the bottom bar. All data is made up. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>MonkeyPilot wireframes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ddd;color:#222;font:14px/1.45 system-ui,sans-serif;padding:12px 16px 84px}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit;cursor:pointer;text-decoration:underline}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 8px}h3{font-size:14px;margin:0}
+p{margin:6px 0}ul,ol{margin:6px 0;padding-left:20px}
+.strip{max-width:1120px;margin:0 auto 10px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}
+.strip b{text-decoration:underline}.strip .states{width:100%;color:#555;min-height:18px}
+.strip .states>*{margin-right:12px}
+.win{max-width:1120px;height:720px;margin:auto;background:#fff;border:2px solid #222;display:flex;flex-direction:column}
+.bar{border-bottom:1px solid #222;padding:8px 14px;display:flex;gap:16px;align-items:center;flex:none}
+.sp{flex:1}.body{flex:1;display:flex;min-height:0}
+.side{width:250px;flex:none;border-right:1px solid #222;overflow:auto;padding:12px}
+.main{flex:1;overflow:auto;padding:20px 26px;min-width:0}
+.item{display:block;padding:7px 8px;text-decoration:none;border:1px solid transparent}
+.item.on{border-color:#222;background:#eee}
+.btn{border:1px solid #222;background:#fff;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.btn.p{background:#222;color:#fff;font-weight:600}
+.box{border:1px solid #999;padding:12px 14px;margin:10px 0}.box.hi{border:2px solid #222}
+.row{display:flex;gap:14px;align-items:center}.row.top{align-items:flex-start}.grow{flex:1;min-width:0}
+.m{color:#666;font-size:12px}.tag{border:1px solid #222;padding:1px 6px;font-size:12px;white-space:nowrap}
+.tag.x{background:#222;color:#fff}
+.shot{background:repeating-linear-gradient(45deg,#eee 0 8px,#e2e2e2 8px 16px);border:1px solid #999;display:flex;align-items:center;justify-content:center;color:#444;text-align:center;padding:8px}
+a.shot{text-decoration:none}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid #ccc;vertical-align:top}
+.counts{display:flex;gap:26px;margin:12px 0}.counts b{display:block;font-size:26px;line-height:1.1}
+label.f{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin:9px 0}
+input[type=text],textarea,select{border:1px solid #999;padding:6px;width:100%;background:#fff}
+.meter{height:8px;border:1px solid #222;margin-top:3px}.meter i{display:block;height:100%;background:#222}
+.sw{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#000;color:#fff;border-radius:30px;padding:6px 10px;display:flex;gap:12px;align-items:center;white-space:nowrap;box-shadow:0 3px 12px #0006}
+.sw button{background:#000;color:#fff;border:1px solid #777;border-radius:20px;padding:4px 14px;cursor:pointer}
+.sw button[aria-pressed=true]{background:#fff;color:#000;font-weight:600}
+.mid{max-width:620px;margin:30px auto}
+</style>
+</head>
+<body>
+<nav class="strip" id="strip"></nav>
+<div class="win" id="win"></div>
+<div class="sw" id="sw"></div>
+<script>
+const HOMES = {a: 'A: Target app is home', b: 'B: Test plans are home', c: 'C: Runs are home'}
+const SCREENS = {
+  welcome: ['Welcome'], add: ['Add target app'], flows: ['Suggested flows'],
+  home: ['Home', {latest: 'Latest report', live: 'Run in progress', demo: 'Remember the Bananas demo'}],
+  plan: ['Test plan'],
+  start: ['Start run', {ready: 'Ready', first: 'First run, with the demo', blocked: 'Something is already at the URL'}],
+  live: ['Run: live', {flick: 'Flick', demo: 'Remember the Bananas demo'}],
+  report: ['Run: report', {finished: 'Finished', stopped: 'Stopped at a limit', demo: 'Remember the Bananas sample'}],
+  capture: ['Capture viewer', {overlay: 'Overlay on', raw: 'Overlay off'}],
+  archive: ['Archive'], settings: ['Settings']
+}
+const S = {home: 'a', at: 'welcome', state: ''}
+const go = (to, text, cls = '') => `<a class="${cls}" data-go="${to}">${text}</a>`
+const btn = (to, text, p) => `<button class="btn ${p ? 'p' : ''}" data-go="${to}">${text}</button>`
+const shot = (text, h = 150, to = 'capture') => `<a class="shot" style="height:${h}px" data-go="${to}">${text}</a>`
+const field = (l, v, note = '') => `<label class="f"><span>${l}</span><span><input type="text" value="${v}">${note && `<span class="m">${note}</span>`}</span></label>`
+
+const PLANS = [
+  ['Draft, edit, and publish a ballot', '2 met, 1 not met', 'Today, 4:52 PM'],
+  ['Vote on a ballot', '4 met', 'Yesterday'],
+  ['Close a ballot and share the results', 'Never run', '']
+]
+const RUNS = [
+  ['Today, 4:52 PM', 'Draft, edit, and publish a ballot', 'v1.4 candidate', 'main at 3f9c2ab', 'Finished', '2 met, 1 not met', '2 bugs', 'finished'],
+  ['Yesterday, 5:10 PM', 'Vote on a ballot', '', 'main at 81d04ce', 'Finished', '4 met', 'No bugs', 'finished'],
+  ['Dec 22, 4:40 PM', 'Draft, edit, and publish a ballot', '', 'main at 81d04ce', 'Stopped', '1 met, 2 not reached', 'No bugs', 'stopped'],
+  ['Dec 18, 6:02 PM', 'Draft, edit, and publish a ballot', 'v1.3', 'main at 5be7710', 'Finished', '3 met', 'No bugs', 'finished']
+]
+const planRows = () => PLANS.map(([n, r, w]) => `<tr><td>${go('plan', n)}</td><td>${r}<div class="m">${w}</div></td><td style="text-align:right">${btn('start:ready', 'Run')}</td></tr>`).join('')
+const runTable = (rows, app) => `<table><tr><th>When</th>${app ? '<th>Target app</th>' : ''}<th>Test plan</th><th>Release</th><th>Ended</th><th>Results</th></tr>${rows.map(r =>
+  `<tr><td>${go('report:' + r[7], r[0])}</td>${app ? '<td>Flick</td>' : ''}<td>${r[1]}</td><td>${r[2] || 'No label'}<div class="m">${r[3]}</div></td><td>${r[4]}</td><td>${r[5]}<div class="m">${r[6]}</div></td></tr>`).join('')}</table>`
+
+const liveCard = `<div class="box hi row"><div class="grow"><b>Run in progress</b><p>Draft, edit, and publish a ballot. Section 2, publishing the ballot.</p><span class="m">0:41 of 10:00</span></div>${btn('live', 'Watch', 1)}</div>`
+const latestCard = `<div class="box hi row top"><div class="grow"><span class="m">Latest report, today at 4:52 PM</span><h1>2 bugs. 1 of 3 expected results not met.</h1><p>Draft, edit, and publish a ballot. v1.4 candidate, main at 3f9c2ab.</p></div>${btn('report:finished', 'Read report', 1)}</div>`
+
+const V = {
+  welcome: () => `<div class="mid"><h1>Find the bugs before your users do</h1>
+    <p>MonkeyPilot walks your web app with a plain-English test plan, then reports what broke.</p>
+    <div class="box hi row"><div class="grow"><h3>See a sample report</h3><p>From a run against Remember the Bananas, a to-do app with bugs planted in it. Nothing to set up.</p></div>${btn('report:demo', 'Read it', 1)}</div>
+    <div class="box row"><div class="grow"><h3>Run the demo yourself</h3><p>Watch MonkeyPilot test Remember the Bananas. Needs Claude Code.</p></div>${btn('home:demo', 'Try the demo')}</div>
+    <div class="box row"><div class="grow"><h3>Test your own app</h3><p>Pick a web app in a Git repo on this computer.</p></div>${btn('add', 'Add target app')}</div></div>`,
+
+  add: () => `<h1>Add target app</h1><p class="m">Claude read the repo and suggested the values below. Change any of them.</p>
+    <div class="row"><b>~/code/flick</b><button class="btn">Choose another folder</button></div>
+    ${field('Name', 'Flick')}${field('URL', 'http://localhost:4010', 'Only addresses on this computer.')}${field('Expected branch', 'main')}
+    <h2>Before every run, MonkeyPilot stops, resets, and starts the app</h2>
+    <label class="f"><span>Shell</span><span class="row"><select><option>fish</option><option>zsh</option></select><button class="btn">Test commands</button></span></label>
+    ${field('Start command', 'PORT=4010 mix phx.server')}${field('Reset command', 'mix ecto.reset')}
+    ${field('Starting state', 'Sample ballots from the seed file. No accounts.', 'What the app looks like right after a reset.')}
+    <div class="box">The reset erases this app's local data. The app's own server can still reach real services, such as email.</div>
+    <div class="row">${btn('flows', 'Save', 1)}<span class="m">You can save without the commands, but you can't start a run.</span></div>`,
+
+  flows: () => `<h1>What should MonkeyPilot check first?</h1><p>Claude found these crucial flows in Flick. Pick one and Claude drafts a test plan for you to review.</p>
+    ${[['Draft, edit, and publish a ballot', 'An organizer prepares a ballot and opens it for voting.'], ['Vote on a ballot', 'A voter ranks the answers and submits.'], ['Close a ballot and share the results', 'An organizer ends voting and shows who won.']].map(([a, b], i) =>
+      `<div class="box row"><div class="grow"><h3>${a}</h3><p>${b}</p></div>${btn('plan', 'Draft this plan', !i)}</div>`).join('')}
+    <div class="row">${btn('plan', 'Write my own')}${go('home:latest', 'Skip for now')}</div>`,
+
+  plan: () => `<div class="row top"><div class="grow"><h1>Draft, edit, and publish a ballot</h1><p>An organizer can prepare a ballot, fix it, and open it for voting.</p></div><button class="btn">Edit</button>${btn('start:ready', 'Run', 1)}</div>
+    <h2>Before you start</h2><ul><li>No existing data or account is needed.</li></ul>
+    <h2>1. A draft ballot can be edited</h2><ul><li>From the home page, create a ballot asking "What's for lunch?" with the answers Tacos and Pizza, and the URL slug <code>lunch</code>.<br><b>Expect:</b> the ballot's admin page says it is not yet published.</li><li>Edit the ballot, and add the answer Sushi.<br><b>Expect:</b> the admin page lists Tacos, Pizza, and Sushi.</li></ul>
+    <h2>2. A published ballot is ready for voters</h2><ul><li>Publish the ballot.<br><b>Expect:</b> the page shows a voting link and no longer offers to edit the ballot.</li></ul>
+    <h2>Past runs of this plan</h2>${runTable(RUNS.filter(r => r[1] === PLANS[0][0]))}<p><a>Delete plan</a> <span class="m">Its runs stay.</span></p>`,
+
+  start: s => s === 'first' ? `<div class="mid"><h1>Run "Add and finish a to-do"</h1><p>MonkeyPilot starts a fresh copy of Remember the Bananas. It has no data of yours to erase.</p>
+      <h2>Needed once, before your first run</h2>
+      <div class="box row"><div class="grow"><b>Claude Code</b><p>Installed and signed in.</p></div><span class="tag">Ready</span></div>
+      <div class="box row"><div class="grow"><b>Test browser</b><p>About 370 MB, downloaded once.</p></div><button class="btn p">Download</button></div>
+      <div class="row">${btn('live:demo', 'Start run')}${go('home:demo', 'Cancel')}</div></div>`
+    : `<div class="mid"><h1>Run "Draft, edit, and publish a ballot"</h1>
+      ${s === 'blocked' ? `<div class="box hi"><b>Something is already running at localhost:4010</b><p>MonkeyPilot only stops what it started. Stop the other app, then check again.</p><button class="btn p" data-go="start:ready">Check again</button></div>` : ''}
+      <div class="box hi"><b>This erases Flick's local data</b><p>MonkeyPilot stops Flick, runs <code>mix ecto.reset</code>, and starts it again.</p></div>
+      <h2>Release under test</h2><table><tr><td>Branch</td><td>main, as expected</td></tr><tr><td>Commit</td><td>3f9c2ab, "Tidy the ballot admin page"</td></tr><tr><td>Uncommitted changes</td><td><b>Yes, 2 files</b></td></tr></table>
+      ${field('Label (optional)', 'v1.4 candidate')}<p class="m">Leave the repo alone until the run ends. Stops at 10 minutes or $5 of usage. ${go('settings', 'Change limits')}</p>
+      <div class="row">${s === 'blocked' ? '<button class="btn" disabled>Reset and run</button>' : btn('live', 'Reset and run', 1)}${go('plan', 'Cancel')}</div></div>`,
+
+  live: s => s === 'demo' ? `<div class="row top"><div class="grow"><h1>Add and finish a to-do</h1><p class="m">Remember the Bananas, a sample app with planted bugs. You can leave this screen while it runs.</p></div>${btn('report:demo', 'Stop')}</div>
+    <div class="row top" style="margin-top:12px"><div style="width:270px;flex:none"><h3>1. A to-do can be added and finished</h3><p>Add "Buy bananas"<br><span class="tag">Met</span></p><p>Mark it finished<br><span class="tag">Met</span></p><div class="box hi"><b>Now:</b> reload the page</div><h2>Findings so far</h2><p>Bug: The counter says "1 items left"</p></div>
+    <div class="grow"><div class="shot" style="height:350px">Latest screenshot of Remember the Bananas</div><p><b>Reloading the page</b></p><p>Time: 0:22 of 10:00. Usage: $0.09 of $5.00, estimated.</p><p>${go('report:demo', 'Skip ahead to the finished run')} <span class="m">(prototype only)</span></p></div></div>` : `<div class="row top"><div class="grow"><h1>Draft, edit, and publish a ballot</h1><p class="m">Flick, v1.4 candidate, main at 3f9c2ab. You can leave this screen while it runs.</p></div>${btn('report:finished', 'Stop')}</div>
+    <div class="row top" style="margin-top:12px"><div style="width:270px;flex:none">
+      <h3>1. A draft ballot can be edited</h3><p>Create a ballot<br><span class="tag">Met</span></p><p>Edit the ballot<br><span class="tag">Met</span></p>
+      <h3>2. A published ballot is ready for voters</h3><div class="box hi" style="margin:6px 0"><b>Now:</b> publish the ballot</div>
+      <h2>Findings so far</h2><p>Bug: "Recieve" is misspelled on the home page</p></div>
+    <div class="grow">${`<div class="shot" style="height:350px">Latest screenshot of the target app</div>`}<p><b>Clicking "Publish"</b></p>
+      <div class="row"><div class="grow">Time: 0:41 of 10:00<div class="meter"><i style="width:7%"></i></div></div><div class="grow">Usage: $0.21 of $5.00<div class="meter"><i style="width:4%"></i></div></div></div>
+      <p class="m">Usage is an estimate at list price. On a Claude subscription it is not a charge.</p>
+      <p>${go('report:finished', 'Skip ahead to the finished run')} <span class="m">(prototype only)</span></p></div></div>`,
+
+  report: s => {
+    const demo = s === 'demo', stop = s === 'stopped'
+    const title = demo ? 'Add and finish a to-do' : PLANS[0][0]
+    const [met, not, un, bugs] = stop ? [1, 0, 2, 0] : [2, 1, 0, 2]
+    const bug = (n, t, mark, exp, got, steps, src) => `<div class="box"><div class="row"><h3 class="grow">${n}. ${t}</h3><span class="tag">${mark}</span><button class="btn">Copy as Markdown</button></div>
+      <div class="row top"><div class="grow"><p><b>Expected:</b> ${exp}</p><p><b>Happened:</b> ${got}</p><b>Steps to reproduce</b><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol><p class="m">Likely source: ${src}</p></div><div style="width:230px;flex:none">${shot('Screenshot at the moment it went wrong')}</div></div></div>`
+    const list = demo ? [
+      bug(1, 'A finished to-do comes back after a reload', 'Reproduced', '"Buy bananas" stays finished.', 'It is back in the open list.', ['Add "Buy bananas".', 'Mark it finished.', 'Reload the page.'], 'app.js, line 42'),
+      bug(2, 'The counter says "1 items left"', 'Reproduced', 'The counter reads "1 item left".', 'It reads "1 items left".', ['Add one to-do.'], 'app.js, line 57')
+    ] : [
+      bug(1, 'A published ballot can still be edited', 'Reproduced', 'The page no longer offers to edit the ballot.', 'The Edit link is still there, and it opens the form.', ['Create a ballot with two answers.', 'Publish it.', 'Look at the admin page.'], 'ballot_live/show.ex, line 88'),
+      bug(2, '"Recieve" is misspelled on the home page', 'Seen once', 'The word is spelled "Receive".', 'The introduction says "Recieve".', ['Open the home page.'], 'page_html/home.html.heex, line 12')]
+    const results = demo ? [['A new to-do appears in the list', 'Met'], ['A finished to-do moves to the finished list', 'Met'], ['It stays finished after a reload', 'Not met']]
+      : [['The admin page says the ballot is not yet published', 'Met'], ['The admin page lists Tacos, Pizza, and Sushi', stop ? 'Not reached' : 'Met'], ['The page shows a voting link and no longer offers to edit', stop ? 'Not reached' : 'Not met']]
+    return `<div class="row top"><div class="grow"><h1>${title}</h1><p>${demo ? 'Remember the Bananas, a sample app with planted bugs' : stop ? 'Flick, no label, main at 81d04ce' : 'Flick, v1.4 candidate, main at 3f9c2ab, with uncommitted changes'}</p></div>${demo ? btn('home:demo', 'Try the demo', 1) : btn('plan', 'Edit plan') + btn('start:ready', 'Run again', 1)}</div>
+      ${stop ? '<div class="box hi"><b>Stopped: reached the 10-minute limit.</b> Everything below was recorded before then.</div>' : ''}
+      <div class="counts"><div><b>${bugs}</b>bugs</div><div><b>${met}</b>met</div><div><b>${not}</b>not met</div><div><b>${un}</b>not reached</div></div>
+      <h2>Bugs</h2>${stop ? '<p>None found before the run stopped.</p>' : list.join('')}
+      <h2>The plan, with results</h2><table>${results.map(([a, b]) => `<tr><td>${a}</td><td><span class="tag ${b === 'Not met' ? 'x' : ''}">${b}</span></td><td>${b === 'Not reached' ? '' : go('capture', 'Screenshots')}</td></tr>`).join('')}</table>
+      <h2>Suggestions</h2>${stop ? '<p>None.</p>' : `<div class="box row"><span class="grow">${demo ? 'Nothing says that Enter adds a to-do.' : 'Publishing gives no confirmation, so it was unclear that it worked.'}</span><button class="btn">Copy as Markdown</button></div>`}
+      <h2>Plan corrections</h2>${stop || demo ? '<p>None.</p>' : `<div class="box row"><span class="grow">The plan says "home page", but ballots are created from "New ballot".</span>${btn('plan', 'Edit plan')}<button class="btn">Copy as Markdown</button></div>`}
+      <h2>Run details</h2><p>QA tester. ${stop ? '10:00, $1.92 estimated usage' : '0:58, $0.38 estimated usage'}. The repo did not change during the run. 12 MB on disk.</p><p>${go('capture', 'Watch the video')} &nbsp; <a>Agent and server logs</a> &nbsp; ${go(demo ? 'home:demo' : 'archive', 'Delete run')}</p>`
+  },
+
+  capture: s => `<div class="row"><h1 class="grow">Click "Publish"</h1>${btn(s === 'raw' ? 'capture:overlay' : 'capture:raw', s === 'raw' ? 'Show overlay' : 'Hide overlay')}${btn('report:finished', 'Back to report')}</div>
+    <p>Section 2, publish the ballot. Action 9 of 11.</p>
+    <div class="row">${['Before', 'After'].map((t, i) => `<div class="grow"><b>${t}</b><div class="shot" style="height:360px">${s !== 'raw' && !i ? '<div style="border:3px solid #222;background:#fff;padding:10px 24px">Publish<br>&#8598; pointer</div>' : 'Screenshot, exactly as captured'}</div></div>`).join('')}</div>
+    <div class="row" style="margin-top:12px"><button class="btn">Previous action</button><button class="btn">Next action</button><span class="grow"></span><a>Watch the video from here</a></div>
+    <h2>Recorded with this action</h2><p>No console errors, page errors, or failed requests.</p>`,
+
+  archive: () => S.home === 'a' ? `<h1>Flick's archive</h1><p>Every run, newest first. Runs stay until you remove them.</p>${runTable(RUNS)}<p>${go('settings', 'Disk space and cleanup')}</p>`
+    : S.home === 'b' ? `<h1>Runs of "Draft, edit, and publish a ballot"</h1><p>With test plans as home, the archive is split by plan.</p>${runTable(RUNS.filter(r => r[1] === PLANS[0][0]))}`
+    : `<h1>All runs</h1><label class="f"><span>Target app</span><select><option>All target apps</option><option>Flick</option><option>Remember the Bananas</option></select></label>${runTable(RUNS, 1)}<p>${go('settings', 'Disk space and cleanup')}</p>`,
+
+  settings: () => `<h1>Settings</h1><h2>Run limits</h2><p>A run stops when it reaches either one, and still leaves a report.</p>${field('Time', '10 minutes')}${field('Usage', '$5.00', 'Estimated at list price. On a Claude subscription it is not a charge.')}
+    <h2>Disk space</h2><p><b style="font-size:22px">500 MB</b> in 42 runs</p>
+    <table><tr><td>Flick</td><td>38 runs</td><td>460 MB</td></tr><tr><td>Remember the Bananas</td><td>4 runs</td><td>40 MB</td></tr></table>
+    <div class="box row"><span>Remove runs older than</span><select style="width:130px"><option>90 days</option><option>30 days</option><option>1 year</option></select><span>from</span><select style="width:170px"><option>All target apps</option><option>Flick</option></select><span class="grow"></span><button class="btn">Remove 14 runs, 168 MB</button></div>
+    <p>~/Library/Application Support/MonkeyPilot &nbsp; <a>Show in Finder</a></p><p class="m">The test browser takes another 370 MB, outside this folder.</p>`
+}
+
+const demoHome = `<div class="row top"><div class="grow"><h1>Remember the Bananas</h1><p>A sample to-do app, with bugs planted in it. MonkeyPilot runs it for you.</p></div>${btn('add', 'Add your own app')}</div>
+  <h2>Test plans</h2><table><tr><td>Add and finish a to-do</td><td>2 met, 1 not met<div class="m">Sample run</div></td><td style="text-align:right">${btn('start:first', 'Run', 1)}</td></tr></table>
+  <h2>Archive</h2><p>${go('report:demo', 'Sample run')}, included with MonkeyPilot</p><p>${go('welcome', 'Remove the demo')}</p>`
+
+const HOME = {
+  a: s => s === 'demo' ? demoHome : `${s === 'live' ? liveCard : latestCard}
+    <div class="row"><h2 class="grow">Test plans</h2>${go('flows', 'Suggest more flows')}</div><table>${planRows()}</table>
+    <div class="row"><h2 class="grow">Archive</h2>${go('archive', 'See all 38 runs')}</div>${runTable(RUNS.slice(0, 3))}`,
+  b: s => s === 'demo' ? demoHome : V.plan(),
+  c: s => s === 'demo' ? V.report('demo') : s === 'live' ? V.live() : V.report('finished')
+}
+
+// Each home brings its own frame, because the structures disagree about navigation.
+const FRAME = {
+  a: (body, demo) => `<div class="bar"><select style="width:auto" id="app"><option value="latest">Flick</option><option value="demo" ${demo ? 'selected' : ''}>Remember the Bananas</option><option value="add">Add target app</option></select>
+      ${go(demo ? 'home:demo' : 'home:latest', 'Overview')}${go('archive', 'Archive')}${go('add', 'App settings')}<span class="sp"></span>${running()}${go('settings', 'Settings')}</div><div class="body"><main class="main">${body}</main></div>`,
+  b: (body, demo) => `<div class="body"><aside class="side"><b>Flick</b>${PLANS.map(([n, r], i) => go('plan', `${n}<div class="m">${r}</div>`, 'item ' + (!demo && !i && ['home', 'plan', 'archive', 'report', 'live', 'start'].includes(S.at) ? 'on' : ''))).join('')}${go('flows', 'New plan', 'item')}
+      <br><b>Remember the Bananas</b>${go('home:demo', 'Add and finish a to-do<div class="m">2 met, 1 not met</div>', 'item ' + (demo ? 'on' : ''))}<br>${go('add', 'Add target app', 'item')}${go('settings', 'Settings', 'item')}${running()}</aside><main class="main">${body}</main></div>`,
+  c: (body, demo) => `<div class="body"><aside class="side">${btn('home:newrun', 'New run', 1)}<br><br>${S.at === 'live' || S.state === 'live' ? go('live', '<b>Running now</b><br>Draft, edit, and publish a ballot<div class="m">Flick, 0:41</div>', 'item on') : ''}
+      ${RUNS.map((r, i) => go('report:' + r[7], `${r[1]}<div class="m">Flick, ${r[0]}<br>${r[5]}, ${r[6].toLowerCase()}</div>`, 'item ' + (!demo && ((S.at === 'home' && S.state === 'latest' && !i) || (S.at === 'report' && (S.state === 'stopped' ? i === 2 : !i))) ? 'on' : ''))).join('')}
+      ${go('report:demo', 'Add and finish a to-do<div class="m">Remember the Bananas, sample run</div>', 'item ' + (demo ? 'on' : ''))}${go('archive', 'All runs', 'item')}<br>${go('add', 'Add target app', 'item')}${go('settings', 'Settings', 'item')}</aside><main class="main">${body}</main></div>`
+}
+const running = () => S.at === 'home' && S.state === 'live' ? go('live', '<b>Run in progress, 0:41</b>') : ''
+const newRun = () => `<h1>New run</h1><p>Pick a test plan.</p><h2>Flick</h2><table>${planRows()}</table><h2>Remember the Bananas</h2><table><tr><td>Add and finish a to-do</td><td style="text-align:right">${btn('start:first', 'Run')}</td></tr></table>`
+
+function draw() {
+  const [, states] = SCREENS[S.at]
+  if (states && !states[S.state] && S.state !== 'newrun') S.state = Object.keys(states)[0]
+  if (!states) S.state = ''
+  if (S.state === 'newrun' && S.home !== 'c') S.state = 'latest'
+  const demo = S.state === 'demo' || S.state === 'first'
+  const body = S.state === 'newrun' ? newRun() : S.at === 'home' ? HOME[S.home](S.state) : V[S.at](S.state)
+  win.innerHTML = S.at === 'welcome' ? `<div class="body"><main class="main">${body}</main></div>` : FRAME[S.home](body, demo)
+  strip.innerHTML = Object.entries(SCREENS).map(([k, [n]]) => k === S.at ? `<b>${n}</b>` : go(k, n)).join('') +
+    `<div class="states">${states ? 'States: ' + Object.entries(states).map(([k, n]) => k === S.state ? `<b>${n}</b>` : go(S.at + ':' + k, n)).join(' ') : ''}</div>`
+  document.getElementById('sw').innerHTML = Object.entries(HOMES).map(([k, n]) => `<button data-home="${k}" aria-pressed="${k === S.home}">${n}</button>`).join('')
+  const hash = '#' + new URLSearchParams(S)
+  if (location.hash !== hash) location.hash = hash
+}
+function read() {
+  const p = new URLSearchParams(location.hash.slice(1))
+  if (HOMES[p.get('home')]) S.home = p.get('home')
+  if (SCREENS[p.get('at')]) { S.at = p.get('at'); S.state = p.get('state') || '' }
+  draw()
+}
+const visit = to => { [S.at, S.state = ''] = to.split(':'); draw() }
+// Welcome looks the same in every structure, so switching there opens Home to show the difference.
+const pick = h => { S.home = h; if (S.at === 'welcome') S.at = 'home'; draw() }
+const step = n => { const k = Object.keys(HOMES); pick(k[(k.indexOf(S.home) + n + 3) % 3]) }
+const win = document.getElementById('win'), strip = document.getElementById('strip')
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-home]')
+  if (t) t.dataset.home ? pick(t.dataset.home) : visit(t.dataset.go)
+})
+document.addEventListener('change', e => { if (e.target.id === 'app') visit(e.target.value === 'add' ? 'add' : 'home:' + e.target.value) })
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select')) return
+  if (e.key === 'ArrowLeft') step(-1)
+  if (e.key === 'ArrowRight') step(1)
+})
+addEventListener('hashchange', read)
+read()
+</script>
+</body>
+</html>

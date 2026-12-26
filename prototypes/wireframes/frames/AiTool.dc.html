@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up your AI tool</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#222}a:hover{color:#000}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #fff; color: #222; font: 14px/1.45 system-ui, sans-serif"><nav aria-label="Sidebar" style="flex: 1 1 250px; box-sizing: border-box; background: #f3f3f3; border-right: 1px solid #888; padding: 16px 12px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; align-items: center; background: #dcdcdc; border-radius: 4px"><a href="#" aria-current="page" style="color: #222; text-decoration: none; flex: 1; padding: 9px 10px; font-weight: 600">Getting started</a><a href="AddTargetAppNoAi.dc.html" aria-label="Dismiss Getting started" style="color: #222; text-decoration: none; padding: 9px 14px; font-size: 16px">&times;</a></div><div style="display: flex; flex-direction: column; gap: 2px"><a href="Demo.dc.html" style="color: #222; text-decoration: none; display: block; padding: 6px 10px; border-radius: 4px; font-weight: 700">Remember the Bananas</a>
+<a href="DemoPlan.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Add and finish a to-do<span style="display: block; font-size: 12px; font-weight: 400; color: #555">1 of 3 not met, 2 bugs</span></a>
+<a href="DemoLists.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Organize to-dos into lists<span style="display: block; font-size: 12px; font-weight: 400; color: #555">All met</span></a>
+<a href="DemoDate.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Finish a to-do on a specific date<span style="display: block; font-size: 12px; font-weight: 400; color: #555">Never run</span></a></div><a href="AddTargetAppNoAi.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Add target app</a><div style="margin-top: auto; border-top: 1px solid #bbb; padding-top: 10px; display: flex; flex-direction: column"><a href="Settings.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Settings</a></div></nav><main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 36px"><div style="max-width: 680px; display: flex; flex-direction: column; gap: 14px">
+<a href="Main.dc.html">Back to Getting started</a>
+<h1 style="margin: 0; font-size: 24px; line-height: 1.2">Set up your AI tool</h1>
+<p style="margin: 0 0 6px">Choose what MonkeyPilot uses to walk your app and write reports. You can change it later in Settings.</p>
+<div style="display: flex; align-items: flex-start; gap: 12px; border: 1px solid #222; padding: 14px 18px; color: #222"><input type="radio" name="ai" id="ai-claude" checked style="width: 18px; height: 18px; margin: 2px 0 0"><label for="ai-claude" style="flex: 1"><b style="font-size: 15px">Claude Code</b><span style="display: block; margin-top: 4px">Installed on this computer and signed in.</span></label></div>
+<div style="display: flex; align-items: flex-start; gap: 12px; border: 1px solid #bbb; padding: 14px 18px; color: #707070"><input type="radio" name="ai" id="ai-openai" disabled style="width: 18px; height: 18px; margin: 2px 0 0"><label for="ai-openai" style="flex: 1"><b style="font-size: 15px">OpenAI</b><span style="display: block; margin-top: 4px">Not available yet.</span></label></div>
+<div style="display: flex; align-items: flex-start; gap: 12px; border: 1px solid #bbb; padding: 14px 18px; color: #707070"><input type="radio" name="ai" id="ai-local" disabled style="width: 18px; height: 18px; margin: 2px 0 0"><label for="ai-local" style="flex: 1"><b style="font-size: 15px">Local model</b><span style="display: block; margin-top: 4px">Not available yet.</span></label></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px"><button type="button" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Use Claude Code</button><button type="button" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Check again</button></div>
+</div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1200, "height": 760}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

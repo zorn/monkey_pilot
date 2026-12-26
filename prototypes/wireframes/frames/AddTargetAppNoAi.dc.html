@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add target app without an AI tool</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#222}a:hover{color:#000}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #fff; color: #222; font: 14px/1.45 system-ui, sans-serif"><nav aria-label="Sidebar" style="flex: 1 1 250px; box-sizing: border-box; background: #f3f3f3; border-right: 1px solid #888; padding: 16px 12px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; flex-direction: column; gap: 2px"><a href="Demo.dc.html" style="color: #222; text-decoration: none; display: block; padding: 6px 10px; border-radius: 4px; font-weight: 700">Remember the Bananas</a>
+<a href="DemoPlan.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Add and finish a to-do<span style="display: block; font-size: 12px; font-weight: 400; color: #555">1 of 3 not met, 2 bugs</span></a>
+<a href="DemoLists.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Organize to-dos into lists<span style="display: block; font-size: 12px; font-weight: 400; color: #555">All met</span></a>
+<a href="DemoDate.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Finish a to-do on a specific date<span style="display: block; font-size: 12px; font-weight: 400; color: #555">Never run</span></a></div><a href="PickFolder.dc.html" aria-current="page" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; background: #dcdcdc; font-weight: 600">Add target app</a><div style="margin-top: auto; border-top: 1px solid #bbb; padding-top: 10px; display: flex; flex-direction: column"><a href="Settings.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Settings</a></div></nav><main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 36px"><div style="max-width: 680px; display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font-size: 24px; line-height: 1.2">Add target app</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; border: 1px solid #888; background: #f3f3f3; padding: 10px 14px"><p style="margin: 0; flex: 1 1 300px"><b>Set up your AI tool first, and it can fill this in.</b> It reads the repo and suggests the URL and commands.</p><a href="AiTool.dc.html" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Set up AI tool</a></div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><b style="flex: 1 1 200px">~/code/flick</b><button type="button" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Choose another folder</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-name" style="flex: 0 0 140px; padding-top: 9px">Name</label><div style="flex: 1 1 300px"><input id="f-name" type="text" value="flick" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"><span style="display: block; margin-top: 3px; font-size: 13px; color: #555">Taken from the folder name. Change it to anything you like.</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-url" style="flex: 0 0 140px; padding-top: 9px">URL</label><div style="flex: 1 1 300px"><input id="f-url" type="text" value="" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"><span style="display: block; margin-top: 3px; font-size: 13px; color: #555">Only addresses on this computer.</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-branch" style="flex: 0 0 140px; padding-top: 9px">Expected branch</label><div style="flex: 1 1 300px"><input id="f-branch" type="text" value="main" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"></div></div>
+<h2 style="margin: 0; font-size: 15px; margin-top: 10px">Before every run, MonkeyPilot stops, resets, and starts the app</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-shell" style="flex: 0 0 140px; padding-top: 9px">Shell</label><div style="flex: 1 1 300px"><input id="f-shell" type="text" value="" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-start" style="flex: 0 0 140px; padding-top: 9px">Start command</label><div style="flex: 1 1 300px"><input id="f-start" type="text" value="" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-reset" style="flex: 0 0 140px; padding-top: 9px">Reset command</label><div style="flex: 1 1 300px"><input id="f-reset" type="text" value="" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"><span style="display: block; margin-top: 3px; font-size: 13px; color: #555">This erases the local data of the app.</span></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px"><label for="f-state" style="flex: 0 0 140px; padding-top: 9px">Starting state</label><div style="flex: 1 1 300px"><input id="f-state" type="text" value="" style="font: inherit; box-sizing: border-box; width: 100%; height: 38px; padding: 0 10px; border: 1px solid #888; background: #fff; color: #222"><span style="display: block; margin-top: 3px; font-size: 13px; color: #555">What the app looks like right after a reset.</span></div></div>
+<div><button type="button"  style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Test commands</button></div>
+<div style="border-top: 1px solid #bbb; margin-top: 6px; padding-top: 16px"><a href="NewPlanNoAi.dc.html" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Create target app</a></div>
+</div></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1200, "height": 860}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

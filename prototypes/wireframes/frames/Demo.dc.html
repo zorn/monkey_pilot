@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The demo target app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#222}a:hover{color:#000}
+</style>
+</helmet>
+<div style="min-height: 100vh; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #fff; color: #222; font: 14px/1.45 system-ui, sans-serif"><nav aria-label="Sidebar" style="flex: 1 1 250px; box-sizing: border-box; background: #f3f3f3; border-right: 1px solid #888; padding: 16px 12px; display: flex; flex-direction: column; gap: 18px"><div style="display: flex; flex-direction: column; gap: 2px"><a href="TargetApp.dc.html" style="color: #222; text-decoration: none; display: block; padding: 6px 10px; border-radius: 4px; font-weight: 700">Flick</a>
+<a href="Plan.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Draft, edit, and publish a ballot<span style="display: block; font-size: 12px; font-weight: 400; color: #555">1 of 3 not met, 2 bugs</span></a>
+<a href="#" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Vote on a ballot<span style="display: block; font-size: 12px; font-weight: 400; color: #555">All met</span></a>
+<a href="#" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Close a ballot and share the results<span style="display: block; font-size: 12px; font-weight: 400; color: #555">Never run</span></a>
+<a href="NewPlan.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">New test plan</a></div><div style="display: flex; flex-direction: column; gap: 2px"><a href="Demo.dc.html" aria-current="page" style="color: #222; text-decoration: none; display: block; padding: 6px 10px; border-radius: 4px; font-weight: 700; background: #dcdcdc">Remember the Bananas</a>
+<a href="DemoPlan.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Add and finish a to-do<span style="display: block; font-size: 12px; font-weight: 400; color: #555">1 of 3 not met, 2 bugs</span></a>
+<a href="DemoLists.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Organize to-dos into lists<span style="display: block; font-size: 12px; font-weight: 400; color: #555">All met</span></a>
+<a href="DemoDate.dc.html" style="color: #222; text-decoration: none; display: block; margin-left: 14px; padding: 7px 10px; border-radius: 4px; ">Finish a to-do on a specific date<span style="display: block; font-size: 12px; font-weight: 400; color: #555">Never run</span></a></div><a href="PickFolder.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Add target app</a><div style="margin-top: auto; border-top: 1px solid #bbb; padding-top: 10px; display: flex; flex-direction: column"><a href="Settings.dc.html" style="color: #222; text-decoration: none; display: block; padding: 8px 10px; border-radius: 4px; ">Settings</a></div></nav><main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 32px 36px"><div style="max-width: 620px; display: flex; flex-direction: column; gap: 14px"><h1 style="margin: 0; font-size: 24px; line-height: 1.2">Remember the Bananas</h1><p style="margin: 0">A sample to-do app with bugs planted in it. MonkeyPilot runs it for you, so there is nothing to set up.</p><p style="margin: 0">It comes with three test plans. Read the finished reports, or run a plan yourself.</p><div style="border-top: 1px solid #bbb; margin-top: 6px; padding-top: 16px"><button type="button" onClick="{{askDelete}}" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 150px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Remove the demo</button></div></div></main><sc-if value="{{deleting}}" hint-placeholder-val="{{ false }}"><div style="position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; padding: 16px"><div role="alertdialog" aria-modal="true" aria-labelledby="deleting-t" style="width: 460px; box-sizing: border-box; background: #fff; border: 2px solid #222; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px"><h2 id="deleting-t" style="margin: 0; font-size: 18px">Remove Remember the Bananas?</h2><p style="margin: 0">This deletes its test plans and runs, including any edits and runs of your own.</p><p style="margin: 0; color: #555">You can restore a fresh copy later from Settings.</p><div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" onClick="{{closeAsk}}" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 90px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Cancel</button><a href="MainNoDemo.dc.html" style="font: inherit; box-sizing: border-box; min-height: 44px; min-width: 90px; padding: 0 18px; border: 1px solid #222; background: #fff; color: #222; white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none">Remove the demo</a></div></div></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1200, "height": 760}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { deleting: false }; }
+renderVals() { return { deleting: this.state.deleting, askDelete: () => this.setState({ deleting: true }), closeAsk: () => this.setState({ deleting: false }) }; }
+}
+</script>
+</body>
+</html>
