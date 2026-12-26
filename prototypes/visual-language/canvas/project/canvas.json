@@ -1,0 +1,766 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-26T17:20:46Z"
+ },
+ "title": "MonkeyPilot visual language",
+ "launch": {
+  "view": "canvas",
+  "page": "sheets"
+ },
+ "pages": [
+  {
+   "id": "sheets",
+   "name": "Monkey, plane, and places"
+  },
+  {
+   "id": "third",
+   "name": "Flying, third round"
+  },
+  {
+   "id": "flying",
+   "name": "Flying, type styles"
+  },
+  {
+   "id": "directions",
+   "name": "First five directions"
+  },
+  {
+   "id": "live",
+   "name": "Live runs side by side"
+  }
+ ],
+ "boards": {
+  "Flight.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1392,
+   "h": 560,
+   "title": "The whole flight",
+   "page": "sheets"
+  },
+  "Takeoff.dc.html": {
+   "x": 0,
+   "y": 1000,
+   "w": 1392,
+   "h": 834,
+   "title": "Takeoff",
+   "page": "sheets"
+  },
+  "Racers.dc.html": {
+   "x": 0,
+   "y": 2274,
+   "w": 1360,
+   "h": 720,
+   "title": "Six yellow racers",
+   "page": "sheets"
+  },
+  "Places.dc.html": {
+   "x": 0,
+   "y": 3434,
+   "w": 2110,
+   "h": 1353,
+   "title": "Twelve places",
+   "page": "sheets"
+  },
+  "Monkeys.dc.html": {
+   "x": 0,
+   "y": 5227,
+   "w": 1360,
+   "h": 720,
+   "title": "Six pilots",
+   "page": "sheets"
+  },
+  "Planes.dc.html": {
+   "x": 1440,
+   "y": 5227,
+   "w": 1360,
+   "h": 720,
+   "title": "Six planes",
+   "page": "sheets"
+  },
+  "FlyPlan.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Test plan",
+   "page": "third"
+  },
+  "FlyLive.dc.html": {
+   "x": 1440,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Live run",
+   "page": "third"
+  },
+  "FlyReport.dc.html": {
+   "x": 2880,
+   "y": 0,
+   "w": 1360,
+   "h": 1739,
+   "title": "Report",
+   "page": "third"
+  },
+  "FocusMain3.dc.html": {
+   "x": 4320,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Focus in the editor",
+   "page": "third"
+  },
+  "Select1.dc.html": {
+   "x": 0,
+   "y": 2179,
+   "w": 1100,
+   "h": 640,
+   "title": "1. Yellow frame",
+   "page": "third"
+  },
+  "Select2.dc.html": {
+   "x": 1180,
+   "y": 2179,
+   "w": 1100,
+   "h": 640,
+   "title": "2. Corner brackets (chosen)",
+   "page": "third"
+  },
+  "Select3.dc.html": {
+   "x": 2360,
+   "y": 2179,
+   "w": 1100,
+   "h": 640,
+   "title": "3. Solid yellow",
+   "page": "third"
+  },
+  "Select4.dc.html": {
+   "x": 3540,
+   "y": 2179,
+   "w": 1100,
+   "h": 640,
+   "title": "4. Teal with a cream frame",
+   "page": "third"
+  },
+  "EmptyFirst.dc.html": {
+   "x": 0,
+   "y": 3259,
+   "w": 1360,
+   "h": 880,
+   "title": "First launch, demo removed",
+   "page": "third"
+  },
+  "EmptyDemo.dc.html": {
+   "x": 1440,
+   "y": 3259,
+   "w": 1360,
+   "h": 880,
+   "title": "First launch",
+   "page": "third"
+  },
+  "EmptyPlans.dc.html": {
+   "x": 2880,
+   "y": 3259,
+   "w": 1360,
+   "h": 880,
+   "title": "A new target app, no plans yet",
+   "page": "third"
+  },
+  "EmptyRuns.dc.html": {
+   "x": 4320,
+   "y": 3259,
+   "w": 1360,
+   "h": 880,
+   "title": "A plan that never ran",
+   "page": "third"
+  },
+  "EmptyNone.dc.html": {
+   "x": 5760,
+   "y": 3259,
+   "w": 1360,
+   "h": 880,
+   "title": "Nothing selected",
+   "page": "third"
+  },
+  "Buttons.dc.html": {
+   "x": 0,
+   "y": 4579,
+   "w": 1360,
+   "h": 400,
+   "title": "Buttons and their states",
+   "page": "third"
+  },
+  "TypeStyles.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1360,
+   "h": 500,
+   "title": "Four type styles",
+   "page": "flying"
+  },
+  "SkyAPlan.dc.html": {
+   "x": 0,
+   "y": 940,
+   "w": 1360,
+   "h": 880,
+   "title": "A. Pixel type everywhere, clearer face: test plan",
+   "page": "flying"
+  },
+  "SkyALive.dc.html": {
+   "x": 1440,
+   "y": 940,
+   "w": 1360,
+   "h": 880,
+   "title": "A. Pixel type everywhere, clearer face: live run",
+   "page": "flying"
+  },
+  "SkyAReport.dc.html": {
+   "x": 2880,
+   "y": 940,
+   "w": 1360,
+   "h": 1844,
+   "title": "A. Pixel type everywhere, clearer face: report",
+   "page": "flying"
+  },
+  "SkyBPlan.dc.html": {
+   "x": 0,
+   "y": 3224,
+   "w": 1360,
+   "h": 880,
+   "title": "B. Pixel headings, Mac system text: test plan",
+   "page": "flying"
+  },
+  "SkyBLive.dc.html": {
+   "x": 1440,
+   "y": 3224,
+   "w": 1360,
+   "h": 880,
+   "title": "B. Pixel headings, Mac system text: live run",
+   "page": "flying"
+  },
+  "SkyBReport.dc.html": {
+   "x": 2880,
+   "y": 3224,
+   "w": 1360,
+   "h": 1804,
+   "title": "B. Pixel headings, Mac system text: report",
+   "page": "flying"
+  },
+  "SkyCPlan.dc.html": {
+   "x": 0,
+   "y": 5468,
+   "w": 1360,
+   "h": 880,
+   "title": "C. Pixel headings, cockpit text: test plan",
+   "page": "flying"
+  },
+  "SkyCLive.dc.html": {
+   "x": 1440,
+   "y": 5468,
+   "w": 1360,
+   "h": 880,
+   "title": "C. Pixel headings, cockpit text: live run",
+   "page": "flying"
+  },
+  "SkyCReport.dc.html": {
+   "x": 2880,
+   "y": 5468,
+   "w": 1360,
+   "h": 1790,
+   "title": "C. Pixel headings, cockpit text: report",
+   "page": "flying"
+  },
+  "SkyDPlan.dc.html": {
+   "x": 0,
+   "y": 7698,
+   "w": 1360,
+   "h": 880,
+   "title": "D. Pixel art only, cockpit text: test plan",
+   "page": "flying"
+  },
+  "SkyDLive.dc.html": {
+   "x": 1440,
+   "y": 7698,
+   "w": 1360,
+   "h": 880,
+   "title": "D. Pixel art only, cockpit text: live run",
+   "page": "flying"
+  },
+  "SkyDReport.dc.html": {
+   "x": 2880,
+   "y": 7698,
+   "w": 1360,
+   "h": 1673,
+   "title": "D. Pixel art only, cockpit text: report",
+   "page": "flying"
+  },
+  "FocusSide.dc.html": {
+   "x": 0,
+   "y": 9811,
+   "w": 1360,
+   "h": 880,
+   "title": "Focus in the sidebar",
+   "page": "flying"
+  },
+  "FocusRuns.dc.html": {
+   "x": 1440,
+   "y": 9811,
+   "w": 1360,
+   "h": 880,
+   "title": "Focus in the plan column",
+   "page": "flying"
+  },
+  "FocusMain.dc.html": {
+   "x": 2880,
+   "y": 9811,
+   "w": 1360,
+   "h": 880,
+   "title": "Focus in the editor",
+   "page": "flying"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac, light: test plan",
+   "page": "directions"
+  },
+  "QuietLive.dc.html": {
+   "x": 1440,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac, light: live run",
+   "page": "directions"
+  },
+  "QuietReport.dc.html": {
+   "x": 2880,
+   "y": 0,
+   "w": 1360,
+   "h": 1575,
+   "title": "Quiet Mac, light: report",
+   "page": "directions"
+  },
+  "QuietDarkPlan.dc.html": {
+   "x": 0,
+   "y": 2015,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac, dark: test plan",
+   "page": "directions"
+  },
+  "QuietDarkLive.dc.html": {
+   "x": 1440,
+   "y": 2015,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac, dark: live run",
+   "page": "directions"
+  },
+  "QuietDarkReport.dc.html": {
+   "x": 2880,
+   "y": 2015,
+   "w": 1360,
+   "h": 1575,
+   "title": "Quiet Mac, dark: report",
+   "page": "directions"
+  },
+  "RpgPlan.dc.html": {
+   "x": 0,
+   "y": 4030,
+   "w": 1360,
+   "h": 880,
+   "title": "16-bit RPG, jungle: test plan",
+   "page": "directions"
+  },
+  "RpgLive.dc.html": {
+   "x": 1440,
+   "y": 4030,
+   "w": 1360,
+   "h": 888,
+   "title": "16-bit RPG, jungle: live run",
+   "page": "directions"
+  },
+  "RpgReport.dc.html": {
+   "x": 2880,
+   "y": 4030,
+   "w": 1360,
+   "h": 1948,
+   "title": "16-bit RPG, jungle: report",
+   "page": "directions"
+  },
+  "FarmPlan.dc.html": {
+   "x": 0,
+   "y": 6418,
+   "w": 1360,
+   "h": 880,
+   "title": "Cozy farm: test plan",
+   "page": "directions"
+  },
+  "FarmLive.dc.html": {
+   "x": 1440,
+   "y": 6418,
+   "w": 1360,
+   "h": 892,
+   "title": "Cozy farm: live run",
+   "page": "directions"
+  },
+  "FarmReport.dc.html": {
+   "x": 2880,
+   "y": 6418,
+   "w": 1360,
+   "h": 1679,
+   "title": "Cozy farm: report",
+   "page": "directions"
+  },
+  "MomentsPlan.dc.html": {
+   "x": 0,
+   "y": 8537,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac with game moments: test plan",
+   "page": "directions"
+  },
+  "MomentsLive.dc.html": {
+   "x": 1440,
+   "y": 8537,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac with game moments: live run",
+   "page": "directions"
+  },
+  "MomentsReport.dc.html": {
+   "x": 2880,
+   "y": 8537,
+   "w": 1360,
+   "h": 1609,
+   "title": "Quiet Mac with game moments: report",
+   "page": "directions"
+  },
+  "FlightPlan.dc.html": {
+   "x": 0,
+   "y": 10586,
+   "w": 1360,
+   "h": 880,
+   "title": "Flight deck: test plan",
+   "page": "directions"
+  },
+  "FlightLive.dc.html": {
+   "x": 1440,
+   "y": 10586,
+   "w": 1360,
+   "h": 880,
+   "title": "Flight deck: live run",
+   "page": "directions"
+  },
+  "FlightReport.dc.html": {
+   "x": 2880,
+   "y": 10586,
+   "w": 1360,
+   "h": 1592,
+   "title": "Flight deck: report",
+   "page": "directions"
+  },
+  "CompareQuiet.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac, light",
+   "page": "live"
+  },
+  "CompareQuietDark.dc.html": {
+   "x": 1440,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac, dark",
+   "page": "live"
+  },
+  "CompareRpg.dc.html": {
+   "x": 2880,
+   "y": 0,
+   "w": 1360,
+   "h": 888,
+   "title": "16-bit RPG, jungle",
+   "page": "live"
+  },
+  "CompareFarm.dc.html": {
+   "x": 0,
+   "y": 1000,
+   "w": 1360,
+   "h": 892,
+   "title": "Cozy farm",
+   "page": "live"
+  },
+  "CompareMoments.dc.html": {
+   "x": 1440,
+   "y": 1000,
+   "w": 1360,
+   "h": 880,
+   "title": "Quiet Mac with game moments",
+   "page": "live"
+  },
+  "CompareFlight.dc.html": {
+   "x": 2880,
+   "y": 1000,
+   "w": 1360,
+   "h": 880,
+   "title": "Flight deck",
+   "page": "live"
+  },
+  "CompareSkyC.dc.html": {
+   "x": 0,
+   "y": 2000,
+   "w": 1360,
+   "h": 880,
+   "title": "C. Pixel headings, cockpit text",
+   "page": "live"
+  }
+ },
+ "order": [
+  "Flight.dc.html",
+  "Takeoff.dc.html",
+  "Racers.dc.html",
+  "Places.dc.html",
+  "Monkeys.dc.html",
+  "Planes.dc.html",
+  "FlyPlan.dc.html",
+  "FlyLive.dc.html",
+  "FlyReport.dc.html",
+  "FocusMain3.dc.html",
+  "Select1.dc.html",
+  "Select2.dc.html",
+  "Select3.dc.html",
+  "Select4.dc.html",
+  "EmptyFirst.dc.html",
+  "EmptyDemo.dc.html",
+  "EmptyPlans.dc.html",
+  "EmptyRuns.dc.html",
+  "EmptyNone.dc.html",
+  "Buttons.dc.html",
+  "TypeStyles.dc.html",
+  "SkyAPlan.dc.html",
+  "SkyALive.dc.html",
+  "SkyAReport.dc.html",
+  "SkyBPlan.dc.html",
+  "SkyBLive.dc.html",
+  "SkyBReport.dc.html",
+  "SkyCPlan.dc.html",
+  "SkyCLive.dc.html",
+  "SkyCReport.dc.html",
+  "SkyDPlan.dc.html",
+  "SkyDLive.dc.html",
+  "SkyDReport.dc.html",
+  "FocusSide.dc.html",
+  "FocusRuns.dc.html",
+  "FocusMain.dc.html",
+  "Main.dc.html",
+  "QuietLive.dc.html",
+  "QuietReport.dc.html",
+  "QuietDarkPlan.dc.html",
+  "QuietDarkLive.dc.html",
+  "QuietDarkReport.dc.html",
+  "RpgPlan.dc.html",
+  "RpgLive.dc.html",
+  "RpgReport.dc.html",
+  "FarmPlan.dc.html",
+  "FarmLive.dc.html",
+  "FarmReport.dc.html",
+  "MomentsPlan.dc.html",
+  "MomentsLive.dc.html",
+  "MomentsReport.dc.html",
+  "FlightPlan.dc.html",
+  "FlightLive.dc.html",
+  "FlightReport.dc.html",
+  "CompareQuiet.dc.html",
+  "CompareQuietDark.dc.html",
+  "CompareRpg.dc.html",
+  "CompareFarm.dc.html",
+  "CompareMoments.dc.html",
+  "CompareFlight.dc.html",
+  "CompareSkyC.dc.html"
+ ],
+ "notes": {
+  "t6-fly": {
+   "x": 0,
+   "y": -240,
+   "text": "Play it: run, bananas, landing",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "sheets"
+  },
+  "t5-take": {
+   "x": 0,
+   "y": 760,
+   "text": "The takeoff, step by step",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "sheets"
+  },
+  "t5-race": {
+   "x": 0,
+   "y": 2034,
+   "text": "Yellow racer variations",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "sheets"
+  },
+  "t5-place": {
+   "x": 0,
+   "y": 3194,
+   "text": "What it flies over",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "sheets"
+  },
+  "t4-monkey": {
+   "x": 0,
+   "y": 4987,
+   "text": "Earlier: pilots and planes",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "sheets"
+  },
+  "t3-core": {
+   "x": 0,
+   "y": -240,
+   "text": "Flying, third round: single borders and one button set",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "third"
+  },
+  "t3-sel": {
+   "x": 0,
+   "y": 1939,
+   "text": "Four ways to show selected and focused",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "third"
+  },
+  "t3-empty": {
+   "x": 0,
+   "y": 3019,
+   "text": "Emptier windows",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "third"
+  },
+  "t3-btn": {
+   "x": 0,
+   "y": 4339,
+   "text": "One set of buttons",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "third"
+  },
+  "t-type": {
+   "x": 0,
+   "y": -240,
+   "text": "The same bug in four type styles",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "flying"
+  },
+  "t-skya": {
+   "x": 0,
+   "y": 700,
+   "text": "A. Pixel type everywhere, clearer face",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "flying"
+  },
+  "t-skyb": {
+   "x": 0,
+   "y": 2984,
+   "text": "B. Pixel headings, Mac system text",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "flying"
+  },
+  "t-skyc": {
+   "x": 0,
+   "y": 5228,
+   "text": "C. Pixel headings, cockpit text",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "flying"
+  },
+  "t-skyd": {
+   "x": 0,
+   "y": 7458,
+   "text": "D. Pixel art only, cockpit text",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "flying"
+  },
+  "t-focus": {
+   "x": 0,
+   "y": 9571,
+   "text": "Selected and focused: gray-blue is selected, yellow has the focus",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "flying"
+  },
+  "t-quiet": {
+   "x": 0,
+   "y": -240,
+   "text": "Quiet Mac, light",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "directions"
+  },
+  "t-quietdark": {
+   "x": 0,
+   "y": 1775,
+   "text": "Quiet Mac, dark",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "directions"
+  },
+  "t-rpg": {
+   "x": 0,
+   "y": 3790,
+   "text": "16-bit RPG, jungle",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "directions"
+  },
+  "t-farm": {
+   "x": 0,
+   "y": 6178,
+   "text": "Cozy farm",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "directions"
+  },
+  "t-moments": {
+   "x": 0,
+   "y": 8297,
+   "text": "Quiet Mac with game moments",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "directions"
+  },
+  "t-flight": {
+   "x": 0,
+   "y": 10346,
+   "text": "Flight deck",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "directions"
+  },
+  "t-side": {
+   "x": 0,
+   "y": -240,
+   "text": "Live runs side by side",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "live"
+  }
+ },
+ "designSystems": []
+}

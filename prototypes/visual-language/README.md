@@ -1,0 +1,28 @@
+# Visual language prototype
+
+This is the source for the drawings on the [MonkeyPilot visual language canvas](https://claude.ai/artifact/8e1mXQQY3VxgC7pcPaCfAp). It is a throwaway prototype and not app code. The canvas holds the output, and these scripts make it. The decisions behind the drawings live in [Chart the way to a visual language](https://github.com/zorn/monkey_pilot/issues/44).
+
+## Rebuild the canvas files
+
+Run these from `gen/`. They need only Python 3.
+
+```sh
+python3 build.py    # the first two rounds
+python3 round6.py   # the current screens, art sheets, and flight
+python3 canvas.py   # the canvas index
+```
+
+The output goes to `canvas/project/`. Add `--local` to the first two commands to write plain HTML to `local/` instead, which opens in any browser.
+
+A rebuild redraws the older type-style screens (`Sky*`, `Focus*`, and `CompareSkyC`) with the newer scarf. The saved copies in `canvas/project/` match the canvas as it was on December 26, 2026.
+
+## Where things are
+
+- `gen/art.py`: the pixel monkey, the plane, the scarf, and the first scenes.
+- `gen/racer.py`: the yellow racer variations, six of the places, and the side-view pilot.
+- `gen/sheets.py`: the pilots, the other planes, and the first six places.
+- `gen/flight.js`: the takeoff, the banana game, and the landing. `gen/flight.py` packs the art for it.
+- `gen/build3.py`: the current screens, the buttons, and the selection styles.
+- `gen/round4.py`, `gen/round5.py`, and `gen/round6.py`: later changes. Each one builds on the one before it.
+- `shots/`: screenshots of Flick. The canvas serves its own uploaded copies of them.
+- `tools/`: checks for contrast and overflow, and scripts that take screenshots. Run `npm ci` first. They expect Playwright's headless Chromium in its default macOS cache. `rt.js` also needs a copy of the canvas's own runtime, which is not included.
