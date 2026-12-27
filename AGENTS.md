@@ -27,7 +27,7 @@ The Tidewave MCP server connects you to the running dev app. Prefer it to guessi
 - `get_logs` reads the app's logs. Use it after a request misbehaves
 - `get_docs` and `get_source_location` look up docs and source for the exact dependency versions this project uses
 
-Every call needs the `port` of the running app. Use the `PORT` set in the shell that started the server. Without one, use the `PORT` in `.env.worktree` at the project root. The worktrunk hooks in zorn/dotfiles write that file in each git worktree. Without either, use 4000. Another worktree or app may be running on that port, so a call that connects can still reach the wrong app. Before you trust any result, run `File.cwd!()` through `project_eval` and check that it returns your own project root. If the path differs, or a call cannot connect, ask for the right port. Do not try others.
+Every call needs the `port` of the running app. Use the `PORT` set in the shell that started the server. Without one, use the `PORT` in `.env.worktree` at the project root. The worktrunk hooks in zorn/dotfiles write that file in each git worktree. Without either, use 4140. Another worktree or app may be running on that port, so a call that connects can still reach the wrong app. Before you trust any result, run `File.cwd!()` through `project_eval` and check that it returns your own project root. If the path differs, or a call cannot connect, ask for the right port. Do not try others.
 
 ### Taking a screenshot
 

@@ -36,7 +36,7 @@ worktree_port =
 shell_port = if System.get_env("PORT") != "", do: System.get_env("PORT")
 
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
-  http: [port: String.to_integer(shell_port || worktree_port || "4000")]
+  http: [port: String.to_integer(shell_port || worktree_port || "4140")]
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
