@@ -40,7 +40,8 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PreparationSteps do
   defp kind(:done), do: :met
   defp kind(:failed), do: :problem
   defp kind(:not_reached), do: :stopped
-  defp kind(status) when status in [:waiting, :now, :stopped], do: status
+  defp kind(:waiting), do: :never
+  defp kind(status) when status in [:now, :stopped], do: status
 
   defp words(:waiting), do: gettext("Waiting")
   defp words(:now), do: gettext("Now")

@@ -14,11 +14,27 @@ defmodule Storybook.Composites.Sidebar do
       },
       %Variation{
         id: :target_apps,
-        description: "Two target apps, on the screen of the first",
+        description: "Two target apps, on the screen of a test plan",
         attributes: %{
-          target_apps: [%{id: 1, name: "Flick"}, %{id: 2, name: "Remember the Bananas"}],
+          target_apps: [
+            %{
+              id: 1,
+              name: "Flick",
+              test_plans: [
+                %{
+                  id: 1,
+                  title: "Draft, edit, and publish a ballot",
+                  status: {:problem, "1 of 3 not met, 2 bugs"}
+                },
+                %{id: 2, title: "Vote on a ballot", status: {:met, "All met"}}
+              ]
+            },
+            %{id: 2, name: "Remember the Bananas", test_plans: []}
+          ],
           target_app_path: fn _target_app -> "/" end,
-          current: {:target_app, 1},
+          test_plan_path: fn _test_plan -> "/" end,
+          new_test_plan_path: fn _target_app -> "/" end,
+          current: {:test_plan, 1},
           add_target_app_path: "/",
           settings_path: "/"
         }

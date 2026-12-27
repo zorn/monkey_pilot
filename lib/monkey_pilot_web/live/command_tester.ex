@@ -40,8 +40,7 @@ defmodule MonkeyPilotWeb.CommandTester do
     ~H"""
     <div id={@id} class="contents">
       <Joystick.button
-        phx-click="ask"
-        phx-target={@myself}
+        phx-click={JS.push_focus() |> JS.push("ask", target: @myself)}
         disabled={not testable?(@target_app) or running?(@preparation)}
       >
         {gettext("Test commands")}
@@ -52,6 +51,7 @@ defmodule MonkeyPilotWeb.CommandTester do
         id={"#{@id}-question"}
         title={gettext("This erases the local data of %{name}", name: name(@target_app))}
         on_cancel={JS.push("cancel", target: @myself)}
+        alert
       >
         <p>
           {gettext("MonkeyPilot runs these commands, and then stops %{name} again:",
@@ -61,16 +61,14 @@ defmodule MonkeyPilotWeb.CommandTester do
         <p><code class="wrap-anywhere">{@target_app.reset_command}</code></p>
         <p><code class="wrap-anywhere">{@target_app.start_command}</code></p>
         <p class="text-text-quiet">{gettext("You can't undo the reset.")}</p>
-        <:action>
+        <:actions>
           <Joystick.button phx-click="cancel" phx-target={@myself}>
             {gettext("Cancel")}
           </Joystick.button>
-        </:action>
-        <:action>
           <Joystick.button variant={:main} phx-click="test" phx-target={@myself}>
             {gettext("Reset and test")}
           </Joystick.button>
-        </:action>
+        </:actions>
       </Joystick.dialog>
 
       <div

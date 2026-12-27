@@ -29,15 +29,18 @@ defmodule MonkeyPilotWeb.Joystick do
   alias MonkeyPilotWeb.Joystick.Layouts
 
   defdelegate button(assigns), to: Elements.Button
+  defdelegate card(assigns), to: Elements.Card
   defdelegate dialog(assigns), to: Elements.Dialog
   defdelegate field(assigns), to: Elements.Field
   defdelegate flash(assigns), to: Elements.Flash
+  defdelegate markdown_editor(assigns), to: Elements.MarkdownEditor
   defdelegate message(assigns), to: Elements.Message
   defdelegate option(assigns), to: Elements.Option
   defdelegate output(assigns), to: Elements.Output
   defdelegate sidebar_entry(assigns), to: Elements.SidebarEntry
   defdelegate status(assigns), to: Elements.Status
   defdelegate folder_row(assigns), to: Composites.FolderRow
+  defdelegate plan_column(assigns), to: Composites.PlanColumn
   defdelegate preparation_steps(assigns), to: Composites.PreparationSteps
   defdelegate sidebar(assigns), to: Composites.Sidebar
   defdelegate target_app_fields(assigns), to: Composites.TargetAppFields

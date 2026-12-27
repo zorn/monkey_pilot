@@ -26,7 +26,8 @@ defmodule MonkeyPilotWeb do
       MonkeyPilot.AiTool,
       MonkeyPilot.Captures,
       MonkeyPilot.ProcessConfig,
-      MonkeyPilot.TargetApps
+      MonkeyPilot.TargetApps,
+      MonkeyPilot.TestPlans
     ],
     exports: [Endpoint, Telemetry]
 
