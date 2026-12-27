@@ -103,7 +103,7 @@ From the project root:
 iex -S mix phx.server
 ```
 
-Then visit [`localhost:4000`](http://localhost:4000).
+Then visit [`localhost:4000`](http://localhost:4000). In a [parallel worktree](#parallel-worktrees-optional), use the port that the server prints when it starts.
 
 ### Connect a coding agent
 
@@ -116,9 +116,19 @@ The repo's `.mcp.json` sets it up for Claude Code:
 3. Start Claude Code from the project root, and approve the `tidewave` server when it asks.
 4. Run `/mcp` and check that `tidewave` is connected. A connected status only shows that the proxy started. To test the whole path, ask Claude to read the app's logs.
 
-The agent sends the app's port with each call. If you set `PORT` to something other than 4000, tell the agent which port you used.
+The agent sends the app's port with each call. If you set `PORT` yourself, tell the agent which port you used. In a [parallel worktree](#parallel-worktrees-optional), the agent reads the port from `.env.worktree`.
 
 Tidewave can run any code on your machine, and it has no login. It accepts only local requests, but any program on your machine can use it. The shared `.claude/settings.json` leaves `project_eval` out of its `allow` list, because that tool can run commands that your other permission rules would block. Claude Code asks before each call in its default permission mode, and auto mode reviews each call instead. Tidewave is a dev-only dependency and is never part of a release build.
+
+### Parallel worktrees (optional)
+
+MonkeyPilot is set up for [worktrunk](https://worktrunk.dev) (`wt`), which creates git worktrees so that several copies of the app, or several coding agents, can run side by side. Nothing else here depends on it. A normal checkout keeps port 4000.
+
+A worktree made with `wt` and the hooks from [zorn/dotfiles](https://github.com/zorn/dotfiles) gets its own copy of `_build` and `deps`, and its own port. The port is in the worktree's `.env.worktree`, which `config/runtime.exs` reads in development. A `PORT` set in the shell still wins. The desktop app and the browser version both use it.
+
+The Rust build is not copied, so the first `cargo tauri dev` or `mix precommit` in a worktree compiles the Rust dependencies again.
+
+[The worktree runbook](https://github.com/zorn/dotfiles/blob/main/worktrunk/README.md) covers setup, daily use, and removal.
 
 ### Build a standalone app bundle
 

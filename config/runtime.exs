@@ -20,8 +20,23 @@ if System.get_env("PHX_SERVER") do
   config :monkey_pilot, MonkeyPilotWeb.Endpoint, server: true
 end
 
+# A git worktree made with worktrunk gets its own port, so several copies of the
+# app can run at once. The hooks in github.com/zorn/dotfiles write it to
+# `.env.worktree`. The primary checkout has no such file.
+worktree_port =
+  with :dev <- config_env(),
+       {:ok, worktree_env} <- File.read(Path.expand("../.env.worktree", __DIR__)),
+       [_line, port] <- Regex.run(~r/^PORT=(\S+)/m, worktree_env) do
+    port
+  else
+    _ -> nil
+  end
+
+# An empty `PORT` counts as unset.
+shell_port = if System.get_env("PORT") != "", do: System.get_env("PORT")
+
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
-  http: [port: String.to_integer(System.get_env("PORT", "4000"))]
+  http: [port: String.to_integer(shell_port || worktree_port || "4000")]
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.

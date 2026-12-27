@@ -20,9 +20,8 @@ concurrency:
 
 # The Rust equivalents of the Elixir checks: `cargo fmt` mirrors
 # `mix format --check-formatted`, and `cargo clippy -D warnings` mirrors Credo
-# `--strict` with warnings as errors. `cargo test` runs even though the shell
-# has no tests yet, so a new test runs as soon as someone adds it. Adapted from
-# LocalCents's workflow of the same name.
+# `--strict` with warnings as errors. `cargo test` runs the shell's unit tests.
+# Adapted from LocalCents's workflow of the same name.
 jobs:
   # The Tauri desktop shell. Its Cargo.toml has a path dependency on
   # `../deps/elixirkit/elixirkit_rs`, which only exists after `mix deps.get`

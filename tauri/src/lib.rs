@@ -6,9 +6,6 @@
 
 use tauri::Manager;
 
-/// The port Phoenix listens on when `PORT` is not set, matching `config/runtime.exs`.
-const DEFAULT_PORT: &str = "4000";
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let pubsub = elixirkit::PubSub::listen("tcp://127.0.0.1:0").expect("failed to listen");
@@ -19,8 +16,8 @@ pub fn run() {
             let app_handle = app.handle().clone();
 
             pubsub.subscribe("messages", move |msg| {
-                if msg == b"ready" {
-                    create_window(&app_handle);
+                if let Some(port) = ready_port(msg) {
+                    create_window(&app_handle, port);
                 } else {
                     println!("[rust] {}", String::from_utf8_lossy(msg));
                 }
@@ -42,14 +39,17 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
-/// The port Phoenix listens on. Phoenix reads the same `PORT` variable, so a
-/// worktree that runs on another port opens its own app, not the one on 4000.
-fn port() -> String {
-    std::env::var("PORT").unwrap_or_else(|_| DEFAULT_PORT.to_string())
+/// The port in a `ready:<port>` message, or `None` for any other message.
+fn ready_port(msg: &[u8]) -> Option<u16> {
+    std::str::from_utf8(msg)
+        .ok()?
+        .strip_prefix("ready:")?
+        .parse()
+        .ok()
 }
 
-fn create_window(app_handle: &tauri::AppHandle) {
-    let url = format!("http://127.0.0.1:{}", port())
+fn create_window(app_handle: &tauri::AppHandle, port: u16) {
+    let url = format!("http://127.0.0.1:{port}")
         .parse()
         .expect("the app URL is valid");
 
@@ -76,7 +76,6 @@ fn elixir_command(app_handle: &tauri::AppHandle) -> std::process::Command {
         let mut command = elixirkit::release(&rel_dir, "monkey_pilot");
         command.env("PHX_SERVER", "true");
         command.env("PHX_HOST", "127.0.0.1");
-        command.env("PORT", port());
         // A placeholder that suits only a local desktop app, never a web
         // deployment. Distribution will need a generated secret.
         command.env(
@@ -84,5 +83,28 @@ fn elixir_command(app_handle: &tauri::AppHandle) -> std::process::Command {
             "8u5k8V3n0kq1X2p7f5WmH6dYb4rT9sLzQeA1cJvN0gR3xU7oP2iK6hM9wE4tF8yB",
         );
         command
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ready_message_carries_the_port() {
+        assert_eq!(ready_port(b"ready:14123"), Some(14123));
+    }
+
+    #[test]
+    fn other_messages_are_not_ready() {
+        assert_eq!(ready_port(b"hello"), None);
+        assert_eq!(ready_port(b"already:14123"), None);
+    }
+
+    #[test]
+    fn a_ready_message_needs_a_valid_port() {
+        assert_eq!(ready_port(b"ready"), None);
+        assert_eq!(ready_port(b"ready:"), None);
+        assert_eq!(ready_port(b"ready:99999"), None);
     }
 }
