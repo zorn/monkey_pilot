@@ -40,8 +40,7 @@ defmodule MonkeyPilot.Application do
     Supervisor.start_link(children, opts)
   end
 
-  # Sends the port the server is listening on, so the shell opens its window on
-  # this app and not on another copy.
+  # The port keeps the shell's window on this app, not on another copy.
   defp broadcast_ready do
     {:ok, {_ip, port}} = MonkeyPilotWeb.Endpoint.server_info(:http)
     ElixirKit.PubSub.broadcast("messages", "ready:#{port}")

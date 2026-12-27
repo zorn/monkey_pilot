@@ -43,7 +43,7 @@ npm-debug.log
 /assets/node_modules/
 
 
-# The port of a git worktree made with worktrunk, written by its hooks.
+# A git worktree's own port, written by the worktrunk hooks in zorn/dotfiles.
 /.env.worktree
 
 # Claude Code settings for one developer and machine.

@@ -40,8 +40,6 @@ pub fn run() {
 }
 
 /// The port in a `ready:<port>` message, or `None` for any other message.
-/// Phoenix alone decides its port, so the window always opens on the app this
-/// shell started, not on another copy.
 fn ready_port(msg: &[u8]) -> Option<u16> {
     std::str::from_utf8(msg)
         .ok()?

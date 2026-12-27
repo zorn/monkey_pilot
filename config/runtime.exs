@@ -32,9 +32,11 @@ worktree_port =
     _ -> nil
   end
 
-# A `PORT` set in the shell wins over the worktree's.
+# An empty `PORT` counts as unset.
+shell_port = if System.get_env("PORT") != "", do: System.get_env("PORT")
+
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
-  http: [port: String.to_integer(System.get_env("PORT") || worktree_port || "4000")]
+  http: [port: String.to_integer(shell_port || worktree_port || "4000")]
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.

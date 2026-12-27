@@ -3,8 +3,6 @@ defmodule MonkeyPilot.Config.RuntimeTest do
 
   @runtime_config Path.expand("../../config/runtime.exs", __DIR__)
 
-  # Prints the port that the config file named in the first argument sets, when
-  # it is read for the environment named in the second.
   @print_port """
   [path, env] = System.argv()
   config = Config.Reader.read!(path, env: String.to_atom(env))
@@ -22,6 +20,10 @@ defmodule MonkeyPilot.Config.RuntimeTest do
       assert port(tmp_dir, worktree_env: "PORT=14123\n", shell_port: "4999") == "4999"
     end
 
+    test "comes from .env.worktree when the shell's PORT is empty", %{tmp_dir: tmp_dir} do
+      assert port(tmp_dir, worktree_env: "PORT=14123\n", shell_port: "") == "14123"
+    end
+
     test "is 4000 without a .env.worktree or a shell PORT", %{tmp_dir: tmp_dir} do
       assert port(tmp_dir, []) == "4000"
     end
@@ -37,8 +39,20 @@ defmodule MonkeyPilot.Config.RuntimeTest do
     end
   end
 
+  describe "the port in test" do
+    @describetag :tmp_dir
+
+    test "ignores a .env.worktree", %{tmp_dir: tmp_dir} do
+      assert port(tmp_dir, env: :test, worktree_env: "PORT=14123\n") == "4000"
+    end
+  end
+
   describe "the port in prod" do
     @describetag :tmp_dir
+
+    test "comes from the shell", %{tmp_dir: tmp_dir} do
+      assert port(tmp_dir, env: :prod, shell_port: "4999") == "4999"
+    end
 
     test "ignores a .env.worktree", %{tmp_dir: tmp_dir} do
       assert port(tmp_dir, env: :prod, worktree_env: "PORT=14123\n") == "4000"
@@ -56,12 +70,18 @@ defmodule MonkeyPilot.Config.RuntimeTest do
       File.write!(Path.join(checkout, ".env.worktree"), worktree_env)
     end
 
-    args = ["-e", @print_port, config_path, Atom.to_string(opts[:env] || :dev)]
-    # A `nil` value unsets the variable. Prod refuses to boot without a secret.
-    env = [{"PORT", opts[:shell_port]}, {"SECRET_KEY_BASE", "unused"}]
-    {output, status} = System.cmd("elixir", args, env: env, stderr_to_stdout: true)
+    command = ["elixir", "-e", @print_port, config_path, Atom.to_string(opts[:env] || :dev)]
 
-    assert status == 0, output
+    # Set through `env`, because `System.cmd/3` unsets a variable given as "".
+    shell_port = if opts[:shell_port], do: ["PORT=#{opts[:shell_port]}"], else: []
+
+    # The prod config raises without a secret.
+    env = [{"PORT", nil}, {"SECRET_KEY_BASE", "unused"}]
+
+    # Errors go to the terminal, so a warning can't change the output.
+    {output, status} = System.cmd("env", shell_port ++ command, env: env)
+
+    assert status == 0
     output
   end
 end

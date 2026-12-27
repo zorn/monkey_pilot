@@ -12,7 +12,7 @@ MonkeyPilot uses [Tauri v2](https://tauri.app/) to package the Phoenix LiveView 
 1. Rust creates an `elixirkit::PubSub` listener on a random TCP port.
 2. Rust starts the Elixir process (see dev and release below) and passes the PubSub URL in the `ELIXIRKIT_PUBSUB` environment variable.
 3. Once the endpoint is up, `MonkeyPilot.Application` sends `"ready:<port>"`, with the port Phoenix listens on, on the `"messages"` PubSub channel.
-4. Rust responds with `create_window()`, which opens the `main` WebView window on `http://127.0.0.1:<port>`. Only `config/runtime.exs` decides the port, so the shell never works it out itself, and a worktree on another port opens its own app.
+4. Rust responds with `create_window()`, which opens the `main` WebView window on `http://127.0.0.1:<port>`. Only `config/runtime.exs` decides the port. The shell never works it out itself. A worktree on another port therefore opens its own app.
 5. When the shell exits, `ElixirKit.PubSub`'s `on_exit` stops the Elixir app with it.
 
 The UI is entirely Phoenix LiveView. Tauri adds nothing but the native window.
