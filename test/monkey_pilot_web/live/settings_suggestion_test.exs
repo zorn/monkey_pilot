@@ -91,7 +91,7 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       |> refute_has("h2", text: "Claude Code is reading the repo")
       |> click_button("Try again")
 
-      assert_reading("flick") |> answer({:ok, @settings})
+      answer(assert_reading("flick"), {:ok, @settings})
       assert_has(session, "input", label: "URL", value: "http://localhost:4010")
     end
 
@@ -122,7 +122,7 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
 
     test "a change from before the suggestion reached the browser keeps it", ~M{conn, repo} do
       session = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
-      assert_reading("flick") |> answer({:ok, @settings})
+      answer(assert_reading("flick"), {:ok, @settings})
 
       session
       |> assert_has("input", label: "URL", value: "http://localhost:4010")
@@ -179,7 +179,7 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       session = choose_folder(session, bananas, "Choose another folder")
 
       assert_ended(first)
-      assert_reading("bananas") |> answer({:ok, %{url: "http://localhost:4020"}})
+      answer(assert_reading("bananas"), {:ok, %{url: "http://localhost:4020"}})
       assert_has(session, "input", label: "URL", value: "http://localhost:4020")
     end
   end
