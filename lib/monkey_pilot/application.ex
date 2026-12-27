@@ -4,11 +4,14 @@ defmodule MonkeyPilot.Application do
   @moduledoc false
 
   # Top-level, so the supervision tree can start the web layer.
-  use Boundary, top_level?: true, deps: [MonkeyPilot.DataFolder, MonkeyPilotWeb]
+  use Boundary,
+    top_level?: true,
+    deps: [MonkeyPilot.DataFolder, MonkeyPilot.TargetApps, MonkeyPilotWeb]
 
   use Application
 
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.TargetApps
 
   @impl Application
   def start(_type, _args) do
@@ -21,6 +24,8 @@ defmodule MonkeyPilot.Application do
         MonkeyPilotWeb.Telemetry,
         {DNSCluster, query: Application.get_env(:monkey_pilot, :dns_cluster_query) || :ignore},
         {Phoenix.PubSub, name: MonkeyPilot.PubSub},
+        # Names the processes that belong to a data folder. See `DataFolder.via/2`.
+        {Registry, keys: :unique, name: MonkeyPilot.Registry},
 
         # The bridge to the Tauri shell. Without `ELIXIRKIT_PUBSUB`, as under
         # `mix phx.server` or in tests, it starts with `connect: :ignore` and does
@@ -48,7 +53,11 @@ defmodule MonkeyPilot.Application do
     if Application.get_env(:monkey_pilot, :open_data_folder, true) do
       # After the bridge, so that the shell can show why the folder was refused,
       # and before anything that reads it.
-      [%{id: DataFolder, type: :supervisor, start: {__MODULE__, :open_data_folder, []}}]
+      [
+        %{id: DataFolder, type: :supervisor, start: {__MODULE__, :open_data_folder, []}},
+        # Stops what an earlier session left running.
+        {TargetApps, []}
+      ]
     else
       []
     end

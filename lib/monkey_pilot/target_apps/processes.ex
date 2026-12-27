@@ -1,0 +1,147 @@
+defmodule MonkeyPilot.TargetApps.Processes do
+  @moduledoc """
+  Finds and stops the operating system's processes that MonkeyPilot started.
+
+  The system uses a process id again after its process ends. An id is therefore
+  kept with the time that its process started, and nothing is stopped unless both
+  still match.
+  """
+
+  @grace_ms 8_000
+  @kill_ms 2_000
+  @poll_ms 100
+
+  @typedoc "One process: its id, and when it started, as `ps` writes it."
+  @type identity() :: {pos_integer(), String.t()}
+
+  @typep running() :: %{
+           pid: pos_integer(),
+           parent: non_neg_integer(),
+           group: non_neg_integer(),
+           started_at: String.t()
+         }
+
+  @doc "Returns the identity of the running process `pid`."
+  @spec identify(pos_integer()) :: {:ok, identity()} | :error
+  def identify(pid) do
+    case Enum.find(running(), &(&1.pid == pid)) do
+      nil -> :error
+      process -> {:ok, identity(process)}
+    end
+  end
+
+  @doc """
+  Adds what the `known` processes started since, and drops what ended.
+
+  A process that ended stays when its process group still runs, because the group
+  goes by its id.
+  """
+  @spec refresh([identity()]) :: [identity()]
+  def refresh(known) do
+    family = family(known, running())
+    groups = MapSet.new(family, & &1.group)
+    living = Enum.map(family, &identity/1)
+    leaders = Enum.filter(known, fn {pid, _started_at} -> pid in groups end)
+    Enum.uniq(living ++ leaders)
+  end
+
+  @doc """
+  Stops the `known` processes and everything they started.
+
+  It asks each one to stop, waits up to 8 seconds, and then forces the rest.
+  """
+  @spec stop([identity()]) :: :ok
+  def stop([]), do: :ok
+  def stop(known), do: ask_to_stop(known, MapSet.new(), now() + @grace_ms)
+
+  defp ask_to_stop(known, asked, deadline) do
+    family = family(known, running())
+    pids = MapSet.new(family, & &1.pid)
+
+    cond do
+      family == [] ->
+        :ok
+
+      now() > deadline ->
+        force(known, now() + @kill_ms)
+
+      true ->
+        signal("TERM", MapSet.difference(pids, asked))
+        Process.sleep(@poll_ms)
+        ask_to_stop(merge(known, family), MapSet.union(asked, pids), deadline)
+    end
+  end
+
+  defp force(known, deadline) do
+    family = family(known, running())
+
+    if family != [] and now() < deadline do
+      signal("KILL", Enum.map(family, & &1.pid))
+      Process.sleep(@poll_ms)
+      force(merge(known, family), deadline)
+    else
+      :ok
+    end
+  end
+
+  defp merge(known, family), do: Enum.uniq(known ++ Enum.map(family, &identity/1))
+
+  defp signal(name, pids) do
+    pids = Enum.map(pids, &Integer.to_string/1)
+    # A process can end first, and then `kill` complains.
+    if pids != [], do: System.cmd("kill", ["-#{name}" | pids], stderr_to_stdout: true)
+    :ok
+  end
+
+  # The known processes that still run, everything below them, and the rest of their
+  # process groups. A child can move to another group, and a group can outlive the
+  # process that started it, so neither is enough alone.
+  defp family(known, running) do
+    known = MapSet.new(known)
+    known_pids = MapSet.new(known, fn {pid, _started_at} -> pid end)
+
+    running
+    |> Enum.filter(&(identity(&1) in known))
+    |> grow(running, known_pids)
+  end
+
+  defp grow(family, running, known_pids) do
+    pids = MapSet.new(family, & &1.pid)
+
+    # Between its start and its move to a group of its own, a process is still in
+    # the group of the program that started it, which can be MonkeyPilot. Only a
+    # group that began with one of these processes counts.
+    groups =
+      for %{group: group} <- family, group in pids or group in known_pids, into: MapSet.new() do
+        group
+      end
+
+    grown = Enum.filter(running, &(&1.pid in pids or &1.parent in pids or &1.group in groups))
+    if length(grown) == length(family), do: family, else: grow(grown, running, known_pids)
+  end
+
+  defp identity(process), do: {process.pid, process.started_at}
+
+  @spec running() :: [running()]
+  defp running do
+    {output, 0} =
+      System.cmd("ps", ["axo", "pid=,ppid=,pgid=,stat=,lstart="],
+        # The start time must read the same in every session.
+        env: [{"LC_ALL", "C"}, {"TZ", "UTC"}]
+      )
+
+    for line <- String.split(output, "\n", trim: true),
+        [pid, parent, group, state | started_at] = String.split(line),
+        # A process that ended, but that its parent has not noticed yet.
+        not String.starts_with?(state, "Z") do
+      %{
+        pid: String.to_integer(pid),
+        parent: String.to_integer(parent),
+        group: String.to_integer(group),
+        started_at: Enum.join(started_at, " ")
+      }
+    end
+  end
+
+  defp now, do: System.monotonic_time(:millisecond)
+end

@@ -156,5 +156,12 @@ defmodule MonkeyPilot.DataFolder do
     :ok = Phoenix.PubSub.broadcast(MonkeyPilot.PubSub, own_topic(topic), message)
   end
 
+  @doc """
+  The name of the one process that does `job` in `folder`, for `GenServer.start_link/3`
+  and `GenServer.call/3`. `job` is its module.
+  """
+  @spec via(t(), module()) :: GenServer.name()
+  def via(%__MODULE__{path: path}, job), do: {:via, Registry, {MonkeyPilot.Registry, {path, job}}}
+
   defp own_topic(topic), do: "data_folder:#{current().path}:#{topic}"
 end

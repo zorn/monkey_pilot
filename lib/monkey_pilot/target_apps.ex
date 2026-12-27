@@ -4,25 +4,44 @@ defmodule MonkeyPilot.TargetApps do
 
   A process that calls `subscribe/0` gets the message `{MonkeyPilot.TargetApps,
   :changed}` whenever the list of target apps, or one of them, changes.
+
+  ## Starting target apps
+
+  `prepare/1` brings a target app to its starting state, and leaves it running. A
+  process of this module's `child_spec/1` does the work, and needs a data folder. It
+  stops the target app when it ends, so quitting MonkeyPilot stops it too.
   """
 
   use Boundary,
     top_level?: true,
-    deps: [MonkeyPilot.DataFolder, MonkeyPilot.Repo],
-    exports: [TargetApp]
+    deps: [MonkeyPilot.DataFolder, MonkeyPilot.ProcessConfig, MonkeyPilot.Repo],
+    exports: [Preparation, TargetApp]
 
   import Ecto.Query
 
   alias Ecto.Changeset
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.Repo
   alias MonkeyPilot.TargetApps.Draft
   alias MonkeyPilot.TargetApps.Folder
+  alias MonkeyPilot.TargetApps.Lifecycle
   alias MonkeyPilot.TargetApps.LocalURL
+  alias MonkeyPilot.TargetApps.Preparation
   alias MonkeyPilot.TargetApps.TargetApp
 
   @topic "target_apps"
   @draft_id 1
+
+  # A first start can compile the whole app.
+  @start_limit_ms 120_000
+
+  @doc """
+  The process that starts and stops target apps, for a supervisor. The argument is a
+  list with its data folder, or an empty list for the one that the app opened.
+  """
+  @spec child_spec([DataFolder.t()]) :: Supervisor.child_spec()
+  defdelegate child_spec(arguments), to: Lifecycle
 
   @doc "Subscribes the caller to changes to the target apps in its data folder."
   @spec subscribe() :: :ok
@@ -113,4 +132,36 @@ defmodule MonkeyPilot.TargetApps do
 
     :ok
   end
+
+  @doc """
+  Stops the target app that runs now, then resets and starts `target_app`, which has
+  every setting that `missing_to_run/1` looks for. This erases its local data, so ask
+  the user first.
+
+  The caller gets the message `{MonkeyPilot.TargetApps, preparation}` each time a step
+  begins, and once more when the preparation ends. The last one has a `:result`:
+
+    * `:ready` - the target app answers at its URL. It keeps running until the next
+      preparation, or until MonkeyPilot quits
+    * `:stopped` - `stop_preparing/1` ended it
+    * `{:failed, failure}` - see `t:MonkeyPilot.TargetApps.Preparation.failure/0`. The
+      `:output` has what the command said
+
+  Only one preparation happens at a time. It stops when the caller ends.
+  """
+  @spec prepare(TargetApp.t()) :: {:ok, Preparation.t()} | {:error, :busy}
+  def prepare(%TargetApp{} = target_app), do: prepare(target_app, :keep_running)
+
+  defp prepare(target_app, after_start) do
+    [] = missing_to_run(target_app)
+    limit = ProcessConfig.get(:start_limit_ms, @start_limit_ms)
+    Lifecycle.prepare(target_app, after_start: after_start, start_limit_ms: limit)
+  end
+
+  @doc """
+  Stops a preparation and whatever it started. The caller of `prepare/1` still gets the
+  last message, unless the preparation ended already.
+  """
+  @spec stop_preparing(Preparation.t()) :: :ok
+  defdelegate stop_preparing(preparation), to: Lifecycle, as: :cancel
 end
