@@ -182,6 +182,10 @@ defmodule MonkeyPilot.MixProject do
       # folder. See `MonkeyPilot.ProcessConfig`.
       {:process_tree, "~> 0.3.0"},
 
+      # Drives the real browser. Only `MonkeyPilot.Browser.Chromium` calls it. The
+      # Hex package named `playwright` is a different library.
+      {:playwright, "~> 1.66.0", hex: :playwright_ex},
+
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},

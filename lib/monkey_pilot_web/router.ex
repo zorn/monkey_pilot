@@ -37,6 +37,10 @@ defmodule MonkeyPilotWeb.Router do
     plug :accepts, ["json"]
   end
 
+  pipeline :captures do
+    plug :put_secure_browser_headers, %{"content-security-policy" => "default-src 'none'"}
+  end
+
   # Generates a per-request nonce, assigns it to the conn so LiveDashboard can
   # stamp it onto its inline `<script>`, and splices it into the `script-src`
   # directive of the CSP header set by `put_secure_browser_headers`.
@@ -57,6 +61,12 @@ defmodule MonkeyPilotWeb.Router do
     live_session :default, on_mount: MonkeyPilotWeb.Frame do
       live "/", HomeLive
     end
+  end
+
+  scope "/captures", MonkeyPilotWeb do
+    pipe_through :captures
+
+    get "/:owner/:name", CaptureController, :show
   end
 
   storybook_routes()
