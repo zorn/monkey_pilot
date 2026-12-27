@@ -111,14 +111,14 @@ defmodule MonkeyPilot.TestRuns do
   @doc "Lists the test runs of a test plan, newest first, without their commands and steps."
   @spec list_test_runs(integer()) :: [TestRun.t()]
   def list_test_runs(test_plan_id) do
-    Repo.all(
+    query =
       from run in TestRun,
         where: run.test_plan_id == ^test_plan_id,
         order_by: [desc: run.id],
         select: struct(run, ^@listed),
         preload: ^@counted
-    )
-    |> Enum.map(&count_seconds/1)
+
+    query |> Repo.all() |> Enum.map(&count_seconds/1)
   end
 
   @doc "Returns the newest test run of each test plan that has one, by the id of the test plan."

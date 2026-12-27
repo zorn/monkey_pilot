@@ -20,12 +20,11 @@ defmodule MonkeyPilot.TestRuns.Record do
   @doc "Saves the expected results of the test plan, none of them recorded yet."
   @spec expected_results(integer(), [PlanOutline.expected_result()]) :: :ok | :deleted
   def expected_results(run_id, expected_results) do
-    with {:ok, _saved} <-
-           save(run_id, fn ->
-             for fields <- expected_results,
-                 do: ExpectedResult |> struct!(fields) |> insert!(run_id)
-           end),
-         do: :ok
+    insert_all = fn ->
+      Enum.map(expected_results, &insert!(struct!(ExpectedResult, &1), run_id))
+    end
+
+    with {:ok, _saved} <- save(run_id, insert_all), do: :ok
   end
 
   @doc "Saves which step of the test plan the persona is at."
@@ -47,18 +46,14 @@ defmodule MonkeyPilot.TestRuns.Record do
           observed: String.t()
         }) :: :ok | :unknown | :deleted
   def result(run_id, %{expected_result: number, status: status, observed: observed}) do
-    save(run_id, fn ->
+    update = fn ->
       case Repo.get_by(ExpectedResult, test_run_id: run_id, number: number) do
-        nil ->
-          :unknown
-
-        expected_result ->
-          expected_result
-          |> Ecto.Changeset.change(status: status, observed: observed)
-          |> Repo.update!()
+        nil -> :unknown
+        result -> Repo.update!(Ecto.Changeset.change(result, status: status, observed: observed))
       end
-    end)
-    |> case do
+    end
+
+    case save(run_id, update) do
       {:ok, :unknown} -> :unknown
       {:ok, %ExpectedResult{}} -> :ok
       :deleted -> :deleted

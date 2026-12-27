@@ -126,30 +126,38 @@ defmodule MonkeyPilot.Browser.Session do
   defp run(command, state) do
     task = Task.async(fn -> state.implementation.perform(state.browser, command) end)
 
-    %{ref: ref} = task
-    %{opener: opener} = state
-
-    receive do
-      {^ref, performed} ->
-        _ = Process.demonitor(ref, [:flush])
+    case await(task, state.opener, limit(command)) do
+      {:ok, performed} ->
         performed
 
-      {:DOWN, ^ref, :process, _pid, reason} ->
+      {:crashed, reason} ->
         {Action.fail(new_action(command), :failed, "The action broke: #{inspect(reason)}"), %{}}
 
-      :closing ->
+      {:give_up, reason, message} ->
         _ = Task.shutdown(task, :brutal_kill)
-        {Action.fail(new_action(command), :closed, "The browser is closed."), %{}}
+        {Action.fail(new_action(command), reason, message), %{}}
+    end
+  end
+
+  # Unlike `Task.yield/2`, it also ends when nobody needs the action any more.
+  defp await(%Task{ref: ref}, opener, limit) do
+    receive do
+      # The message that the task ended follows, and `handle_info/2` ignores it.
+      {^ref, performed} ->
+        {:ok, performed}
+
+      {:DOWN, ^ref, :process, _pid, reason} ->
+        {:crashed, reason}
+
+      :closing ->
+        {:give_up, :closed, "The browser is closed."}
 
       {:DOWN, _monitor, :process, ^opener, _reason} = message ->
-        _ = Task.shutdown(task, :brutal_kill)
         # For `handle_info/2`, which ends this process.
         send(self(), message)
-        {Action.fail(new_action(command), :closed, "The browser is closed."), %{}}
+        {:give_up, :closed, "The browser is closed."}
     after
-      limit(command) ->
-        _ = Task.shutdown(task, :brutal_kill)
-        {Action.fail(new_action(command), :timeout, "The page stopped responding."), %{}}
+      limit -> {:give_up, :timeout, "The page stopped responding."}
     end
   end
 

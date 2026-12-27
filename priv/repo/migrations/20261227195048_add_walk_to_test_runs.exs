@@ -2,6 +2,13 @@ defmodule MonkeyPilot.Repo.Migrations.AddWalkToTestRuns do
   use Ecto.Migration
 
   def change do
+    change_test_runs()
+    create_expected_results()
+    create_actions()
+    create_findings()
+  end
+
+  defp change_test_runs do
     alter table(:test_runs) do
       add :walk_started_at, :utc_datetime
       add :seconds, :integer
@@ -16,7 +23,9 @@ defmodule MonkeyPilot.Repo.Migrations.AddWalkToTestRuns do
     # test plan.
     execute "UPDATE test_runs SET state = 'failed', cause = 'crashed' WHERE cause = 'no_walk_yet'",
             "SELECT 1"
+  end
 
+  defp create_expected_results do
     create table(:expected_results) do
       add :test_run_id, references(:test_runs, on_delete: :delete_all), null: false
       add :number, :integer, null: false
@@ -29,7 +38,9 @@ defmodule MonkeyPilot.Repo.Migrations.AddWalkToTestRuns do
     end
 
     create unique_index(:expected_results, [:test_run_id, :number])
+  end
 
+  defp create_actions do
     create table(:actions) do
       add :test_run_id, references(:test_runs, on_delete: :delete_all), null: false
       add :step, :integer
@@ -49,7 +60,9 @@ defmodule MonkeyPilot.Repo.Migrations.AddWalkToTestRuns do
     end
 
     create index(:actions, [:test_run_id])
+  end
 
+  defp create_findings do
     create table(:findings) do
       add :test_run_id, references(:test_runs, on_delete: :delete_all), null: false
       add :action_id, references(:actions, on_delete: :nilify_all)

@@ -29,6 +29,8 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   # Claude Code cuts off a longer answer of a tool, at about 25,000 tokens.
   @longest_page 40_000
+  # For each kind of error, because an app can write any number of them.
+  @longest_errors 4_000
 
   @over "The test run is over. Stop now."
 
@@ -208,11 +210,7 @@ defmodule MonkeyPilot.TestRuns.Walk do
   defp page(%{page: nil} = action), do: evidence(action)
 
   defp page(%{page: page, settled?: settled?} = action) do
-    snapshot =
-      if String.length(page.snapshot) > @longest_page,
-        do: String.slice(page.snapshot, 0, @longest_page) <> "\n(The page goes on.)",
-        else: page.snapshot
-
+    snapshot = shorten(page.snapshot, @longest_page)
     notes = if settled?, do: "", else: "The page was still changing.\n"
 
     notes <>
@@ -227,7 +225,13 @@ defmodule MonkeyPilot.TestRuns.Walk do
           {"Failed requests", action.failed_requests}
         ],
         into: "",
-        do: "\n\n#{name}:\n#{content(Enum.join(texts, "\n"))}"
+        do: "\n\n#{name}:\n#{content(shorten(Enum.join(texts, "\n"), @longest_errors))}"
+  end
+
+  defp shorten(text, longest) do
+    if String.length(text) > longest,
+      do: String.slice(text, 0, longest) <> "\n(There is more.)",
+      else: text
   end
 
   # The app can't know the mark, so its text can't pretend to end here.

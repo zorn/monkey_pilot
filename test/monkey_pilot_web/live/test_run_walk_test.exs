@@ -250,13 +250,27 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
 
     test "tell the persona to move on after three in a row", ~M{conn, test_plan} do
       calls = clicks(2, "gone") ++ clicks(1, "e3") ++ clicks(2, "gone")
-      answers = answers(conn, test_plan, calls ++ [{"read_page", %{}} | clicks(1, "gone")])
+      answers = answers(conn, test_plan, calls ++ [{"read_page", %{}}, {"click", %{ref: "gone"}}])
 
       assert ["no", "no", "ok", "no", "no", "ok", "move on"] ==
                Enum.map(answers, fn
                  {:ok, _text} -> "ok"
                  {:error, text} -> if text =~ "move on to the next", do: "move on", else: "no"
                end)
+    end
+
+    @tag :capture_log
+    test "include one that crashes, and the browser goes on", ~M{conn, test_plan} do
+      FakeBrowser.use_with(
+        perform: fn
+          {:click, _ref} -> raise "Broken"
+          _command -> :ok
+        end
+      )
+
+      calls = [{"click", %{ref: "e3"}}, {"read_page", %{}}]
+      assert [{:error, broken}, {:ok, _page}] = answers(conn, test_plan, calls)
+      assert broken =~ "The action broke"
     end
 
     test "end the run after ten in a row", ~M{conn, test_plan} do
@@ -393,7 +407,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
       deleting =
         conn |> visit(~p"/test-plans/#{test_plan}") |> click_button("Delete test plan")
 
-      session = run(conn, test_plan, @some ++ [hold(:held)])
+      session = run(conn, test_plan, [{"start_step", %{step: 1}}, hold(:held)])
       ai_tool = held(:held)
       click_button(deleting, "[role=alertdialog] button", "Delete test plan")
 

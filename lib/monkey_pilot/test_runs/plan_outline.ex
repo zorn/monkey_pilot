@@ -40,28 +40,28 @@ defmodule MonkeyPilot.TestRuns.PlanOutline do
     }
   end
 
-  defp read(line, %{steps: steps, expected_results: expected_results} = outline, step) do
+  defp read(line, outline, step) do
     cond do
       match = Regex.run(@expected, line) ->
-        expected_result = %{
-          number: length(expected_results) + 1,
-          step: if(steps != [], do: length(steps)),
-          text: Enum.at(match, 1)
-        }
-
-        %{outline | expected_results: [expected_result | expected_results], open?: true}
+        add_expected_result(outline, Enum.at(match, 1))
 
       match = Regex.run(step, line) ->
-        title = Enum.at(match, 1)
-        %{outline | steps: [%{number: length(steps) + 1, title: title} | steps], open?: false}
+        added = %{number: length(outline.steps) + 1, title: Enum.at(match, 1)}
+        %{outline | steps: [added | outline.steps], open?: false}
 
       outline.open? and not (line =~ @new_block) ->
-        [%{text: text} = last | earlier] = expected_results
-        text = text <> " " <> String.trim(line)
-        %{outline | expected_results: [%{last | text: text} | earlier]}
+        [last | earlier] = outline.expected_results
+        last = %{last | text: last.text <> " " <> String.trim(line)}
+        %{outline | expected_results: [last | earlier]}
 
       true ->
         %{outline | open?: false}
     end
+  end
+
+  defp add_expected_result(%{steps: steps, expected_results: earlier} = outline, text) do
+    step = if steps != [], do: length(steps)
+    added = %{number: length(earlier) + 1, step: step, text: text}
+    %{outline | expected_results: [added | earlier], open?: true}
   end
 end
