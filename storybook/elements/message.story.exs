@@ -23,6 +23,12 @@ defmodule Storybook.Elements.Message do
         description: "A warning",
         attributes: %{kind: :warn, title: "MonkeyPilot can't run this target app yet"},
         slots: ["Still missing: start command, reset command."]
+      },
+      %Variation{
+        id: :error,
+        description: "Something went wrong",
+        attributes: %{kind: :error, title: "The reset command didn't work"},
+        slots: ["It ended with exit status 1."]
       }
     ]
   end

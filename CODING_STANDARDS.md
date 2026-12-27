@@ -28,7 +28,7 @@ The list starts small on purpose. It grows from conventions the code actually fo
 
 - **Add a migration with `mix ecto.gen.migration <name>`, and restart the app to run it.** MonkeyPilot migrates its own database when it starts, after it locks the data folder and makes a backup. `mix ecto.migrate` refuses to run, because it would skip both.
 
-- **Everything global belongs to a data folder.** That covers the database, files, limits, and PubSub topics. Send messages with `subscribe/1` and `broadcast/2` in `MonkeyPilot.DataFolder`, never with `Phoenix.PubSub`. A long-lived process is given its data folder when it starts, as that module's docs show.
+- **Everything global belongs to a data folder.** That covers the database, files, limits, and PubSub topics. Send messages with `subscribe/1` and `broadcast/2` in `MonkeyPilot.DataFolder`, never with `Phoenix.PubSub`. A long-lived process is given its data folder when it starts, as that module's docs show. When there may be only one of a process in each data folder, name it with `via/2`.
 
 ## Visual language
 

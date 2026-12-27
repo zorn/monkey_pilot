@@ -8,7 +8,9 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
   use MonkeyPilotWeb, :live_view
 
   alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TargetApps.Preparation
   alias MonkeyPilot.TargetApps.TargetApp
+  alias MonkeyPilotWeb.CommandTester
   alias MonkeyPilotWeb.FolderChooser
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
@@ -60,7 +62,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
             name_help={gettext("Taken from the folder name. Change it to anything you like.")}
           />
           <div class="flex flex-wrap items-center gap-2">
-            <Joystick.button disabled>{gettext("Test commands")}</Joystick.button>
+            <.live_component module={CommandTester} id="command-tester" target_app={@typed} />
             <Joystick.button type="submit" variant={:main} disabled={!@attrs["folder"]}>
               {gettext("Create target app")}
             </Joystick.button>
@@ -90,7 +92,8 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
   end
 
   @impl Phoenix.LiveView
-  @spec handle_info({FolderChooser, map()}, Socket.t()) :: {:noreply, Socket.t()}
+  @spec handle_info({FolderChooser, map()} | {TargetApps, Preparation.t()}, Socket.t()) ::
+          {:noreply, Socket.t()}
   def handle_info({FolderChooser, folder}, socket) do
     attrs = socket.assigns.attrs
     suggested = suggested(attrs["folder"])
@@ -102,6 +105,10 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
       |> suggest("expected_branch", suggested.expected_branch, folder.expected_branch)
 
     {:noreply, save(socket, attrs)}
+  end
+
+  def handle_info({TargetApps, preparation}, socket) do
+    {:noreply, CommandTester.report(socket, "command-tester", preparation)}
   end
 
   defp suggested(nil), do: @no_folder
@@ -141,6 +148,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
     assign(socket,
       attrs: attrs,
       form: to_form(changeset),
+      typed: Ecto.Changeset.apply_changes(changeset),
       folder_problem: TargetApps.folder_problem(changeset)
     )
   end

@@ -1,3 +1,5 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# The front door names every component, so its list grows with the library.
 defmodule MonkeyPilotWeb.Joystick do
   @moduledoc """
   The front door to Joystick, MonkeyPilot's component library.
@@ -36,10 +38,12 @@ defmodule MonkeyPilotWeb.Joystick do
   defdelegate markdown_editor(assigns), to: Elements.MarkdownEditor
   defdelegate message(assigns), to: Elements.Message
   defdelegate option(assigns), to: Elements.Option
+  defdelegate output(assigns), to: Elements.Output
   defdelegate sidebar_entry(assigns), to: Elements.SidebarEntry
   defdelegate status(assigns), to: Elements.Status
   defdelegate folder_row(assigns), to: Composites.FolderRow
   defdelegate plan_column(assigns), to: Composites.PlanColumn
+  defdelegate preparation_steps(assigns), to: Composites.PreparationSteps
   defdelegate sidebar(assigns), to: Composites.Sidebar
   defdelegate target_app_fields(assigns), to: Composites.TargetAppFields
   defdelegate window(assigns), to: Layouts.Window

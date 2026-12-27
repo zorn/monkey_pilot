@@ -6,6 +6,8 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   use MonkeyPilotWeb, :live_view
 
   alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TargetApps.Preparation
+  alias MonkeyPilotWeb.CommandTester
   alias MonkeyPilotWeb.FolderChooser
   alias MonkeyPilotWeb.Frame
   alias Phoenix.LiveView.Rendered
@@ -66,7 +68,8 @@ defmodule MonkeyPilotWeb.TargetAppLive do
           <Joystick.target_app_fields form={@form} />
         </.form>
         <div class="flex flex-wrap items-center gap-2">
-          <Joystick.button disabled>{gettext("Test commands")}</Joystick.button>
+          <%!-- It tests what is saved, not a mistake that a field still shows. --%>
+          <.live_component module={CommandTester} id="command-tester" target_app={@target_app} />
           <Joystick.button phx-click={JS.push_focus() |> JS.push("ask_remove")}>
             {gettext("Remove target app")}
           </Joystick.button>
@@ -129,7 +132,8 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   end
 
   @impl Phoenix.LiveView
-  @spec handle_info({FolderChooser, map()}, Socket.t()) :: {:noreply, Socket.t()}
+  @spec handle_info({FolderChooser, map()} | {TargetApps, Preparation.t()}, Socket.t()) ::
+          {:noreply, Socket.t()}
   def handle_info({FolderChooser, %{folder: folder}}, socket) do
     case TargetApps.update_target_app(socket.assigns.target_app, %{"folder" => folder}) do
       {:ok, target_app} ->
@@ -138,6 +142,10 @@ defmodule MonkeyPilotWeb.TargetAppLive do
       {:error, changeset} ->
         {:noreply, assign(socket, :folder_problem, TargetApps.folder_problem(changeset))}
     end
+  end
+
+  def handle_info({TargetApps, preparation}, socket) do
+    {:noreply, CommandTester.report(socket, "command-tester", preparation)}
   end
 
   defp refresh(%{assigns: %{target_app: before}} = socket) do
