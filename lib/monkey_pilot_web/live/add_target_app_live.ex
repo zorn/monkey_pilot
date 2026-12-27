@@ -35,7 +35,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
         <Joystick.message title={gettext("Set up your AI tool first, and it can fill this in.")}>
           {gettext("It reads the repo and suggests the URL and commands.")}
           <:action>
-            <Joystick.button disabled>{gettext("Set up AI tool")}</Joystick.button>
+            <Joystick.button navigate={~p"/settings/ai-tool"}>{gettext("Set up AI tool")}</Joystick.button>
           </:action>
         </Joystick.message>
         <p :if={!@attrs["folder"]} class="text-text-quiet">

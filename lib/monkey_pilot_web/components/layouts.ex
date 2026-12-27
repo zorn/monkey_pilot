@@ -46,6 +46,7 @@ defmodule MonkeyPilotWeb.Layouts do
           target_apps={@target_apps}
           target_app_path={&~p"/target-apps/#{&1}"}
           add_target_app_path={~p"/target-apps/new"}
+          settings_path={~p"/settings"}
           current={@current}
         />
       </:sidebar>
