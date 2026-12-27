@@ -35,7 +35,7 @@ The screens click through like the wireframes and keep their words. All data is 
 - **`art/app-icon.svg`** is for 32 pixels and up. The tile fills 26 of every 32 pixels, close to Apple's icon template, and the drawing is a grid of 26 by 26 squares. Export it at 32, 64, 128, 256, 512, or 1024 pixels, where every square lands on whole pixels. At any other size above 16, scale down the 1024-pixel export. The edges soften slightly.
 - **`art/app-icon-16.svg`** is for 16 pixels only. Do not shrink the larger drawing to 16, because its details blur.
 
-Leave the plain 32-pixel image (`icon_32x32.png`) out of `icon.icns`. On a non-Retina screen, macOS 27 shrinks that image onto a gray plate. Without it, macOS uses the Retina 16-point image (`icon_16x16@2x.png`), which has the same pixels and gets no plate.
+Leave the plain 32-pixel image (`icon_32x32.png`) out of `tauri/icons/icon.icns`. On a non-Retina screen, macOS 27 shrinks that image onto a gray plate. Without it, macOS uses the Retina 16-point image (`icon_16x16@2x.png`), which has the same pixels and gets no plate. The plain 16-pixel image gets the plate too, but it stays in, because without it macOS shrinks the larger drawing.
 
 ## Where the screenshots come from
 
