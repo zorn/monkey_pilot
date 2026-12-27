@@ -4,9 +4,9 @@
 //
 //   bin/screenshot <url> <output.png> [width] [height]
 //
-// It exits with 1 and saves nothing when the page or one of its stylesheets
-// does not load, because a picture of an unstyled page looks like a bug in the
-// page itself.
+// It exits with 1 and saves nothing when the page, a frame in it, or a
+// stylesheet does not load, or when a LiveView does not connect. A picture of a
+// half-loaded page looks like a bug in the page itself.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -137,11 +137,12 @@ const SETTLED = `(async () => {
   const deadline = Date.now() + 5000;
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
   // A nested view loses its class when its parent renders again, so ask
-  // LiveView itself whether the view has joined. A view that crashed or lost its
-  // connection has joined too, but it has one of the trouble classes.
+  // LiveView itself whether the view has joined and still has its connection. A
+  // view in trouble says so in its classes, unless its parent cleared those too.
   const trouble =
     ".phx-loading, .phx-error, .phx-client-error, .phx-server-error";
-  const joined = (view) => view?.joinCount > 0 && !view.isJoinPending();
+  const joined = (view) =>
+    view?.joinCount > 0 && !view.isJoinPending() && view.isConnected();
   const connected = (element) =>
     element.classList.contains("phx-connected") ||
     (!element.matches(trouble) &&
@@ -177,48 +178,58 @@ async function screenshot() {
   let pageLoaded;
   const load = new Promise((resolve) => (pageLoaded = resolve));
   const loaded = new Set();
-  const loaders = new Set();
+  // The frame that each loader belongs to, and the loaders no longer shown.
+  const loaders = new Map();
   const replaced = new Set();
-  const stylesheets = new Map();
-  // Keyed by request, because a stylesheet that answers with 404 also fails.
+  const replace = (matches) =>
+    loaders.forEach((frameId, id) => matches(frameId, id) && replaced.add(id));
+  const requests = new Map();
+  // Keyed by request, because a stylesheet that answers with 404 also fails
+  // to load.
   const problems = new Map();
   const report = (requestId, loaderId, text) => {
     if (!problems.has(requestId)) problems.set(requestId, { loaderId, text });
   };
 
   listen(({ method, params }) => {
-    if (method === "Page.frameNavigated" && !params.frame.parentId) {
+    if (method === "Page.frameNavigated") {
+      const { id, parentId, url: from, loaderId } = params.frame;
       // The tab starts on a blank page, which is not the one to wait for.
-      const { url: from, loaderId, unreachableUrl } = params.frame;
-      if (from !== "about:blank") {
-        current = loaderId;
-        loaders.forEach((id) => id !== loaderId && replaced.add(id));
-      }
-      if (unreachableUrl) {
-        report(loaderId, loaderId, `${unreachableUrl} did not load.`);
-      }
+      if (!parentId && from !== "about:blank") current = loaderId;
+      // A new page replaces everything, and a new frame only its old document.
+      replace(
+        (frameId, other) =>
+          other !== loaderId && (!parentId || frameId === id),
+      );
+    }
+    if (method === "Page.frameDetached" && params.reason === "remove") {
+      replace((frameId) => frameId === params.frameId);
     }
     if (method === "Page.lifecycleEvent" && params.name === "load") {
       loaded.add(params.loaderId);
     }
     if (loaded.has(current)) pageLoaded();
 
-    if (method === "Network.requestWillBeSent") loaders.add(params.loaderId);
-    if (method === "Network.requestWillBeSent" && params.type === "Stylesheet") {
-      const { requestId, loaderId, request } = params;
-      stylesheets.set(requestId, { loaderId, from: request.url });
+    // Only documents and stylesheets matter below. A missing image or script
+    // shows in the picture, or does not change it.
+    if (!["Document", "Stylesheet"].includes(params.type)) return;
+
+    if (method === "Network.requestWillBeSent") {
+      const { requestId, loaderId, frameId, request } = params;
+      loaders.set(loaderId, frameId);
+      requests.set(requestId, { loaderId, from: request.url });
     }
     if (method === "Network.responseReceived") {
       const { requestId, loaderId, type, response } = params;
       const { status, mimeType, url: from } = response;
-      if (["Document", "Stylesheet"].includes(type) && status >= 400) {
+      if (status >= 400) {
         report(requestId, loaderId, `${from} answered with ${status}.`);
       } else if (type === "Stylesheet" && mimeType !== "text/css") {
         report(requestId, loaderId, `${from} is ${mimeType}, not text/css.`);
       }
     }
-    if (method === "Network.loadingFailed" && params.type === "Stylesheet") {
-      const { loaderId, from } = stylesheets.get(params.requestId) ?? {};
+    if (method === "Network.loadingFailed") {
+      const { loaderId, from } = requests.get(params.requestId) ?? {};
       const reason = params.blockedReason ?? params.errorText;
       report(params.requestId, loaderId, `${from} did not load: ${reason}.`);
     }
