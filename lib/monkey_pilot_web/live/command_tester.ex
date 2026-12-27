@@ -77,7 +77,7 @@ defmodule MonkeyPilotWeb.CommandTester do
         :if={@busy or @preparation}
         id={"#{@id}-progress"}
         aria-live="polite"
-        class="order-last flex basis-full flex-col gap-3"
+        class="order-last mt-1 flex basis-full flex-col gap-3"
       >
         <Joystick.message
           :if={@busy}
