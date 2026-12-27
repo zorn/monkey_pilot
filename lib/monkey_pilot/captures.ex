@@ -2,7 +2,7 @@ defmodule MonkeyPilot.Captures do
   @moduledoc """
   The files that a test run captures, such as screenshots.
 
-  This is the only code that reads, writes, measures, or deletes them. A capture
+  This is the only code that reads, writes, or deletes them. A capture
   belongs to an owner, which is the id of its test run, and lives in the caller's
   data folder under `captures/<owner>/<name>`. That relative path is what the
   database stores, and `/` in front of it makes the URL that serves the capture.
@@ -48,7 +48,7 @@ defmodule MonkeyPilot.Captures do
     end
   end
 
-  @doc "Returns the contents of the capture at `path`."
+  @doc "Returns the contents of the capture at `path`, or `:error` when it is anything else."
   @spec read(path()) :: {:ok, binary()} | :error
   # sobelow_skip ["Traversal.FileModule"]
   def read(path) do
@@ -60,28 +60,12 @@ defmodule MonkeyPilot.Captures do
     end
   end
 
-  @doc """
-  Returns the full path of the capture at `path`, for a program that opens the file
-  itself. It returns `:error` when `path` is anything but an existing capture.
-  """
-  @spec locate(path()) :: {:ok, Path.t()} | :error
-  def locate(path) do
+  defp locate(path) do
     with {:ok, file} <- file(path),
          true <- type(Path.dirname(file)) == :directory and type(file) == :regular do
       {:ok, file}
     else
       _error -> :error
-    end
-  end
-
-  @doc "Returns how many bytes the captures of `owner` take."
-  @spec size(owner()) :: non_neg_integer()
-  def size(owner) do
-    with {:ok, folder} <- owner_folder(owner),
-         {:ok, names} <- File.ls(folder) do
-      names |> Enum.map(&bytes(Path.join(folder, &1))) |> Enum.sum()
-    else
-      _error -> 0
     end
   end
 
@@ -119,13 +103,6 @@ defmodule MonkeyPilot.Captures do
     case File.lstat(file) do
       {:ok, %File.Stat{type: type}} -> type
       {:error, _reason} -> nil
-    end
-  end
-
-  defp bytes(file) do
-    case File.lstat(file) do
-      {:ok, %File.Stat{size: size}} -> size
-      {:error, _reason} -> 0
     end
   end
 end

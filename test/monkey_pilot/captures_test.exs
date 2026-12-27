@@ -9,8 +9,7 @@ defmodule MonkeyPilot.CapturesTest do
              Captures.save("12", "001-before.png", "an image")
 
     assert {:ok, "an image"} = Captures.read(path)
-    assert {:ok, file} = Captures.locate(path)
-    assert file == Path.join(data_folder.path, path)
+    assert File.read!(Path.join(data_folder.path, path)) == "an image"
   end
 
   test "a capture is never overwritten" do
@@ -38,7 +37,7 @@ defmodule MonkeyPilot.CapturesTest do
     end
   end
 
-  test "only a capture can be located", ~M{data_folder, tmp_dir} do
+  test "only a capture can be read", ~M{data_folder, tmp_dir} do
     {:ok, _path} = Captures.save("12", "001.png", "x")
     captures = Path.join(data_folder.path, "captures")
     secret = Path.join(tmp_dir, "secret.png")
@@ -60,30 +59,25 @@ defmodule MonkeyPilot.CapturesTest do
           "/captures/12/001.png",
           secret
         ] do
-      assert Captures.locate(path) == :error, "located #{path}"
       assert Captures.read(path) == :error, "read #{path}"
     end
   end
 
-  test "captures are measured and deleted by owner" do
-    {:ok, _path} = Captures.save("12", "001.png", "12345")
-    {:ok, _path} = Captures.save("12", "002.png", "678")
+  test "captures are deleted by owner" do
+    {:ok, first} = Captures.save("12", "001.png", "1")
+    {:ok, second} = Captures.save("12", "002.png", "2")
     {:ok, kept} = Captures.save("13", "001.png", "1")
 
-    assert Captures.size("12") == 8
-    assert Captures.size("99") == 0
-
     assert Captures.delete("12") == :ok
     assert Captures.delete("12") == :ok
-    assert Captures.size("12") == 0
+    for path <- [first, second], do: assert(Captures.read(path) == :error)
     assert {:ok, "1"} = Captures.read(kept)
   end
 
-  test "a bad owner measures and deletes nothing", ~M{data_folder} do
+  test "a bad owner deletes nothing", ~M{data_folder} do
     {:ok, kept} = Captures.save("12", "001.png", "x")
 
     for owner <- ["", ".", "..", "../captures"] do
-      assert Captures.size(owner) == 0
       assert {:error, _message} = Captures.delete(owner)
     end
 
