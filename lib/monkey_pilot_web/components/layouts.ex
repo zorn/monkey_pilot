@@ -31,13 +31,23 @@ defmodule MonkeyPilotWeb.Layouts do
     required: true,
     doc: "the target apps, which `MonkeyPilotWeb.Frame` assigns"
 
+  attr :current, :any,
+    default: nil,
+    doc: "the sidebar entry of this screen, as `Joystick.sidebar` takes it"
+
   slot :inner_block, required: true
 
   @spec app(Socket.assigns()) :: Rendered.t()
   def app(assigns) do
     ~H"""
     <Joystick.window>
-      <:sidebar><Joystick.sidebar target_apps={@target_apps} /></:sidebar>
+      <:sidebar>
+        <Joystick.sidebar
+          target_apps={@target_apps}
+          settings_path={~p"/settings"}
+          current={@current}
+        />
+      </:sidebar>
       {render_slot(@inner_block)}
     </Joystick.window>
 

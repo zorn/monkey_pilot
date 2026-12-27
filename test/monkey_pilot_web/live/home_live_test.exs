@@ -38,6 +38,5 @@ defmodule MonkeyPilotWeb.HomeLiveTest do
     conn
     |> visit(~p"/")
     |> assert_has("nav a[aria-disabled=true]:not([href])", text: "Add target app")
-    |> assert_has("nav a[aria-disabled=true]:not([href])", text: "Settings")
   end
 end

@@ -56,6 +56,8 @@ defmodule MonkeyPilotWeb.Router do
     # Every screen goes in here, because the frame needs its data.
     live_session :default, on_mount: MonkeyPilotWeb.Frame do
       live "/", HomeLive
+      live "/settings", SettingsLive
+      live "/settings/ai-tool", AiToolLive
     end
   end
 
