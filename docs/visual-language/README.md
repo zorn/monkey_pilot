@@ -10,7 +10,7 @@ The screens click through like the wireframes and keep their words. All data is 
 
 | File | What it holds |
 |---|---|
-| `*.html` | One screen each, with its markup and its made-up data |
+| `*.html` | One screen each, with its markup and its made-up data. `AppIcon.html` shows the app icon instead |
 | `look.css` | The whole look. Its colors are named by their job |
 | `runtime.js` | Clicks, status marks, the colored editor, and focus |
 | `flight.js` | The plane: takeoff, flight, and landing |
@@ -27,6 +27,15 @@ The screens click through like the wireframes and keep their words. All data is 
 - **A lit lighthouse means a finished step,** not that its expected results were met.
 - **The plane celebrates a finished run, whatever the report says.** It lands once, when a report opens straight from a live run. A stopped run lands without confetti.
 - **With reduced motion, nothing moves.**
+
+## The app icon
+
+[`AppIcon.html`](AppIcon.html) shows the app icon at several sizes. It has two drawings:
+
+- **`art/app-icon.svg`** is for 32 pixels and up. The tile fills 26 of every 32 pixels, close to Apple's icon template, and the art is 26 pixels wide. Export it at 32, 64, 128, 256, 512, or 1024 pixels, where every art pixel lands on whole pixels.
+- **`art/app-icon-16.svg`** is for 16 pixels only. Do not shrink the larger drawing to 16, because its details blur.
+
+The desktop app does not use this icon yet. `tauri/icons/` still holds the placeholders.
 
 ## Where the screenshots come from
 
