@@ -1,10 +1,12 @@
 defmodule MonkeyPilotWeb.FolderChooserTest do
   use MonkeyPilotWeb.FeatureCase, async: true
 
+  alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.GitRepo
   alias MonkeyPilot.ProcessConfig
 
   setup ~M{tmp_dir} do
+    FakeAiTool.use_with(readiness: :not_installed)
     {:ok, repo: GitRepo.create!(Path.join(tmp_dir, "flick"))}
   end
 
