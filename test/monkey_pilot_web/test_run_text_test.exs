@@ -1,8 +1,6 @@
 defmodule MonkeyPilotWeb.TestRunTextTest do
   use ExUnit.Case, async: true
 
-  alias MonkeyPilot.TestRuns.ExpectedResult
-  alias MonkeyPilot.TestRuns.Finding
   alias MonkeyPilot.TestRuns.TestRun
   alias MonkeyPilotWeb.TestRunText
 
@@ -20,28 +18,18 @@ defmodule MonkeyPilotWeb.TestRunTextTest do
   end
 
   test "a run that goes on says how long so far, because its entry says that it runs" do
-    run = %TestRun{state: :running, seconds: 41, expected_results: [], findings: []}
+    counts = %{met: 0, not_met: 0, not_reached: 0, bugs: 0}
+    run = %TestRun{state: :running, seconds: 41, counts: counts}
     assert TestRunText.status(run) == {:now, "0:41 so far"}
     assert TestRunText.status(%{run | state: :getting_ready}) == {:now, "Getting ready"}
   end
 
   describe "the opening sentence of a report" do
-    # `found` counts the statuses of the expected results, and the bugs.
+    # `found` has the counts that are not zero.
     defp opening(fields, found) do
-      {bugs, statuses} = Keyword.pop(found, :bugs, 0)
+      counts = Map.merge(%{met: 0, not_met: 0, not_reached: 0, bugs: 0}, Map.new(found))
 
-      expected_results =
-        for {status, count} <- statuses,
-            _result <- 1..count,
-            do: %ExpectedResult{status: status}
-
-      findings = [%Finding{type: :suggestion} | List.duplicate(%Finding{type: :bug}, bugs)]
-
-      %TestRun{
-        walk_started_at: ~U[2026-12-24 17:30:00Z],
-        expected_results: expected_results,
-        findings: findings
-      }
+      %TestRun{walk_started_at: ~U[2026-12-24 17:30:00Z], counts: counts}
       |> struct!(fields)
       |> TestRunText.opening()
     end
@@ -65,7 +53,7 @@ defmodule MonkeyPilotWeb.TestRunTextTest do
 
     test "says first why a run ended early, and does not claim that there are no bugs" do
       for {fields, found, sentence} <- [
-            {[state: :stopped, cause: :time_limit, cause_detail: "10"], [met: 1, nil: 2],
+            {[state: :stopped, cause: :time_limit, cause_detail: "10"], [met: 1, not_reached: 2],
              "Stopped at the 10-minute limit. 2 of 3 expected results not reached."},
             {[state: :stopped, cause: :usage_limit, cause_detail: "5"], [met: 1, not_met: 1],
              "Stopped at the $5 usage limit. 1 of 2 expected results not met."},

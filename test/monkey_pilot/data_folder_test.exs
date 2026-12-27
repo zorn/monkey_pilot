@@ -136,6 +136,33 @@ defmodule MonkeyPilot.DataFolderTest do
     end
   end
 
+  describe "a database that a newer MonkeyPilot used" do
+    test "is refused as it is, and the user is told", ~M{tmp_dir} do
+      path = Path.join(tmp_dir, "data")
+      newer = Path.join(tmp_dir, "newer")
+      older = Path.join(tmp_dir, "older")
+      Enum.each([newer, older], &File.mkdir_p!/1)
+
+      write_migration(newer, 1, "create table notes (body text)")
+      File.cp!(Path.join(newer, "1_change1.exs"), Path.join(older, "1_change1.exs"))
+      write_migration(newer, 3, "insert into notes values ('from the newer one')")
+      open(path, newer)
+      :ok = stop_supervised(path)
+
+      # The older build has a migration of its own that did not run yet.
+      write_migration(older, 2, "delete from notes")
+
+      assert {:error, {reason, _child}} =
+               start_supervised({DataFolder, new(path, migrations: older)})
+
+      assert reason =~ "A newer MonkeyPilot has used the data folder #{path}"
+      assert backups(path) == []
+
+      open(path, newer)
+      assert notes() == ["from the newer one"]
+    end
+  end
+
   describe "the backup before a migration" do
     setup ~M{tmp_dir} do
       migrations = Path.join(tmp_dir, "migrations")
@@ -198,7 +225,7 @@ defmodule MonkeyPilot.DataFolderTest do
       assert reason =~ "could not back it up first"
 
       File.rm!(in_the_way)
-      File.rm!(Path.join(migrations, "2_change.exs"))
+      File.rm!(Path.join(migrations, "2_change2.exs"))
       open(path, migrations)
       assert notes() == ["keep me"]
     end
@@ -268,7 +295,7 @@ defmodule MonkeyPilot.DataFolderTest do
   defp backups(path), do: path |> Path.join("backups/*") |> Path.wildcard()
 
   defp write_migration(folder, version, sql) do
-    File.write!(Path.join(folder, "#{version}_change.exs"), """
+    File.write!(Path.join(folder, "#{version}_change#{version}.exs"), """
     defmodule MonkeyPilot.TestMigration#{System.unique_integer([:positive])} do
       use Ecto.Migration
       def up, do: execute(#{inspect(sql)})
@@ -281,7 +308,9 @@ defmodule MonkeyPilot.DataFolderTest do
     script = """
     {:ok, _} = Application.ensure_all_started([:ecto_sql, :ecto_sqlite3])
     [path] = System.argv()
-    {:ok, _} = MonkeyPilot.DataFolder.start_link(MonkeyPilot.DataFolder.new(path))
+    migrations = Path.join(path, "no migrations")
+    folder = MonkeyPilot.DataFolder.new(path, migrations: migrations)
+    {:ok, _} = MonkeyPilot.DataFolder.start_link(folder)
     IO.puts("locked by " <> System.pid())
     # Ends with the test, which closes this input.
     IO.read(:line)

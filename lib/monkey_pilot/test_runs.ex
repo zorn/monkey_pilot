@@ -39,6 +39,8 @@ defmodule MonkeyPilot.TestRuns do
   alias MonkeyPilot.TargetApps.TargetApp
   alias MonkeyPilot.TestPlans
   alias MonkeyPilot.TestPlans.TestPlan
+  alias MonkeyPilot.TestRuns.ExpectedResult
+  alias MonkeyPilot.TestRuns.Finding
   alias MonkeyPilot.TestRuns.Runner
   alias MonkeyPilot.TestRuns.RunSupervisor
   alias MonkeyPilot.TestRuns.TestRun
@@ -47,11 +49,11 @@ defmodule MonkeyPilot.TestRuns do
 
   @topic "test_runs"
 
-  # A list does not need what a command said, which can be long.
+  # A screen loads a list again every second during a walk, so it leaves out what can be
+  # long, such as the test plan's text and what a command said.
   @listed [
     :id,
     :test_plan_id,
-    :test_plan_text,
     :label,
     :release_at_start,
     :state,
@@ -63,9 +65,6 @@ defmodule MonkeyPilot.TestRuns do
   ]
 
   @limits %{time_ms: :timer.minutes(10), usage_usd: 5}
-
-  # What the count of met, not met, and bugs needs.
-  @counted [:expected_results, :findings]
 
   @typedoc """
   Why a test run can't start.
@@ -108,20 +107,29 @@ defmodule MonkeyPilot.TestRuns do
   @spec broadcast() :: :ok
   def broadcast, do: DataFolder.broadcast(@topic, {__MODULE__, :changed})
 
-  @doc "Lists the test runs of a test plan, newest first, without their commands and steps."
+  @doc """
+  Lists the test runs of a test plan, newest first, with their `counts` and `plan_changed`.
+  They come without their longer fields, such as the test plan's text and the steps.
+  """
   @spec list_test_runs(integer()) :: [TestRun.t()]
   def list_test_runs(test_plan_id) do
     query =
       from run in TestRun,
-        where: run.test_plan_id == ^test_plan_id,
+        join: plan in assoc(run, :test_plan),
+        where: plan.id == ^test_plan_id,
         order_by: [desc: run.id],
         select: struct(run, ^@listed),
-        preload: ^@counted
+        select_merge: %{
+          plan_changed: type(fragment("? <> ?", run.test_plan_text, plan.text), :boolean)
+        }
 
-    query |> Repo.all() |> Enum.map(&count_seconds/1)
+    query |> with_counts() |> Repo.all() |> Enum.map(&count_seconds/1)
   end
 
-  @doc "Returns the newest test run of each test plan that has one, by the id of the test plan."
+  @doc """
+  Returns the newest test run of each test plan that has one, by the id of the test plan.
+  Each has its `counts` and the text of the test plan that it used.
+  """
   @spec last_test_runs() :: %{integer() => TestRun.t()}
   def last_test_runs do
     newest = from run in TestRun, group_by: run.test_plan_id, select: max(run.id)
@@ -129,29 +137,59 @@ defmodule MonkeyPilot.TestRuns do
     query =
       from run in TestRun,
         where: run.id in subquery(newest),
-        select: struct(run, ^@listed),
-        preload: ^@counted
+        select: struct(run, ^[:test_plan_text | @listed])
 
     query
+    |> with_counts()
     |> Repo.all()
     |> Map.new(&{&1.test_plan_id, count_seconds(&1)})
   end
 
   @doc """
-  Returns the test run with this id, with its expected results, its findings, and the action
-  that shows each finding. It raises when there is none.
+  Returns the test run with this id, with its `counts`, its expected results, its findings,
+  and the action that shows each finding. It raises when there is none.
   """
   @spec get_test_run!(integer() | String.t()) :: TestRun.t()
-  def get_test_run!(id), do: TestRun |> Repo.get!(id) |> load_report()
+  def get_test_run!(id), do: TestRun |> with_counts() |> Repo.get!(id) |> load_report()
 
   @doc "Like `get_test_run!/1`, but returns `nil` when there is none."
   @spec get_test_run(integer()) :: TestRun.t() | nil
-  def get_test_run(id), do: TestRun |> Repo.get(id) |> load_report()
+  def get_test_run(id), do: TestRun |> with_counts() |> Repo.get(id) |> load_report()
 
   defp load_report(nil), do: nil
 
   defp load_report(run) do
     run |> Repo.preload([:expected_results, findings: :action]) |> count_seconds()
+  end
+
+  defp with_counts(query) do
+    from run in query,
+      as: :run,
+      select_merge: %{
+        counts: %{
+          met: subquery(count_results(dynamic([result], result.status == :met))),
+          not_met: subquery(count_results(dynamic([result], result.status == :not_met))),
+          not_reached:
+            subquery(
+              count_results(
+                dynamic([result], is_nil(result.status) or result.status == :not_reached)
+              )
+            ),
+          bugs:
+            subquery(
+              from finding in Finding,
+                where: finding.test_run_id == parent_as(:run).id and finding.type == :bug,
+                select: count()
+            )
+        }
+      }
+  end
+
+  defp count_results(turned_out) do
+    from result in ExpectedResult,
+      where: result.test_run_id == parent_as(:run).id,
+      where: ^turned_out,
+      select: count()
   end
 
   # The database has them only once the walk ended.
@@ -164,9 +202,15 @@ defmodule MonkeyPilot.TestRuns do
   @spec limits() :: %{time_ms: pos_integer(), usage_usd: number()}
   def limits, do: ProcessConfig.get(:walk_limits, @limits)
 
-  @doc "Returns the test run in progress, or `nil`."
+  @doc "Returns the test run in progress with only its id, test plan id, and state, or `nil`."
   @spec in_progress() :: TestRun.t() | nil
-  def in_progress, do: Repo.one(from run in TestRun, where: is_nil(run.ended_at))
+  def in_progress do
+    Repo.one(
+      from run in TestRun,
+        where: is_nil(run.ended_at),
+        select: struct(run, [:id, :test_plan_id, :state])
+    )
+  end
 
   @doc "Counts the test runs of a test plan or a target app, and those with a label."
   @spec count(TestPlan.t() | TargetApp.t()) :: %{
