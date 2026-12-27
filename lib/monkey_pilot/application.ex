@@ -10,6 +10,7 @@ defmodule MonkeyPilot.Application do
     top_level?: true,
     deps: [
       MonkeyPilot.DataFolder,
+      MonkeyPilot.ProcessConfig,
       MonkeyPilot.TargetApps,
       MonkeyPilot.TestRuns,
       MonkeyPilotWeb
@@ -18,6 +19,7 @@ defmodule MonkeyPilot.Application do
   use Application
 
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestRuns
 
@@ -75,18 +77,21 @@ defmodule MonkeyPilot.Application do
   end
 
   @doc false
-  @spec open_data_folder() :: Supervisor.on_start() | {:error, String.t()}
-  def open_data_folder do
-    with {:error, reason} when is_binary(reason) <- DataFolder.open() do
-      if System.get_env("ELIXIRKIT_PUBSUB"), do: tell_shell(reason)
+  @spec open_data_folder((-> result)) :: result
+        when result: Supervisor.on_start() | {:error, String.t()}
+  def open_data_folder(open \\ &DataFolder.open/0) do
+    with {:error, reason} when is_binary(reason) <- open.() do
+      # Tests run a bridge of their own. Without a shell, there is none.
+      bridge = ProcessConfig.get(:shell_bridge, ElixirKit.PubSub)
+      if Process.whereis(bridge), do: tell_shell(bridge, reason)
       {:error, reason}
     end
   end
 
   # Waits until the message is sent, because the app is about to stop.
-  defp tell_shell(reason) do
-    ElixirKit.PubSub.broadcast("messages", "refused:#{reason}")
-    _ = :sys.get_state(ElixirKit.PubSub)
+  defp tell_shell(bridge, reason) do
+    ElixirKit.PubSub.broadcast(bridge, "messages", "refused:#{reason}")
+    _ = :sys.get_state(bridge)
     :ok
   end
 
