@@ -21,13 +21,16 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot.Repo` | `lib/monkey_pilot/repo.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.DataFolder` | `lib/monkey_pilot/data_folder.ex` | — | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
 | `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `Preparation`, `TargetApp` | `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
-| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.TargetApps` |
+| `MonkeyPilot.AiTool` | `lib/monkey_pilot/ai_tool.ex` | — | `MonkeyPilot.ProcessConfig` |
+| `MonkeyPilot.Captures` | `lib/monkey_pilot/captures.ex` | — | `MonkeyPilot.DataFolder` |
+| `MonkeyPilot.Browser` | `lib/monkey_pilot/browser.ex` | `Action`, `Page` | `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `Playwright` |
+| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.AiTool`, `MonkeyPilot.Captures`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.TargetApps` |
 | `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, `MonkeyPilotWeb` |
 | `Storybook` | `lib/storybook.ex` | — | Not checked |
 
-`MonkeyPilot.DataFolder` and `MonkeyPilot.TargetApps` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
+`MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, and `MonkeyPilot.TargetApps` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
 
-In a test build, `MonkeyPilot.TestDataFolder` and each test case in `test/support/` are top-level boundaries too.
+In a test build, every module in `test/support/`, such as `MonkeyPilot.TestDataFolder`, is a top-level boundary too.
 
 A boundary's root module is always callable by a boundary that depends on it. That module is the public API. `exports` only adds more modules to the public surface, such as the structs a context hands to its callers.
 
@@ -42,6 +45,10 @@ A boundary can depend only on a sibling, its parent, or a dependency of an ances
 ### Alias references are checked too
 
 `mix.exs` sets `boundary: [default: [check: [aliases: true]]]`. By default, Boundary checks only function calls and struct expansions. A module named as a plain value, such as a Gettext backend in `use Gettext, backend: MonkeyPilotWeb.Gettext`, escapes that check. With alias checks on, a domain module that names any `MonkeyPilotWeb` module fails the build.
+
+### Playwright is checked too
+
+`mix.exs` also sets `apps: [:playwright]`, so Boundary checks calls to that library. Only `MonkeyPilot.Browser` lists `Playwright` in its `deps`, so a call from anywhere else fails the build.
 
 ## Adding a new context
 

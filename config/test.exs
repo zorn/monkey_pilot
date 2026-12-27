@@ -12,8 +12,15 @@ config :monkey_pilot, MonkeyPilotWeb.Endpoint,
 config :monkey_pilot, open_data_folder: false
 config :monkey_pilot, MonkeyPilot.ProcessConfig, search_process_tree: true
 
+# No test may reach the real Claude Code, so each one that needs an AI tool puts
+# its own in place.
+config :monkey_pilot, ai_tool: nil
+
 # A test runs few processes at once, and many tests run at the same time.
 config :monkey_pilot, MonkeyPilot.Repo, pool_size: 2
+
+# The real browser needs a large download. See docs/browser-tests.md.
+config :monkey_pilot, browser: MonkeyPilot.FakeBrowser
 
 # In test we don't send emails
 config :monkey_pilot, MonkeyPilot.Mailer, adapter: Swoosh.Adapters.Test

@@ -11,6 +11,7 @@ defmodule MonkeyPilot.DataFolder do
   | In the folder | Holds |
   |---|---|
   | `monkey_pilot.db` | The database, which `MonkeyPilot.Repo` reads and writes |
+  | `captures/` | The screenshots of each test run, which `MonkeyPilot.Captures` keeps |
   | `backups/` | A copy of the database from before each migration |
   | `lock` | Nothing. It keeps a second copy of MonkeyPilot out |
 

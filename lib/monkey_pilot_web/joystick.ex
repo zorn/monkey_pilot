@@ -33,6 +33,7 @@ defmodule MonkeyPilotWeb.Joystick do
   defdelegate field(assigns), to: Elements.Field
   defdelegate flash(assigns), to: Elements.Flash
   defdelegate message(assigns), to: Elements.Message
+  defdelegate option(assigns), to: Elements.Option
   defdelegate output(assigns), to: Elements.Output
   defdelegate sidebar_entry(assigns), to: Elements.SidebarEntry
   defdelegate status(assigns), to: Elements.Status

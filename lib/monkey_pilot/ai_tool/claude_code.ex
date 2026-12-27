@@ -1,0 +1,106 @@
+defmodule MonkeyPilot.AiTool.ClaudeCode do
+  @moduledoc false
+  # The only code that talks to Claude Code. It runs the user's own copy, and
+  # never signs in or out.
+  #
+  # A desktop app does not inherit the `PATH` of the user's shell, so this asks the
+  # login shell for it, and then looks in the usual install folders.
+  #
+  # Tests put stand-ins in place with `MonkeyPilot.ProcessConfig.put/2`, under the
+  # key `:claude_code`, as a keyword list with any of `:shell`, `:install_folders`,
+  # and `:time_limit_ms`.
+
+  @behaviour MonkeyPilot.AiTool
+
+  alias MonkeyPilot.AiTool
+  alias MonkeyPilot.AiTool.Command
+  alias MonkeyPilot.ProcessConfig
+
+  # A folder that does not exist on this system is skipped.
+  @install_folders [
+    # Claude Code's own installer
+    "~/.local/bin",
+    "~/.claude/local",
+    # Homebrew and npm
+    "/opt/homebrew/bin",
+    "/home/linuxbrew/.linuxbrew/bin",
+    "/usr/local/bin",
+    "~/.npm-global/bin",
+    # Bun and Volta
+    "~/.bun/bin",
+    "~/.volta/bin"
+  ]
+
+  # For each of the two programs, the login shell and Claude Code. Both normally
+  # answer within a second.
+  @time_limit_ms 10_000
+
+  @impl AiTool
+  def check_readiness do
+    case find() do
+      {:ok, executable, folders} -> sign_in_status(executable, folders)
+      :error -> :could_not_check
+      :not_found -> :not_installed
+    end
+  end
+
+  # The answer also holds account details. Only the one value leaves this
+  # function, and nothing here may raise, because a crash report could log them.
+  defp sign_in_status(executable, folders) do
+    with {:ok, output} <- run(executable, ["auth", "status", "--json"], folders),
+         {:ok, %{"loggedIn" => signed_in?}} when is_boolean(signed_in?) <- Jason.decode(output) do
+      if signed_in?, do: :ready, else: :not_signed_in
+    else
+      _no_usable_answer -> :could_not_check
+    end
+  end
+
+  # Returns the folders of a `PATH` too, because Claude Code may need one. An npm
+  # install starts `node`, for example.
+  defp find do
+    install_folders = Enum.map(setting(:install_folders, @install_folders), &Path.expand/1)
+
+    case login_shell_folders() do
+      {:ok, folders} ->
+        find_in(folders ++ install_folders, folders ++ install_folders, :not_found)
+
+      # Claude Code may be in a folder that only the login shell knows.
+      :error ->
+        find_in(install_folders, install_folders ++ own_folders(), :error)
+    end
+  end
+
+  defp find_in(folders, path, otherwise) do
+    folders = Enum.filter(folders, &(Path.type(&1) == :absolute))
+
+    case :os.find_executable(~c"claude", folders |> Enum.join(":") |> String.to_charlist()) do
+      false -> otherwise
+      executable -> {:ok, List.to_string(executable), path}
+    end
+  end
+
+  # The shell runs as an interactive one too, because many people set their `PATH`
+  # in a file that only an interactive shell reads. Its profile may print
+  # something, so the two marks show where the answer is. The command has to work
+  # in fish as well as in zsh and bash.
+  defp login_shell_folders do
+    command = "echo MONKEY_PILOT_PATH; printenv PATH; echo MONKEY_PILOT_END"
+    shell = setting(:shell, System.get_env("SHELL", "/bin/sh"))
+
+    with {:ok, output} <- run(shell, ["-l", "-i", "-c", command], own_folders()),
+         [_, path] <- Regex.run(~r/MONKEY_PILOT_PATH\r?\n(.+?)\r?\nMONKEY_PILOT_END/, output) do
+      {:ok, String.split(path, ":", trim: true)}
+    else
+      _no_usable_answer -> :error
+    end
+  end
+
+  defp own_folders, do: "PATH" |> System.get_env("") |> String.split(":", trim: true)
+
+  defp run(executable, args, folders) do
+    Command.run(executable, args, folders, setting(:time_limit_ms, @time_limit_ms))
+  end
+
+  defp setting(key, default),
+    do: :claude_code |> ProcessConfig.get([]) |> Keyword.get(key, default)
+end
