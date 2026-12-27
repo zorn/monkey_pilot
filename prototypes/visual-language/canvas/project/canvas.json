@@ -2,14 +2,18 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-26T17:36:54Z"
+  "at": "2026-12-26T17:36:27Z"
  },
  "title": "MonkeyPilot visual language",
  "launch": {
   "view": "canvas",
-  "page": "forms"
+  "page": "texture"
  },
  "pages": [
+  {
+   "id": "texture",
+   "name": "Texture"
+  },
   {
    "id": "forms",
    "name": "Forms and editor"
@@ -36,12 +40,140 @@
   }
  ],
  "boards": {
+  "TexEmptyPlain.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "Plain, as it is now",
+   "page": "texture"
+  },
+  "TexEmptyRivets.dc.html": {
+   "x": 1440,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "1. Riveted panels",
+   "page": "texture"
+  },
+  "TexEmptyClouds.dc.html": {
+   "x": 2880,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "2. Night clouds",
+   "page": "texture"
+  },
+  "TexEmptyChart.dc.html": {
+   "x": 4320,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "3. Flight chart",
+   "page": "texture"
+  },
+  "TexEmptyDusk.dc.html": {
+   "x": 5760,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "4. Dusk dither",
+   "page": "texture"
+  },
+  "TexEmptyCanvas.dc.html": {
+   "x": 7200,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "5. Wing canvas",
+   "page": "texture"
+  },
+  "TexEmptyLeaves.dc.html": {
+   "x": 8640,
+   "y": 0,
+   "w": 1360,
+   "h": 880,
+   "title": "6. Jungle leaves",
+   "page": "texture"
+  },
+  "TexEditPlain.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "Plain, as it is now",
+   "page": "texture"
+  },
+  "TexEditRivets.dc.html": {
+   "x": 1440,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "1. Riveted panels",
+   "page": "texture"
+  },
+  "TexEditClouds.dc.html": {
+   "x": 2880,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "2. Night clouds",
+   "page": "texture"
+  },
+  "TexEditChart.dc.html": {
+   "x": 4320,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "3. Flight chart",
+   "page": "texture"
+  },
+  "TexEditDusk.dc.html": {
+   "x": 5760,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "4. Dusk dither",
+   "page": "texture"
+  },
+  "TexEditCanvas.dc.html": {
+   "x": 7200,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "5. Wing canvas",
+   "page": "texture"
+  },
+  "TexEditLeaves.dc.html": {
+   "x": 8640,
+   "y": 1320,
+   "w": 1360,
+   "h": 880,
+   "title": "6. Jungle leaves",
+   "page": "texture"
+  },
+  "TexStrength.dc.html": {
+   "x": 0,
+   "y": 2640,
+   "w": 1500,
+   "h": 1978,
+   "title": "Three strengths of each",
+   "page": "texture"
+  },
+  "TexReport.dc.html": {
+   "x": 1580,
+   "y": 2640,
+   "w": 1360,
+   "h": 1739,
+   "title": "Flight chart, fainter, on a report",
+   "page": "texture"
+  },
   "Editor1.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1360,
    "h": 880,
-   "title": "1. Colored text",
+   "title": "1. Colored text (chosen)",
    "page": "forms"
   },
   "Editor2.dc.html": {
@@ -73,7 +205,7 @@
    "y": 1320,
    "w": 1500,
    "h": 590,
-   "title": "Field styles",
+   "title": "Field styles (1. Sunken chosen)",
    "page": "forms"
   },
   "FormAddApp.dc.html": {
@@ -614,6 +746,22 @@
   }
  },
  "order": [
+  "TexEmptyPlain.dc.html",
+  "TexEmptyRivets.dc.html",
+  "TexEmptyClouds.dc.html",
+  "TexEmptyChart.dc.html",
+  "TexEmptyDusk.dc.html",
+  "TexEmptyCanvas.dc.html",
+  "TexEmptyLeaves.dc.html",
+  "TexEditPlain.dc.html",
+  "TexEditRivets.dc.html",
+  "TexEditClouds.dc.html",
+  "TexEditChart.dc.html",
+  "TexEditDusk.dc.html",
+  "TexEditCanvas.dc.html",
+  "TexEditLeaves.dc.html",
+  "TexStrength.dc.html",
+  "TexReport.dc.html",
   "Editor1.dc.html",
   "Editor2.dc.html",
   "Editor3.dc.html",
@@ -688,6 +836,30 @@
   "CompareSkyC.dc.html"
  ],
  "notes": {
+  "t8-empty": {
+   "x": 0,
+   "y": -240,
+   "text": "Six quiet textures, where there is the most room",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "texture"
+  },
+  "t8-edit": {
+   "x": 0,
+   "y": 1080,
+   "text": "The same six behind a lot of text",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "texture"
+  },
+  "t8-more": {
+   "x": 0,
+   "y": 2400,
+   "text": "How strong, and how it looks behind cards",
+   "kind": "title1",
+   "maxW": 4240,
+   "page": "texture"
+  },
   "t7-ed": {
    "x": 0,
    "y": -240,
