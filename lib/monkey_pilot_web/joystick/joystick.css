@@ -22,6 +22,7 @@
 
   --color-line: #111833;             /* every border */
   --color-sidebar: #18224a;
+  --color-column: #1d2851;           /* the plan column, and the editor */
   --color-content: #223059;
   --color-card: #374a85;
   --color-card-chosen: #465a9c;      /* a checked or chosen row on a card */
@@ -33,7 +34,16 @@
   --color-text-strong: #ffffff;
   --color-text-quiet: #c3cee0;
   --color-title: #ffd94a;            /* page titles */
+  --color-met: #83e695;
   --color-problem: #ffb09a;          /* not met, bugs, and mistakes */
+  --color-met-selected: #9af0a9;     /* the same two on a selected row */
+  --color-problem-selected: #ffb9a6;
+
+  --color-markdown-mark: #9fb0d6;    /* the characters that format Markdown */
+  --color-markdown-expect: #8fe3ee;
+  --color-markdown-code: #ffb9e6;
+  --color-text-selection: #7488c080; /* selected text in the editor */
+  --color-line-now: #ffffff12;       /* the line with the cursor */
 
   --color-veil: #0a0e22c4;           /* over everything behind a dialog */
   --color-dialog-shadow: #0a0e22;
@@ -84,20 +94,43 @@
     --brackets-focus: linear-gradient(var(--color-focused-edge) 0 0) 0 0/14px 3px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 0 0/3px 14px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 0 100%/14px 3px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 0 100%/3px 14px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 100% 0/14px 3px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 100% 0/3px 14px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 100% 100%/14px 3px no-repeat,linear-gradient(var(--color-focused-edge) 0 0) 100% 100%/3px 14px no-repeat;
   }
 
-  /* The window. Each column gets brighter toward the bottom, like the sky at dusk. */
+  /* The window. Each column gets brighter toward the bottom, like the sky at dusk.
+     Next to a middle column, the content's own parts have the padding and scroll. */
   .joystick-window { height: 100%; display: grid; grid-template: minmax(0, 1fr) / 250px minmax(0, 1fr) }
-  :is(.joystick-sidebar, .joystick-content) { min-height: 0; overflow: auto; display: flex; flex-direction: column; background: url("/images/joystick/dusk.svg") 0 100% repeat-x var(--color-content) }
+  .joystick-window:has(> .joystick-column) { grid-template-columns: 250px 250px minmax(0, 1fr) }
+  :is(.joystick-sidebar, .joystick-column, .joystick-content) { min-height: 0; overflow: auto; display: flex; flex-direction: column; background: url("/images/joystick/dusk.svg") 0 100% repeat-x var(--color-content) }
   .joystick-sidebar { gap: 18px; padding: 16px 12px; background-color: var(--color-sidebar); border-right: 3px solid var(--color-line) }
+  .joystick-column { gap: 6px; padding: 16px 12px; background-color: var(--color-column); border-right: 3px solid var(--color-line) }
   .joystick-content { padding: 22px 28px }
+  .joystick-column + .joystick-content { padding: 0; overflow: hidden }
 
-  /* Sidebar entries. A column keeps its selection, and turns yellow only while it
-     has the focus. The sidebar has it until something in the content does. */
+  /* Entries in the sidebar and the plan column. A column keeps its selection, and
+     turns yellow only while it has the focus. Until something has the focus, that
+     is the last column before the content. */
   .joystick-entry { display: block; padding: 8px 10px; font: 400 20px/1.25 var(--font-heading); color: var(--color-text) }
+  .joystick-entry-test-plan { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px 7px 14px; font: 13.5px/1.3 var(--font-body) }
+  .joystick-column .joystick-entry { display: flex; align-items: center; gap: 9px; padding: 9px 10px; color: var(--color-text-strong) }
   .joystick-entry[aria-disabled] { color: var(--color-text-quiet); cursor: default }
   .joystick-entry[aria-current] { background: var(--brackets-selected), var(--color-selected) }
-  .joystick-window:not(:has(> .joystick-content :focus)) .joystick-entry[aria-current] { background: var(--brackets-focus), var(--color-focused) }
+  .joystick-window:not(:has(> .joystick-column, > .joystick-content :focus)) > .joystick-sidebar .joystick-entry[aria-current],
+  .joystick-window > .joystick-sidebar:has(:focus) .joystick-entry[aria-current],
+  .joystick-window:not(:has(> :is(.joystick-sidebar, .joystick-content) :focus)) > .joystick-column .joystick-entry[aria-current] { background: var(--brackets-focus), var(--color-focused) }
   .joystick-entry:focus-visible { outline: 0; background: var(--brackets-focus) }
   .joystick-entry[aria-current]:focus-visible { background: var(--brackets-focus), var(--color-focused) }
+
+  /* Status lines. The words carry the meaning, and the mark and color repeat it. */
+  .joystick-status { display: inline-flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--color-text-quiet) }
+  .joystick-status::before { content: ""; flex: none; width: 12px; height: 12px; margin-top: 4px; background: url("/images/joystick/never.svg") no-repeat }
+  .joystick-status[data-kind="now"] { color: var(--color-title) }
+  .joystick-status[data-kind="now"]::before { width: 16px; height: 14px; background-image: url("/images/joystick/now.svg") }
+  .joystick-status[data-kind="met"] { color: var(--color-met) }
+  .joystick-status[data-kind="met"]::before { width: 16px; background-image: url("/images/joystick/met.svg") }
+  .joystick-status[data-kind="problem"] { color: var(--color-problem) }
+  .joystick-status[data-kind="problem"]::before { background-image: url("/images/joystick/problem.svg") }
+  .joystick-status[data-kind="stopped"]::before { background-image: url("/images/joystick/stopped.svg") }
+  [aria-current] > .joystick-status:is([data-kind="never"], [data-kind="stopped"]) { color: var(--color-text-strong) }
+  [aria-current] > .joystick-status[data-kind="met"] { color: var(--color-met-selected) }
+  [aria-current] > .joystick-status[data-kind="problem"] { color: var(--color-problem-selected) }
 
   /* Buttons stand up. */
   .joystick-button { --face: var(--color-button); --light: var(--color-button-light); --dark: var(--color-button-dark); --outline: 0 -3px var(--color-line), 0 3px var(--color-line), -3px 0 var(--color-line), 3px 0 var(--color-line); position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; height: 38px; margin: 3px; padding: 0 16px 3px; font: 400 19px/1 var(--font-heading); white-space: nowrap; color: var(--color-button-text); background: var(--face); cursor: pointer; box-shadow: var(--outline), inset 0 3px var(--light), inset 0 -5px var(--dark) }
@@ -117,6 +150,34 @@
   .joystick-field:focus-within::after { content: ""; position: absolute; inset: -9px; pointer-events: none; background: var(--brackets-focus) }
   .joystick-mistake { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-weight: 700; color: var(--color-problem) }
   .joystick-mistake::before { content: ""; flex: none; width: 14px; height: 14px; background: url("/images/joystick/mistake.svg") }
+
+  /* The editor. A see-through field lies on top of the colored text, so both need
+     the same font and padding. Until the colors are there, the field shows its own
+     text. */
+  .joystick-editor { position: relative; flex: 1; min-height: 0; display: flex }
+  .joystick-editor:focus-within::after { content: ""; position: absolute; inset: 6px 6px 9px; pointer-events: none; background: var(--brackets-focus) }
+  .joystick-editor-scroll { flex: 1; min-height: 0; overflow: auto; border-bottom: 3px solid var(--color-line); background: url("/images/joystick/dusk-half.svg") 0 100% repeat-x var(--color-column) }
+  .joystick-editor-sheet { position: relative; min-height: 100% }
+  :is(.joystick-markdown, .joystick-editor textarea) { padding: 18px 28px 22px 30px; font: 400 13.5px/22px var(--font-code); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 2; color: var(--color-text-strong) }
+  .joystick-editor textarea { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: 0; resize: none; background: transparent; caret-color: var(--color-title) }
+  .joystick-markdown:has(> *) + textarea { overflow: hidden; color: transparent }
+  .joystick-editor textarea::selection { background: var(--color-text-selection) }
+  .joystick-markdown-line { position: relative }
+  .joystick-markdown-line i { font-style: normal; color: var(--color-markdown-mark) }
+  .joystick-markdown-line b { color: var(--color-markdown-expect) }
+  .joystick-markdown-line code { font: inherit; color: var(--color-markdown-code) }
+  .joystick-markdown-heading { font-weight: 700; color: var(--color-title) }
+  .joystick-markdown-here { background: var(--color-line-now) }
+  .joystick-markdown-changed::before { content: ""; position: absolute; left: -20px; top: 3px; bottom: 3px; width: 4px; background: var(--color-title) }
+
+  /* Dialogs */
+  .joystick-veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--color-veil) }
+  .joystick-dialog { width: 520px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; background: var(--color-card); border: 3px solid var(--color-line); box-shadow: 9px 9px var(--color-dialog-shadow) }
+  /* The ends of the focus trap are elements too, and would get a gap. */
+  .joystick-dialog > [tabindex="0"][aria-hidden] { position: absolute }
+  /* The focus moves here by itself, so it shows even after a click. */
+  .joystick-dialog .joystick-button:focus::after { content: ""; position: absolute; inset: -10px; pointer-events: none; background: var(--brackets-focus) }
+  .joystick-dialog h2 { font-size: 25px; line-height: 1.2; color: var(--color-title) }
 
   /* Options, where the user picks one. Neighbors share the line between them. */
   .joystick-option { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: var(--color-card); border: 3px solid var(--color-line) }
@@ -139,13 +200,4 @@
   .joystick-message-error::before { background-image: url("/images/joystick/stop.svg") }
   .joystick-close { align-self: start; padding: 5px 9px; font: 600 16px/1 system-ui, sans-serif; cursor: pointer }
   .joystick-close:focus-visible { outline: 0; background: var(--brackets-focus) }
-
-  /* Dialogs */
-  .joystick-veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--color-veil) }
-  .joystick-dialog { width: 520px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; background: var(--color-card); border: 3px solid var(--color-line); box-shadow: 9px 9px var(--color-dialog-shadow) }
-  /* The ends of the focus trap are elements too, and would get a gap. */
-  .joystick-dialog > [tabindex="0"][aria-hidden] { position: absolute }
-  /* The focus moves here by itself, so it shows even after a click. */
-  .joystick-dialog .joystick-button:focus::after { content: ""; position: absolute; inset: -10px; pointer-events: none; background: var(--brackets-focus) }
-  .joystick-dialog h2 { font-size: 25px; line-height: 1.2; color: var(--color-title) }
 }

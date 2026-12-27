@@ -2,6 +2,7 @@ defmodule MonkeyPilotWeb.TargetAppLiveTest do
   use MonkeyPilotWeb.FeatureCase, async: true
 
   alias MonkeyPilot.GitRepo
+  alias MonkeyPilot.TargetApps
 
   @not_local "Use an address on this computer, such as http://localhost:4000."
   @missing "There is no folder at this path."
@@ -9,20 +10,27 @@ defmodule MonkeyPilotWeb.TargetAppLiveTest do
   setup ~M{conn, tmp_dir} do
     repo = GitRepo.create!(Path.join(tmp_dir, "flick"))
 
-    session =
-      conn
-      |> visit(~p"/target-apps/new")
-      |> choose_folder(repo, "Choose folder")
-      |> fill_in("URL", with: "http://localhost:4010")
-      |> click_button("Create target app")
-      |> assert_has("h1", text: "flick")
+    target_app = create_target_app(repo)
+    session = visit(conn, ~p"/target-apps/#{target_app}")
 
-    {:ok, repo: repo, session: session}
+    {:ok, repo: repo, target_app: target_app, session: session}
   end
 
-  defp choose_folder(session, folder, button \\ "Choose another folder") do
+  defp create_target_app(folder) do
+    {:ok, target_app} =
+      TargetApps.create_target_app(%{
+        name: Path.basename(folder),
+        folder: folder,
+        url: "http://localhost:4010",
+        expected_branch: "main"
+      })
+
+    target_app
+  end
+
+  defp choose_folder(session, folder) do
     session
-    |> click_button(button)
+    |> click_button("Choose another folder")
     |> fill_in("Folder", with: folder)
     |> click_button("Use this folder")
   end
@@ -174,14 +182,8 @@ defmodule MonkeyPilotWeb.TargetAppLiveTest do
 
     test "leaves the other target apps alone, also in their windows",
          ~M{conn, session, tmp_dir} do
-      bananas = GitRepo.create!(Path.join(tmp_dir, "bananas"))
-
-      other =
-        conn
-        |> visit(~p"/target-apps/new")
-        |> choose_folder(bananas, "Choose folder")
-        |> fill_in("URL", with: "http://localhost:4020")
-        |> click_button("Create target app")
+      bananas = create_target_app(GitRepo.create!(Path.join(tmp_dir, "bananas")))
+      other = visit(conn, ~p"/target-apps/#{bananas}")
 
       remove(session)
 

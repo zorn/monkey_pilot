@@ -24,6 +24,23 @@ defmodule Storybook.Layouts.Window do
           </div>
           """
         ]
+      },
+      %Variation{
+        id: :column,
+        description: "With a middle column, which has the yellow brackets first",
+        slots: [
+          """
+          <:sidebar>
+            <MonkeyPilotWeb.Joystick.sidebar add_target_app_path="/" settings_path="/" current={:settings} />
+          </:sidebar>
+          """,
+          """
+          <:column><MonkeyPilotWeb.Joystick.plan_column test_plan_path="/" /></:column>
+          """,
+          """
+          <div class="p-7"><h1>Test plan</h1></div>
+          """
+        ]
       }
     ]
   end
