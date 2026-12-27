@@ -5,22 +5,32 @@ defmodule MonkeyPilot.TestRuns.TestRun do
   `test_plan_text` is the run's own copy of the test plan. The run is in progress
   until it has an `ended_at`. From then on, `cause` says why it ended, `cause_detail`
   completes some causes, and `command` and `output` belong to a command that failed.
+
+  The walk begins once the target app is ready. `walk_started_at` says when, and it is
+  `nil` when the run never got that far, so nothing was tested. `seconds` is how long the
+  walk took. While it goes on, `MonkeyPilot.TestRuns` sets it to the time so far. `usage_usd` is what it used so far at list price, which is an
+  estimate and no charge. `current_step` is the number of the plan's step that the persona
+  is at.
   """
 
   use Ecto.Schema
 
   alias MonkeyPilot.TargetApps.Release
   alias MonkeyPilot.TestPlans.TestPlan
+  alias MonkeyPilot.TestRuns.ExpectedResult
+  alias MonkeyPilot.TestRuns.Finding
   alias MonkeyPilot.TestRuns.Step
 
   @typedoc """
-  Why a test run ended.
+  Why a test run ended. One that `:finished` has no cause.
 
   It was `:stopped` because of:
 
     * `:user` - the user asked
     * `:quit` - the user quit MonkeyPilot
-    * `:no_walk_yet` - the target app was ready, but MonkeyPilot can't follow a test plan yet
+    * `:time_limit` - the walk took the minutes in `cause_detail`
+    * `:usage_limit` - the walk used the dollars in `cause_detail`
+    * `:failed_actions` - as many actions in the browser failed in a row as `cause_detail` says
 
   It `:failed` because of:
 
@@ -32,12 +42,18 @@ defmodule MonkeyPilot.TestRuns.TestRun do
     * `:no_answer` - the target app did not answer within the seconds in `cause_detail`
     * `:no_browser` and `:browser_failed` - the browser could not be installed or opened.
       `cause_detail` is a sentence for the user
+    * `:browser_lost` - the browser was gone during the walk
+    * `:ai_tool_failed` - the AI tool broke during the walk. `cause_detail` is what it said,
+      or `nil`
+    * `:ai_tool_unfinished` - the AI tool ended the walk without finishing the test plan
     * `:crashed` - MonkeyPilot itself broke, or was cut off
   """
   @type cause() ::
           :user
           | :quit
-          | :no_walk_yet
+          | :time_limit
+          | :usage_limit
+          | :failed_actions
           | :busy
           | :folder_missing
           | :shell_not_found
@@ -47,21 +63,33 @@ defmodule MonkeyPilot.TestRuns.TestRun do
           | :no_answer
           | :no_browser
           | :browser_failed
+          | :browser_lost
+          | :ai_tool_failed
+          | :ai_tool_unfinished
           | :crashed
 
   @type t() :: %__MODULE__{
           id: integer() | nil,
           test_plan_id: integer() | nil,
+          expected_results: [ExpectedResult.t()] | Ecto.Association.NotLoaded.t(),
+          findings: [Finding.t()] | Ecto.Association.NotLoaded.t(),
           test_plan_text: String.t() | nil,
           label: String.t() | nil,
           release_at_start: Release.t() | nil,
           release_at_end: Release.t() | nil,
           steps: [Step.t()],
-          state: :getting_ready | :stopped | :failed | nil,
+          state: :getting_ready | :running | :finished | :stopped | :failed | nil,
           cause: cause() | nil,
           cause_detail: String.t() | nil,
           command: String.t() | nil,
           output: String.t() | nil,
+          walk_started_at: DateTime.t() | nil,
+          seconds: non_neg_integer() | nil,
+          usage_usd: float() | nil,
+          model: String.t() | nil,
+          viewport_width: pos_integer() | nil,
+          viewport_height: pos_integer() | nil,
+          current_step: pos_integer() | nil,
           ended_at: DateTime.t() | nil,
           inserted_at: DateTime.t() | nil,
           updated_at: DateTime.t() | nil
@@ -70,13 +98,15 @@ defmodule MonkeyPilot.TestRuns.TestRun do
   schema "test_runs" do
     field :test_plan_text, :string
     field :label, :string
-    field :state, Ecto.Enum, values: [:getting_ready, :stopped, :failed]
+    field :state, Ecto.Enum, values: [:getting_ready, :running, :finished, :stopped, :failed]
 
     field :cause, Ecto.Enum,
       values: [
         :user,
         :quit,
-        :no_walk_yet,
+        :time_limit,
+        :usage_limit,
+        :failed_actions,
         :busy,
         :folder_missing,
         :shell_not_found,
@@ -86,12 +116,22 @@ defmodule MonkeyPilot.TestRuns.TestRun do
         :no_answer,
         :no_browser,
         :browser_failed,
+        :browser_lost,
+        :ai_tool_failed,
+        :ai_tool_unfinished,
         :crashed
       ]
 
     field :cause_detail, :string
     field :command, :string
     field :output, :string
+    field :walk_started_at, :utc_datetime
+    field :seconds, :integer
+    field :usage_usd, :float
+    field :model, :string
+    field :viewport_width, :integer
+    field :viewport_height, :integer
+    field :current_step, :integer
     field :ended_at, :utc_datetime
 
     embeds_one :release_at_start, Release, on_replace: :update
@@ -99,6 +139,8 @@ defmodule MonkeyPilot.TestRuns.TestRun do
     embeds_many :steps, Step, on_replace: :delete
 
     belongs_to :test_plan, TestPlan
+    has_many :expected_results, ExpectedResult, preload_order: [asc: :number]
+    has_many :findings, Finding, preload_order: [asc: :id]
 
     timestamps(type: :utc_datetime)
   end

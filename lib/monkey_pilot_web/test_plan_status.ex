@@ -81,7 +81,9 @@ defmodule MonkeyPilotWeb.TestPlanStatus do
   defp bugs(%{bugs: 0}), do: []
   defp bugs(%{bugs: count}), do: [ngettext("1 bug", "%{count} bugs", count)]
 
-  defp clock(seconds) do
+  @doc "Writes seconds as minutes and seconds, such as `0:41`."
+  @spec clock(non_neg_integer()) :: String.t()
+  def clock(seconds) do
     rest = seconds |> rem(60) |> Integer.to_string() |> String.pad_leading(2, "0")
     "#{div(seconds, 60)}:#{rest}"
   end

@@ -28,11 +28,50 @@ defmodule MonkeyPilot.AiTool do
   """
   @type readiness() :: :ready | :not_installed | :not_signed_in | :could_not_check
 
+  @typedoc "A tool that a session may use. `input_schema` is a JSON Schema."
+  @type tool() :: %{name: String.t(), description: String.t(), input_schema: map()}
+
+  @typedoc "What a tool returns. The error is a text for the AI."
+  @type tool_result() ::
+          {:ok, [{:text, String.t()} | {:jpeg, binary()}]} | {:error, String.t()}
+
+  @typedoc """
+  A walk through a target app.
+
+    * `:instructions` and `:task` - what the AI is told
+    * `:tools` - the only things that it can do
+    * `:call_tool` - carries out a tool, by its name and its arguments with string keys.
+      The arguments come from an AI, so check them
+    * `:report` - gets the name of the model, and the usage so far each time it grows
+    * `:usage_limit_usd` - what it may use, at list price
+  """
+  @type walk() :: %{
+          instructions: String.t(),
+          task: String.t(),
+          tools: [tool()],
+          call_tool: (String.t(), term() -> tool_result()),
+          report: ({:model, String.t()} | {:usage_usd, float()} -> term()),
+          usage_limit_usd: number()
+        }
+
+  @typedoc """
+  How a walk ended. `:ok` means only that the AI had nothing more to do. A failure has
+  what the AI tool said about it, or `nil`.
+  """
+  @type walk_end() :: :ok | {:error, :usage_limit | {:failed, String.t() | nil}}
+
   @doc """
   Finds out whether the AI tool is ready. It may take several seconds, so a screen
   calls it outside its own process.
   """
   @callback check_readiness() :: readiness()
+
+  @doc """
+  Walks through a target app with the given tools and nothing else, and returns when the
+  AI is done. It has no time limit, and it leaves nothing running when the calling process
+  ends.
+  """
+  @callback walk(walk()) :: walk_end()
 
   @doc """
   Asks the AI tool whether it is ready.
@@ -42,6 +81,13 @@ defmodule MonkeyPilot.AiTool do
   """
   @spec check_readiness() :: readiness()
   def check_readiness, do: ai_tool().check_readiness()
+
+  @doc """
+  Lets the AI tool walk through a target app, which can take many minutes. To stop it, end
+  the process that calls this.
+  """
+  @spec walk(walk()) :: walk_end()
+  def walk(walk), do: ai_tool().walk(walk)
 
   defp ai_tool, do: ProcessConfig.fetch!(:ai_tool)
 end

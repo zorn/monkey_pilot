@@ -46,6 +46,8 @@ defmodule MonkeyPilot.Browser.Session do
 
   @spec close(pid()) :: :ok
   def close(session) do
+    # An action can take as long as its limit, and nobody waits for this one any more.
+    send(session, :closing)
     GenServer.stop(session, :normal, :infinity)
   catch
     :exit, _reason -> :ok
@@ -124,14 +126,22 @@ defmodule MonkeyPilot.Browser.Session do
   defp run(command, state) do
     task = Task.async(fn -> state.implementation.perform(state.browser, command) end)
 
-    case Task.yield(task, limit(command)) || Task.shutdown(task, :brutal_kill) do
-      {:ok, performed} ->
+    %{ref: ref} = task
+
+    receive do
+      {^ref, performed} ->
+        _ = Process.demonitor(ref, [:flush])
         performed
 
-      {:exit, reason} ->
+      {:DOWN, ^ref, :process, _pid, reason} ->
         {Action.fail(new_action(command), :failed, "The action broke: #{inspect(reason)}"), %{}}
 
-      nil ->
+      :closing ->
+        _ = Task.shutdown(task, :brutal_kill)
+        {Action.fail(new_action(command), :closed, "The browser is closed."), %{}}
+    after
+      limit(command) ->
+        _ = Task.shutdown(task, :brutal_kill)
         {Action.fail(new_action(command), :timeout, "The page stopped responding."), %{}}
     end
   end

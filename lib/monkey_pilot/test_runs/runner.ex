@@ -5,8 +5,10 @@ defmodule MonkeyPilot.TestRuns.Runner do
   The process of one test run, from the first step until it ended.
 
   It gets the target app ready, opens it in the browser, and then the walk begins in
-  `walk/1`. It saves the test run after each change, so a screen needs only the
-  database. It owns the browser and the preparation, so both end with it.
+  `walk/2`. It saves the test run after each change, so a screen needs only the
+  database. It owns the browser, the preparation, the session with the AI tool, and the
+  process that carries out the persona's tools, so all of them end with it. None of them
+  holds it up, because a request to stop is a message to this process.
 
   Only one runner exists in each data folder. Its supervisor starts it again after a
   crash, but then it only marks the test run that was cut off as failed.
@@ -17,6 +19,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
   import Ecto.Query
 
   alias Ecto.Changeset
+  alias MonkeyPilot.AiTool
   alias MonkeyPilot.Browser
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.Repo
@@ -25,13 +28,34 @@ defmodule MonkeyPilot.TestRuns.Runner do
   alias MonkeyPilot.TargetApps.TargetApp
   alias MonkeyPilot.TestPlans
   alias MonkeyPilot.TestRuns
+  alias MonkeyPilot.TestRuns.PlanOutline
+  alias MonkeyPilot.TestRuns.QaTester
+  alias MonkeyPilot.TestRuns.Record
   alias MonkeyPilot.TestRuns.Step
   alias MonkeyPilot.TestRuns.TestRun
+  alias MonkeyPilot.TestRuns.Tools
+  alias MonkeyPilot.TestRuns.Walk
+
+  require Logger
+
+  # Once the persona finished, for the AI tool to say how much it used in all.
+  @last_words_ms 15_000
 
   # A download reports each percent. Saving a few of them is enough.
   @percent_step 5
 
-  defstruct [:run, :target_app, :install, :preparation, :preparer, :browser, stopping?: false]
+  defstruct [
+    :run,
+    :target_app,
+    :install,
+    :preparation,
+    :preparer,
+    :browser,
+    :walk,
+    :session,
+    stopping?: false,
+    finished?: false
+  ]
 
   @typedoc "What a test run needs. The process gets the saved run in the message `{ref, run}`."
   @type options() :: %{
@@ -153,8 +177,8 @@ defmodule MonkeyPilot.TestRuns.Runner do
   defp open_browser(%{target_app: %{url: url}} = state) do
     with {:ok, browser} <- Browser.open(url, TestRuns.capture_owner(state.run.id)),
          state = %{state | browser: browser},
-         {:navigate, state, {:ok, _action}} <- {:navigate, state, Browser.navigate(browser, url)} do
-      state |> save_steps(Step.update(state.run.steps, open_browser: :done)) |> walk()
+         {:navigate, state, {:ok, opening}} <- {:navigate, state, Browser.navigate(browser, url)} do
+      state |> save_steps(Step.update(state.run.steps, open_browser: :done)) |> walk(opening)
     else
       {:error, message} ->
         finish(state, :failed, %{cause: :browser_failed, cause_detail: message})
@@ -164,9 +188,54 @@ defmodule MonkeyPilot.TestRuns.Runner do
     end
   end
 
-  # The target app is in its starting state, and `state.browser` is open on it. The walk
-  # begins here. There is none yet, so the run ends and says that nothing was tested.
-  defp walk(state), do: finish(state, :stopped, %{cause: :no_walk_yet})
+  # The target app is in its starting state, and `state.browser` is open on it.
+  defp walk(%{run: %{id: id}} = state, opening) do
+    outline = PlanOutline.parse(state.run.test_plan_text)
+    viewport = Browser.viewport()
+
+    case Record.expected_results(id, outline.expected_results) do
+      :ok ->
+        state =
+          save(state, %{
+            state: :running,
+            walk_started_at: DateTime.utc_now(:second),
+            viewport_width: viewport.width,
+            viewport_height: viewport.height
+          })
+
+        {:ok, walk} =
+          Walk.start_link(%{
+            folder: DataFolder.current(),
+            run_id: id,
+            browser: state.browser,
+            outline: outline,
+            opening: opening
+          })
+
+        limits = TestRuns.limits()
+        _timer = Process.send_after(self(), {:time_limit, limits.time_ms}, limits.time_ms)
+        {:noreply, %{state | walk: walk, session: start_session(state, walk, outline, limits)}}
+
+      # `stop_if_deleted/0` is about to come.
+      :deleted ->
+        {:noreply, state}
+    end
+  end
+
+  defp start_session(state, walk, outline, limits) do
+    runner = self()
+
+    Task.async(fn ->
+      AiTool.walk(%{
+        instructions: QaTester.instructions(),
+        task: QaTester.task(state.target_app.url, state.run.test_plan_text, outline),
+        tools: Tools.all(),
+        call_tool: &Walk.call_tool(walk, &1, &2),
+        report: &send(runner, {:session, &1}),
+        usage_limit_usd: limits.usage_usd
+      })
+    end)
+  end
 
   @impl GenServer
   def handle_cast({:stop, id}, %{run: %{id: id}} = state) do
@@ -229,8 +298,57 @@ defmodule MonkeyPilot.TestRuns.Runner do
       else: {:noreply, state}
   end
 
+  def handle_info({:session, {:model, model}}, state),
+    do: {:noreply, save(state, %{model: model})}
+
+  def handle_info({:session, {:usage_usd, usage}}, state),
+    do: {:noreply, save(state, %{usage_usd: usage})}
+
+  # The AI tool usually ends right after this.
+  def handle_info({Walk, :finished}, state) do
+    _timer = Process.send_after(self(), :last_words_over, @last_words_ms)
+    {:noreply, %{state | finished?: true}}
+  end
+
+  def handle_info(:last_words_over, state), do: finish(state, :finished, %{})
+
+  def handle_info({Walk, :failed_actions}, state) do
+    finish(state, :stopped, %{cause: :failed_actions, cause_detail: "#{Walk.end_after()}"})
+  end
+
+  def handle_info({Walk, {:browser_lost, message}}, state),
+    do: finish(state, :failed, %{cause: :browser_lost, cause_detail: message})
+
+  def handle_info({:EXIT, walk, reason}, %{walk: walk} = state) do
+    Logger.error("The process of a walk ended: #{Exception.format_exit(reason)}")
+    finish(%{state | walk: nil}, :failed, %{cause: :crashed})
+  end
+
+  def handle_info({:time_limit, limit_ms}, state) do
+    minutes = div(limit_ms, :timer.minutes(1))
+    finish(state, :stopped, %{cause: :time_limit, cause_detail: "#{minutes}"})
+  end
+
+  def handle_info({ref, walk_end}, %{session: %Task{ref: ref}} = state) do
+    _ = Process.demonitor(ref, [:flush])
+    end_session(%{state | session: nil}, walk_end)
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, %{session: %Task{ref: ref}} = state),
+    do: end_session(%{state | session: nil}, {:error, {:failed, nil}})
+
   # From a task that already ended.
   def handle_info(_message, state), do: {:noreply, state}
+
+  defp end_session(state, :ok), do: finish(state, :failed, %{cause: :ai_tool_unfinished})
+
+  defp end_session(state, {:error, :usage_limit}) do
+    limit = "#{TestRuns.limits().usage_usd}"
+    finish(state, :stopped, %{cause: :usage_limit, cause_detail: limit})
+  end
+
+  defp end_session(state, {:error, {:failed, message}}),
+    do: finish(state, :failed, %{cause: :ai_tool_failed, cause_detail: message})
 
   # The request to stop can come too late for the preparation.
   defp end_preparation(state, %{result: result})
@@ -276,7 +394,13 @@ defmodule MonkeyPilot.TestRuns.Runner do
 
   defp save_steps(state, steps), do: save(state, %{steps: steps})
 
+  # Whatever ends the run now, the persona had finished its work.
+  defp finish(%{finished?: true} = state, outcome, _changes) when outcome != :finished,
+    do: finish(state, :finished, %{})
+
   defp finish(state, outcome, changes) do
+    seconds = seconds(state.run)
+
     # First, so that nothing is left running when a screen says that the run ended.
     state = release(state)
     steps = Step.finish(state.run.steps, outcome)
@@ -291,6 +415,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
       Map.merge(changes, %{
         state: outcome,
         steps: steps,
+        seconds: seconds,
         release_at_end: release_at_end,
         ended_at: DateTime.utc_now(:second)
       })
@@ -298,11 +423,23 @@ defmodule MonkeyPilot.TestRuns.Runner do
     {:stop, :normal, save(state, changes)}
   end
 
-  # Gives up what this process holds.
+  defp seconds(%{walk_started_at: nil}), do: nil
+  defp seconds(%{walk_started_at: at}), do: DateTime.diff(DateTime.utc_now(:second), at)
+
+  # Gives up what this process holds. The persona goes first, so that it does nothing more.
   defp release(state) do
     if state.install, do: Task.shutdown(state.install, :brutal_kill)
+    if state.session, do: Task.shutdown(state.session, :brutal_kill)
+    if state.walk, do: stop_walk(state.walk)
     if state.browser, do: :ok = Browser.close(state.browser)
-    %{state | install: nil, browser: nil}
+    %{state | install: nil, session: nil, walk: nil, browser: nil}
+  end
+
+  # It can be in the middle of an action, which would hold up a polite request.
+  defp stop_walk(walk) do
+    monitor = Process.monitor(walk)
+    Process.exit(walk, :kill)
+    receive do: ({:DOWN, ^monitor, :process, ^walk, _reason} -> :ok)
   end
 
   defp save(state, changes) do
