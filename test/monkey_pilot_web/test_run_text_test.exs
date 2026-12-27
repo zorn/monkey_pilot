@@ -19,6 +19,12 @@ defmodule MonkeyPilotWeb.TestRunTextTest do
     end
   end
 
+  test "a run that goes on says how long so far, because its entry says that it runs" do
+    run = %TestRun{state: :running, seconds: 41, expected_results: [], findings: []}
+    assert TestRunText.status(run) == {:now, "0:41 so far"}
+    assert TestRunText.status(%{run | state: :getting_ready}) == {:now, "Getting ready"}
+  end
+
   describe "the opening sentence of a report" do
     # `found` counts the statuses of the expected results, and the bugs.
     defp opening(fields, found) do

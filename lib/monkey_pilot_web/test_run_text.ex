@@ -54,8 +54,15 @@ defmodule MonkeyPilotWeb.TestRunText do
     )
   end
 
-  @doc "Returns the status line of a test run, whatever its test plan says now."
+  @doc """
+  Returns the status line of a test run in the plan column, whatever its test plan says now.
+  """
   @spec status(TestRun.t()) :: TestPlanStatus.line()
+  # The title of its entry says already that it is running.
+  def status(%TestRun{state: :running} = run) do
+    {:now, gettext("%{time} so far", time: TestPlanStatus.clock(run.seconds || 0))}
+  end
+
   def status(run), do: TestPlanStatus.line(run.test_plan_text, facts(run))
 
   @doc "Says when a test run started, on this computer's clock."
