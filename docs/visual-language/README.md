@@ -26,7 +26,7 @@ The screens click through like the wireframes and keep their words. All data is 
 
 - **Jersey 20** is for short text that names something: titles, headings, buttons, tabs, target app names, big counts, and the caption of a live run. It is a pixel font, so it blurs together when it is small or long. Do not use it below 19 pixels or for a paragraph. It has one weight, so never make it bold. The "Test plan" entry in the plan column uses it, but the test plan names in the sidebar are smaller, so they use B612.
 - **B612** is for everything people read: paragraphs, status lines, field labels, and help text. It was made for cockpit screens, and it stays clear at small sizes.
-- **The code font** is for text that a computer reads too: test plans in the editor, commands, output, folder paths, and fields that hold a URL, a branch, or a command. A branch or URL inside a sentence keeps the sentence's font. It is the system's own, so it looks like the user's other tools.
+- **The code font** is for text that a computer reads too: test plans in the editor, commands, output, file and folder paths, and fields that hold a URL, a branch, or a command. Inside a sentence, a command or a file name keeps the code font, but a branch or a URL takes the sentence's font. It is the system's own, so it looks like the user's other tools.
 
 ## Color
 
