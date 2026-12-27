@@ -14,6 +14,8 @@ defmodule MonkeyPilotWeb.AiToolReadiness do
   alias Phoenix.LiveView.AsyncResult
   alias Phoenix.LiveView.Socket
 
+  # LiveView gives this struct no type of its own.
+  @type check() :: %AsyncResult{}
   @type state() :: :checking | AiTool.readiness()
 
   @doc "Starts a check, and assigns it as `:readiness` for `state/1` to read."
@@ -27,7 +29,7 @@ defmodule MonkeyPilotWeb.AiToolReadiness do
     )
   end
 
-  @spec state(%AsyncResult{}) :: state()
+  @spec state(check()) :: state()
   def state(%AsyncResult{ok?: true, result: readiness}), do: readiness
   def state(%AsyncResult{failed: nil}), do: :checking
   def state(%AsyncResult{}), do: :could_not_check
