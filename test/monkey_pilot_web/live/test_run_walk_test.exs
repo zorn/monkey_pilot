@@ -29,6 +29,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
 
   @bug %{
     type: "bug",
+    view: 1,
     title: "Saving gives no message",
     expected: "A message says that the to-do was saved.",
     happened: "The list appears without a message.",
@@ -100,6 +101,30 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     |> assert_has("dd", text: "claude-sonnet-5-6")
     |> assert_has("dd", text: "QA tester")
     |> assert_has("nav a", text: "Add a to-do 1 of 3 not met, 1 of 3 not reached, 2 bugs")
+  end
+
+  test "a bug has the screenshots of the view that shows it, also when it is reported late",
+       ~M{conn, test_plan} do
+    test = self()
+    answer = fn call -> send(test, {:answer, call.("click", %{ref: "e3"})}) end
+
+    session =
+      run(conn, test_plan, [
+        answer,
+        {"navigate", %{url: "/"}},
+        {"report_finding", %{@bug | view: 2}},
+        hold(:held)
+      ])
+
+    _holder = held(:held)
+    assert_received {:answer, {:ok, text}}
+    assert text =~ ~r/\AThis is view 2\.\n/
+
+    session
+    |> assert_has("h1", [text: "Running now"] ++ @wait)
+    |> click_button("Stop")
+    |> assert_has("article img[src$='/002-before.png']", @wait)
+    |> assert_has("article img[src$='/002-after.png']")
   end
 
   # An event of a script that waits until the test calls `go_on/1`.
@@ -186,6 +211,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
       assert [
                {:error, no_result},
                {:error, no_result_for_bug},
+               {:error, no_view},
                {:error, no_step},
                {:error, "There is no tool named read_file."},
                {:error, "Missing or wrong: status."},
@@ -195,6 +221,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
                answers(conn, test_plan, [
                  {"record_result", result},
                  {"report_finding", Map.put(@bug, :expected_result, 0)},
+                 {"report_finding", %{@bug | view: 2}},
                  {"start_step", %{step: 3}},
                  {"read_file", %{path: "mix.exs"}},
                  {"record_result", %{result | status: "fine"}},
@@ -204,6 +231,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
 
       assert no_result =~ "no expected result 9. It has 3"
       assert no_result_for_bug =~ "no expected result 0"
+      assert no_view =~ "no view 2. The latest is view 1"
       assert no_step =~ "no step 3"
       assert unfinished =~ "no record yet: 1, 2, 3."
     end
@@ -214,7 +242,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
                answers(conn, test_plan, [{"read_page", %{}}, {"read_page", %{}}])
 
       marked =
-        ~r/\A\[The app's own text begins, (\w+)\]\n.*heading "To-dos".*\n\[The app's own text ends, \1\]\z/s
+        ~r/\AThis is view 1\.\n\[The app's own text begins, (\w+)\]\n.*heading "To-dos".*\n\[The app's own text ends, \1\]\z/s
 
       assert [_all, mark] = Regex.run(marked, first)
       assert [_all, other_mark] = Regex.run(marked, second)
