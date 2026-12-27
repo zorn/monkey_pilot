@@ -21,8 +21,7 @@
 /* Use the data attribute for dark mode  */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
-/* The theme toggle sets `data-theme`. The browser's own light and dark colors
-   follow `color-scheme`, so the page background, text, and form controls do too. */
+/* Make the browser's default page, text, and form control colors follow the theme. */
 :root { color-scheme: light dark }
 [data-theme=light] { color-scheme: light }
 [data-theme=dark] { color-scheme: dark }

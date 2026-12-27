@@ -127,7 +127,7 @@ defmodule MonkeyPilotWeb.Layouts do
   end
 
   @doc """
-  Provides dark vs light theme toggle by setting `data-theme`, which app.css maps to a color scheme.
+  Renders the system, light, and dark theme toggle.
 
   See <head> in root.html.heex which applies the theme before page load.
   """

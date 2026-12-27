@@ -9,7 +9,6 @@ defmodule MonkeyPilotWeb.CoreComponents do
   with doc strings and declarative assigns. You may customize and style
   them in any way you want, based on your application growth and needs.
 
-  The foundation for styling is Tailwind CSS, a utility-first CSS framework.
   Here are useful references:
 
     * [Tailwind CSS](https://tailwindcss.com) - the foundational framework
