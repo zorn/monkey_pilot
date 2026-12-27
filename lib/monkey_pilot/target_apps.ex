@@ -38,6 +38,10 @@ defmodule MonkeyPilot.TargetApps do
   @spec get_target_app!(integer() | String.t()) :: TargetApp.t()
   def get_target_app!(id), do: Repo.get!(TargetApp, id)
 
+  @doc "Returns the target app with this id, or `nil` when there is none."
+  @spec get_target_app(integer()) :: TargetApp.t() | nil
+  def get_target_app(id), do: Repo.get(TargetApp, id)
+
   @doc "Returns a changeset for a form. It does not look at the folder."
   @spec change_target_app(TargetApp.t(), map()) :: Changeset.t()
   def change_target_app(%TargetApp{} = target_app, attrs \\ %{}) do
@@ -83,6 +87,17 @@ defmodule MonkeyPilot.TargetApps do
 
     with {:ok, _target_app} <- result, do: DataFolder.broadcast(@topic, {__MODULE__, :changed})
     result
+  end
+
+  @doc """
+  Removes a target app with everything that MonkeyPilot keeps about it. Its folder and
+  its repo stay as they are.
+  """
+  @spec remove_target_app(TargetApp.t()) :: :ok
+  def remove_target_app(%TargetApp{} = target_app) do
+    # Another window can have removed it already.
+    _ = Repo.delete!(target_app, allow_stale: true)
+    DataFolder.broadcast(@topic, {__MODULE__, :changed})
   end
 
   defp check_folder(changeset) do

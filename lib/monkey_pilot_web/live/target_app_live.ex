@@ -1,6 +1,7 @@
 defmodule MonkeyPilotWeb.TargetAppLive do
   @moduledoc """
-  The screen of one target app, which says what it still needs before a test run.
+  The screen of one target app, where the user changes its settings, points it at
+  another folder, or removes it. It also says what is still missing before a test run.
   """
   use MonkeyPilotWeb, :live_view
 
@@ -18,7 +19,7 @@ defmodule MonkeyPilotWeb.TargetAppLive do
     # `mistakes` holds what the user typed but MonkeyPilot can't save, by field.
     {:ok,
      socket
-     |> assign(:mistakes, %{})
+     |> assign(mistakes: %{}, removing: false)
      |> assign_target_app(target_app)
      |> check_folder()
      |> Frame.on_change(&refresh/1)}
@@ -51,10 +52,41 @@ defmodule MonkeyPilotWeb.TargetAppLive do
           folder={@target_app.folder}
           problem={@folder_problem}
         />
-        <.form for={@form} id="target-app-form" phx-change="change" autocomplete="off">
+        <%!-- Recovery would send the first field again after a lost connection, and undo
+        what another window saved since. --%>
+        <.form
+          for={@form}
+          id="target-app-form"
+          phx-change="change"
+          phx-auto-recover="ignore"
+          autocomplete="off"
+        >
           <Joystick.target_app_fields form={@form} />
         </.form>
+        <div class="flex flex-wrap items-center gap-2">
+          <Joystick.button disabled>{gettext("Test commands")}</Joystick.button>
+          <Joystick.button phx-click={JS.push_focus() |> JS.push("ask_remove")}>
+            {gettext("Remove target app")}
+          </Joystick.button>
+        </div>
       </div>
+      <Joystick.dialog
+        :if={@removing}
+        id="remove-target-app"
+        title={gettext("Remove %{name} from MonkeyPilot?", name: @target_app.name)}
+        on_cancel={JS.push("keep")}
+        alert
+      >
+        <p class="text-text-quiet">
+          {gettext("You can't undo it. Your repo is not touched.")}
+        </p>
+        <:actions>
+          <Joystick.button phx-click="keep">{gettext("Cancel")}</Joystick.button>
+          <Joystick.button variant={:stop} phx-click="remove">
+            {gettext("Remove target app")}
+          </Joystick.button>
+        </:actions>
+      </Joystick.dialog>
     </Layouts.app>
     """
   end
@@ -77,6 +109,16 @@ defmodule MonkeyPilotWeb.TargetAppLive do
     end
   end
 
+  def handle_event("ask_remove", _params, socket), do: {:noreply, assign(socket, :removing, true)}
+  def handle_event("keep", _params, socket), do: {:noreply, assign(socket, :removing, false)}
+
+  # Every window that shows the target app leaves this screen in `refresh/1`, and so does
+  # this one.
+  def handle_event("remove", _params, socket) do
+    :ok = TargetApps.remove_target_app(socket.assigns.target_app)
+    {:noreply, socket}
+  end
+
   @impl Phoenix.LiveView
   @spec handle_info({FolderChooser, map()}, Socket.t()) :: {:noreply, Socket.t()}
   def handle_info({FolderChooser, %{folder: folder}}, socket) do
@@ -89,13 +131,21 @@ defmodule MonkeyPilotWeb.TargetAppLive do
     end
   end
 
-  defp refresh(socket) do
-    before = socket.assigns.target_app
-    target_app = TargetApps.get_target_app!(before.id)
-    socket = assign_target_app(socket, target_app)
+  defp refresh(%{assigns: %{target_app: before}} = socket) do
+    case TargetApps.get_target_app(before.id) do
+      nil ->
+        socket
+        |> put_flash(:info, gettext("%{name} was removed from MonkeyPilot.", name: before.name))
+        # Going back would lead to a screen that is gone.
+        |> push_navigate(to: ~p"/", replace: true)
 
-    # Asking Git takes a moment, so this skips it while the user types in a field.
-    if target_app.folder == before.folder, do: socket, else: check_folder(socket)
+      # Asking Git takes a moment, so this skips it while the user types in a field.
+      %{folder: folder} = target_app when folder == before.folder ->
+        assign_target_app(socket, target_app)
+
+      target_app ->
+        socket |> assign_target_app(target_app) |> check_folder()
+    end
   end
 
   defp check_folder(socket) do

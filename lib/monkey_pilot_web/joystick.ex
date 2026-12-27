@@ -29,6 +29,7 @@ defmodule MonkeyPilotWeb.Joystick do
   alias MonkeyPilotWeb.Joystick.Layouts
 
   defdelegate button(assigns), to: Elements.Button
+  defdelegate dialog(assigns), to: Elements.Dialog
   defdelegate field(assigns), to: Elements.Field
   defdelegate flash(assigns), to: Elements.Flash
   defdelegate message(assigns), to: Elements.Message

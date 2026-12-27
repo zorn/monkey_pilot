@@ -142,4 +142,67 @@ defmodule MonkeyPilotWeb.TargetAppLiveTest do
       session |> choose_folder(repo) |> refute_has(".joystick-mistake")
     end
   end
+
+  describe "removing the target app" do
+    test "asks first, and cancelling changes nothing", ~M{conn, session} do
+      session
+      |> click_button("Remove target app")
+      |> assert_has("[role=alertdialog] h2", text: "Remove flick from MonkeyPilot?")
+      |> assert_has("[role=alertdialog] p",
+        text: "You can't undo it. Your repo is not touched."
+      )
+      |> click_button("Cancel")
+      |> refute_has("[role=alertdialog]")
+
+      conn |> open() |> assert_has("h1", text: "flick")
+    end
+
+    test "takes it out of the sidebar, and leaves the repo alone", ~M{conn, repo, session} do
+      File.write!(Path.join(repo, "notes.txt"), "Mine")
+      head = GitRepo.git!(repo, ["rev-parse", "HEAD"])
+
+      session
+      |> remove()
+      |> assert_has("[role=alert]", text: "flick was removed from MonkeyPilot.")
+      |> refute_has("nav a", text: "flick")
+
+      conn |> visit(~p"/") |> refute_has("nav a", text: "flick")
+      assert File.read!(Path.join(repo, "notes.txt")) == "Mine"
+      assert GitRepo.git!(repo, ["rev-parse", "HEAD"]) == head
+      assert GitRepo.git!(repo, ["status", "--porcelain"]) == "?? notes.txt\n"
+    end
+
+    test "leaves the other target apps alone, also in their windows",
+         ~M{conn, session, tmp_dir} do
+      bananas = GitRepo.create!(Path.join(tmp_dir, "bananas"))
+
+      other =
+        conn
+        |> visit(~p"/target-apps/new")
+        |> choose_folder(bananas, "Choose folder")
+        |> fill_in("URL", with: "http://localhost:4020")
+        |> click_button("Create target app")
+
+      remove(session)
+
+      other
+      |> refute_has("nav a", text: "flick")
+      |> assert_has("h1", text: "bananas")
+    end
+
+    test "says so in another window that shows it", ~M{conn, session} do
+      other = open(conn)
+      remove(session)
+
+      other
+      |> assert_has("[role=alert]", text: "flick was removed from MonkeyPilot.")
+      |> assert_has("h1", text: "Find the bugs before your users do")
+    end
+  end
+
+  defp remove(session) do
+    session
+    |> click_button("Remove target app")
+    |> within("[role=alertdialog]", &click_button(&1, "Remove target app"))
+  end
 end
