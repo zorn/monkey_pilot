@@ -8,11 +8,6 @@ import Config
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
   cache_static_manifest: "priv/static/cache_manifest.json"
 
-# Only an official release may open the installed app's data folder, so only the
-# release process sets this variable. Never set it to try out a build. See ADR 0006.
-config :monkey_pilot,
-  official_release: System.get_env("MONKEY_PILOT_OFFICIAL_RELEASE") == "true"
-
 # Force using SSL in production. This also sets the "strict-security-transport" header,
 # known as HSTS. If you have a health check endpoint, you may want to exclude it below.
 # Note `:force_ssl` is required to be set at compile-time.

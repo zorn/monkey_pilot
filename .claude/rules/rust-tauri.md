@@ -42,7 +42,7 @@ Do not add another channel, such as Tauri commands or a custom socket, without a
 
 `tauri.conf.json` bundles `target/rel` as a resource, and the Tauri build script fails when that folder is missing. `beforeDevCommand` creates it for `cargo tauri dev`. Before a plain `cargo` command, such as `cargo clippy`, run `mkdir -p tauri/target/rel` once.
 
-A release build counts as a development build unless `MONKEY_PILOT_OFFICIAL_RELEASE=true` is set while it builds, and it then keeps its data in `MonkeyPilot Dev`. Never set that variable to try out a build, because it opens the installed app's real data. See [ADR 0006](../../docs/adr/0006-real-data-needs-a-release.md).
+Every release build counts as a development build for now, because nothing sets the `:official_release` config yet. It keeps its data in `MonkeyPilot Dev`. Never set that config to try out a build, because it opens the installed app's real data. See [ADR 0006](../../docs/adr/0006-real-data-needs-a-release.md).
 
 ## Rust guidelines
 
