@@ -32,6 +32,7 @@ defmodule MonkeyPilotWeb.Joystick do
 
   defdelegate button(assigns), to: Elements.Button
   defdelegate card(assigns), to: Elements.Card
+  defdelegate details(assigns), to: Elements.Details
   defdelegate dialog(assigns), to: Elements.Dialog
   defdelegate field(assigns), to: Elements.Field
   defdelegate flash(assigns), to: Elements.Flash

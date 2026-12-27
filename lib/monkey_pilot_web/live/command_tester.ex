@@ -20,6 +20,7 @@ defmodule MonkeyPilotWeb.CommandTester do
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.Preparation
+  alias MonkeyPilot.TestRuns
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -197,7 +198,13 @@ defmodule MonkeyPilotWeb.CommandTester do
   def handle_event("test", _params, %{assigns: %{asking: true}} = socket) do
     socket = assign(socket, :asking, false)
 
-    case TargetApps.test_commands(socket.assigns.target_app) do
+    # A test run needs its target app for as long as it goes on.
+    result =
+      if TestRuns.in_progress(),
+        do: {:error, :busy},
+        else: TargetApps.test_commands(socket.assigns.target_app)
+
+    case result do
       {:ok, preparation} -> {:noreply, assign(socket, preparation: preparation, busy: false)}
       {:error, :busy} -> {:noreply, assign(socket, preparation: nil, busy: true)}
     end

@@ -8,12 +8,18 @@ defmodule MonkeyPilot.Application do
   # Top-level, so the supervision tree can start the web layer.
   use Boundary,
     top_level?: true,
-    deps: [MonkeyPilot.DataFolder, MonkeyPilot.TargetApps, MonkeyPilotWeb]
+    deps: [
+      MonkeyPilot.DataFolder,
+      MonkeyPilot.TargetApps,
+      MonkeyPilot.TestRuns,
+      MonkeyPilotWeb
+    ]
 
   use Application
 
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TestRuns
 
   @impl Application
   def start(_type, _args) do
@@ -58,7 +64,9 @@ defmodule MonkeyPilot.Application do
       [
         %{id: DataFolder, type: :supervisor, start: {__MODULE__, :open_data_folder, []}},
         # Stops what an earlier session left running.
-        {TargetApps, []}
+        {TargetApps, []},
+        # Marks a run that an earlier session left in progress as failed.
+        {TestRuns, []}
       ]
     else
       []
