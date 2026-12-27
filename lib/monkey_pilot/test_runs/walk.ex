@@ -34,8 +34,10 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   @over "The test run is over. Stop now."
 
+  # `views` has the id of each action that took screenshots, the latest one first. The
+  # persona knows them by their numbers, which count from 1.
   @enforce_keys [:run_id, :browser, :outline, :starter]
-  defstruct [:run_id, :browser, :outline, :starter, :step, :shown_by, failures: 0, over?: false]
+  defstruct [:run_id, :browser, :outline, :starter, :step, views: [], failures: 0, over?: false]
 
   @typedoc "`opening` is the action that opened the target app."
   @type options() :: %{
@@ -108,11 +110,14 @@ defmodule MonkeyPilot.TestRuns.Walk do
   end
 
   defp run(:report_finding, %{expected_result: number} = finding, state) do
-    if number == nil or Enum.any?(state.outline.expected_results, &(&1.number == number)) do
+    {view, finding} = Map.pop!(finding, :view)
+
+    with :ok <- check_result(number, state),
+         {:ok, action_id} <- find_view(state.views, view) do
       finding = %{finding | step: finding.step || state.step}
-      saved(Record.finding(state.run_id, finding, state.shown_by), "Reported.", state)
+      saved(Record.finding(state.run_id, finding, action_id), "Reported.", state)
     else
-      {{:error, unknown_result(number, state)}, state}
+      {:error, message} -> {{:error, message}, state}
     end
   end
 
@@ -150,6 +155,23 @@ defmodule MonkeyPilot.TestRuns.Walk do
   defp act(:press_key, %{key: key}, browser), do: Browser.press_key(browser, key)
   defp act(:wait, %{seconds: seconds}, browser), do: Browser.wait(browser, seconds)
 
+  defp check_result(number, state) do
+    if number == nil or Enum.any?(state.outline.expected_results, &(&1.number == number)),
+      do: :ok,
+      else: {:error, unknown_result(number, state)}
+  end
+
+  # Without any screenshots, no number would be right.
+  defp find_view([], _view), do: {:ok, nil}
+
+  defp find_view(views, view) do
+    latest = length(views)
+
+    if view in 1..latest,
+      do: {:ok, Enum.at(views, latest - view)},
+      else: {:error, "There is no view #{view}. The latest is view #{latest}."}
+  end
+
   defp saved(:ok, text, state), do: {{:ok, [{:text, text}]}, state}
   # The process of the test run is about to stop this one.
   defp saved(:deleted, _text, state), do: {{:error, @over}, %{state | over?: true}}
@@ -164,7 +186,7 @@ defmodule MonkeyPilot.TestRuns.Walk do
     case Record.action(state.run_id, action, state.step) do
       # Reading the page takes no screenshots, so the ones before still show it.
       {:ok, %{after: nil}} -> state
-      {:ok, %{id: id}} -> %{state | shown_by: id}
+      {:ok, %{id: id}} -> %{state | views: [id | state.views]}
       :deleted -> %{state | over?: true}
     end
   end
@@ -191,21 +213,27 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   defp answer(_action, %{over?: true}), do: {:error, @over}
 
-  defp answer(%{error: nil} = action, _state) do
+  defp answer(%{error: nil} = action, state) do
     image = if action.image, do: [{:jpeg, action.image}], else: []
     # The picture is what the persona asked for. It has the refs already.
     text = if action.type == :screenshot, do: evidence(action), else: page(action)
+    text = String.trim_leading(view(state) <> text)
     {:ok, image ++ if(text == "", do: [], else: [{:text, text}])}
   end
 
-  defp answer(action, %{failures: failures}) do
+  defp answer(action, %{failures: failures} = state) do
     move_on =
       if failures >= @move_on_after do
         "\n\nThat was failed action number #{failures} in a row. Do not try this again. Record what you can't reach, and move on to the next expected result or step. After #{@end_after} in a row, the run ends."
       end
 
-    {:error, "This did not work: #{action.error.message}#{move_on}\n\n#{page(action)}"}
+    {:error,
+     "This did not work: #{action.error.message}#{move_on}\n\n#{view(state)}#{page(action)}"}
   end
+
+  # A finding names its view, because a persona can report it some actions later.
+  defp view(%{views: []}), do: ""
+  defp view(%{views: views}), do: "This is view #{length(views)}.\n"
 
   defp page(%{page: nil} = action), do: evidence(action)
 

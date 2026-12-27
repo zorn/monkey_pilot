@@ -4,8 +4,8 @@ defmodule MonkeyPilot.TestRuns.Finding do
   correction.
 
   `expected_result` is the number of the expected result that a bug broke, or `nil`.
-  `action` is what the persona did last before it reported the finding, so its
-  screenshots show the finding.
+  `action` is the one whose screenshots show the finding, as the persona said. It is `nil`
+  when the walk has no screenshots.
   """
 
   use Ecto.Schema

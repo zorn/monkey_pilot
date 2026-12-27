@@ -47,6 +47,11 @@ defmodule MonkeyPilot.TestRuns.Tools do
          type: "integer",
          description: "#{@expected_result}. Only for a bug that broke an expected result"
        },
+       view: %{
+         type: "integer",
+         description:
+           "The number of the view that shows it. The report uses the screenshots of that view"
+       },
        title: @text,
        expected: @text,
        happened: @text,
@@ -56,7 +61,7 @@ defmodule MonkeyPilot.TestRuns.Tools do
          enum: ["reproduced", "tried_and_failed", "seen_once", "not_applicable"],
          description: "seen_once means that you did not try again"
        }
-     }, [:type, :title, :expected, :happened, :steps_to_reproduce, :reproduction]},
+     }, [:type, :view, :title, :expected, :happened, :steps_to_reproduce, :reproduction]},
     {:finish_run, "End the run, after every expected result is recorded.", %{}, []}
   ]
 
