@@ -74,7 +74,7 @@ PORT=4141 cargo tauri dev
 
 A copy run from source keeps its database and files in `data/` in its checkout, which Git ignores. Delete that folder while the app is stopped to start over. Set `MONKEY_PILOT_DATA_DIR` to use another folder.
 
-Only one copy of MonkeyPilot can use a data folder at a time, and that includes `iex -S mix`. A second copy says so and does not start. A copy run from source never opens the installed app's folder.
+Only one copy of MonkeyPilot can use a data folder at a time, and that includes `iex -S mix`. A second copy says so and does not start. A copy run from source never opens the installed app's folder. MonkeyPilot also refuses a folder that a newer version has used, for example after you switch to an older branch.
 
 ### Run the checks
 
