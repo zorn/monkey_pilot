@@ -160,7 +160,7 @@
   .joystick-editor-sheet { position: relative; min-height: 100% }
   :is(.joystick-markdown, .joystick-editor textarea) { padding: 18px 28px 22px 30px; font: 400 13.5px/22px var(--font-code); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: break-word; tab-size: 2; color: var(--color-text-strong) }
   .joystick-editor textarea { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: 0; resize: none; background: transparent; caret-color: var(--color-title) }
-  .joystick-markdown:not(:empty) + textarea { overflow: hidden; color: transparent }
+  .joystick-markdown:has(> *) + textarea { overflow: hidden; color: transparent }
   .joystick-editor textarea::selection { background: var(--color-text-selection) }
   .joystick-markdown-line { position: relative }
   .joystick-markdown-line i { font-style: normal; color: var(--color-markdown-mark) }
@@ -173,6 +173,10 @@
   /* Dialogs */
   .joystick-veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--color-veil) }
   .joystick-dialog { width: 520px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; background: var(--color-card); border: 3px solid var(--color-line); box-shadow: 9px 9px var(--color-dialog-shadow) }
+  /* The ends of the focus trap are elements too, and would get a gap. */
+  .joystick-dialog > [tabindex="0"][aria-hidden] { position: absolute }
+  /* The focus moves here by itself, so it shows even after a click. */
+  .joystick-dialog .joystick-button:focus::after { content: ""; position: absolute; inset: -10px; pointer-events: none; background: var(--brackets-focus) }
   .joystick-dialog h2 { font-size: 25px; line-height: 1.2; color: var(--color-title) }
 
   /* Options, where the user picks one. Neighbors share the line between them. */

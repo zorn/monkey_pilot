@@ -41,9 +41,11 @@ defmodule MonkeyPilotWeb.TestPlanLive do
           <h1>{gettext("Test plan")}</h1>
           <p class="max-w-[74ch] text-pretty text-text-quiet">
             {gettext(
-              "MonkeyPilot follows these steps in %{target_app} each time you press Run, then reports whether each Expect line was met. Edit the plan here, in Markdown.",
+              "MonkeyPilot follows these steps in %{target_app} each time you press Run, then reports whether each",
               target_app: @target_app.name
             )}
+            <b class="text-text-strong">Expect</b>
+            {gettext("line was met. Edit the plan here, in Markdown.")}
           </p>
         </div>
         <Joystick.button phx-click={JS.push_focus() |> JS.push("ask_delete")}>
@@ -59,7 +61,10 @@ defmodule MonkeyPilotWeb.TestPlanLive do
         phx-change="edit"
         phx-submit="save"
       >
-        <Joystick.button disabled={!@unsaved} phx-click="cancel">{gettext("Cancel")}</Joystick.button>
+        <%!-- LiveView does not change the text of a field that has the focus. --%>
+        <Joystick.button disabled={!@unsaved} phx-click={JS.focus() |> JS.push("cancel")}>
+          {gettext("Cancel")}
+        </Joystick.button>
         <Joystick.button
           type="submit"
           variant={if @unsaved, do: :main, else: :plain}
