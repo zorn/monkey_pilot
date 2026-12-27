@@ -30,7 +30,7 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 
 `MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, and `MonkeyPilot.TargetApps` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
 
-In a test build, every module in `test/support/`, such as `MonkeyPilot.TestDataFolder`, is a top-level boundary too. The exception is `MonkeyPilot.Browser.Fake`, which belongs to `MonkeyPilot.Browser`.
+In a test build, every module in `test/support/`, such as `MonkeyPilot.TestDataFolder`, is a top-level boundary too.
 
 A boundary's root module is always callable by a boundary that depends on it. That module is the public API. `exports` only adds more modules to the public surface, such as the structs a context hands to its callers.
 

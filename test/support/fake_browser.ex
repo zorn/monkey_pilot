@@ -1,4 +1,4 @@
-defmodule MonkeyPilot.Browser.Fake do
+defmodule MonkeyPilot.FakeBrowser do
   @moduledoc """
   A browser with two fixed pages, for tests that need no real one. `config/test.exs`
   makes it the browser of every test.
@@ -9,6 +9,8 @@ defmodule MonkeyPilot.Browser.Fake do
   """
 
   @behaviour MonkeyPilot.Browser
+
+  use Boundary, top_level?: true, deps: [MonkeyPilot.Browser]
 
   alias MonkeyPilot.Browser.Action
   alias MonkeyPilot.Browser.Page

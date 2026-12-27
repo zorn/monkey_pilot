@@ -1,3 +1,5 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# A router names every screen and controller.
 defmodule MonkeyPilotWeb.Router do
   use MonkeyPilotWeb, :router
 

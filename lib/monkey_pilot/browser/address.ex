@@ -29,18 +29,24 @@ defmodule MonkeyPilot.Browser.Address do
 
   @doc "Checks that `url` is a page of the target app."
   @spec inside?(String.t(), String.t()) :: boolean()
-  def inside?(target_app, url), do: url =~ inside(target_app)
+  def inside?(target_app, url) do
+    # The end of the port has to match too, so that 4000 does not allow 40001.
+    [url, origin] = Enum.map([url, origin(target_app)], &String.downcase/1)
+
+    url == origin or String.starts_with?(url, for(mark <- ["/", "?", "#"], do: origin <> mark))
+  end
 
   @doc "A pattern for every address outside the target app, which JavaScript can read too."
   @spec outside(String.t()) :: Regex.t()
-  def outside(target_app), do: Regex.compile!("^(?!#{origin(target_app)}([/?#]|$))", "i")
-
-  defp inside(target_app), do: Regex.compile!("^#{origin(target_app)}([/?#]|$)", "i")
+  # The origin is escaped, so the pattern is as simple as it looks.
+  # sobelow_skip ["DOS.Regex"]
+  def outside(target_app),
+    do: Regex.compile!("^(?!#{target_app |> origin() |> Regex.escape()}([/?#]|$))", "i")
 
   defp origin(target_app) do
     uri = URI.parse(target_app)
     port = if uri.port == URI.default_port(uri.scheme), do: "", else: ":#{uri.port}"
-    Regex.escape("#{uri.scheme}://#{host(uri.host)}#{port}")
+    "#{uri.scheme}://#{host(uri.host)}#{port}"
   end
 
   # An IPv6 address loses its brackets when it is parsed.

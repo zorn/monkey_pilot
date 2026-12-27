@@ -1,6 +1,6 @@
 # Browser Tests
 
-One test suite drives the real browser. It checks that MonkeyPilot can install Chromium, act on a small LiveView app, and save what it saw. It is not part of `mix precommit` or CI, because it needs a large download and takes about a minute. Every other test uses `MonkeyPilot.Browser.Fake`.
+One test suite drives the real browser. It checks that MonkeyPilot can install Chromium, act on a small LiveView app, and save what it saw. It is not part of `mix precommit` or CI, because it needs a large download and takes about a minute. Every other test uses `MonkeyPilot.FakeBrowser`.
 
 ## Run the suite
 

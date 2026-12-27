@@ -78,14 +78,16 @@ defmodule MonkeyPilot.Browser.Chromium do
 
   # Playwright writes the marker last, so half a download does not count.
   defp downloaded?(prefix) do
-    with {:ok, folders} <- File.ls(browsers_folder()) do
-      Enum.any?(folders, fn folder ->
-        String.starts_with?(folder, prefix) and
-          File.exists?(Path.join([browsers_folder(), folder, "INSTALLATION_COMPLETE"]))
-      end)
-    else
-      _error -> false
-    end
+    folders =
+      case File.ls(browsers_folder()) do
+        {:ok, folders} -> folders
+        {:error, _reason} -> []
+      end
+
+    Enum.any?(folders, fn folder ->
+      String.starts_with?(folder, prefix) and
+        File.exists?(Path.join([browsers_folder(), folder, "INSTALLATION_COMPLETE"]))
+    end)
   end
 
   @impl MonkeyPilot.Browser
@@ -110,7 +112,7 @@ defmodule MonkeyPilot.Browser.Chromium do
         :binary,
         :exit_status,
         :stderr_to_stdout,
-        args: arguments ++ ["install" | @downloads],
+        args: Enum.concat([arguments, ["install"], @downloads]),
         env:
           Enum.map(environment(), fn {name, value} -> {to_charlist(name), to_charlist(value)} end)
       ])
@@ -160,11 +162,12 @@ defmodule MonkeyPilot.Browser.Chromium do
     if installed?(), do: launch(url), else: {:error, "MonkeyPilot's browser is not installed."}
   end
 
+  # An atom is never freed, but each test run makes only one name.
+  # sobelow_skip ["DOS.ModuleConcat"]
   defp launch(url) do
     # Playwright logs every step at the debug level.
     :ok = Logger.put_application_level(:playwright, :info)
 
-    # An atom is never freed, but each test run makes only this one.
     # credo:disable-for-next-line Credo.Check.Warning.UnsafeToAtom
     name = Module.concat(__MODULE__, "Playwright#{System.unique_integer([:positive])}")
 
@@ -235,7 +238,7 @@ defmodule MonkeyPilot.Browser.Chromium do
 
   # A new tab asks for its page before its frame exists, and then this raises.
   defp main_frame?(request) do
-    Frame.parent_frame(Request.frame(request)) in [nil, :null]
+    request |> Request.frame() |> Frame.parent_frame() |> is_nil()
   rescue
     _error -> true
   end

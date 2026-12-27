@@ -19,7 +19,7 @@ defmodule MonkeyPilot.Browser do
 
   This module is also the behaviour of the browser itself.
   `MonkeyPilot.Browser.Chromium` drives the real one, and it is the only code that
-  calls Playwright. Tests use `MonkeyPilot.Browser.Fake`, which `config/test.exs`
+  calls Playwright. Tests use `MonkeyPilot.FakeBrowser`, which `config/test.exs`
   sets as `:browser`. `docs/browser-tests.md` describes the suite that drives the
   real one.
   """

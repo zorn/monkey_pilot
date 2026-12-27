@@ -15,7 +15,7 @@ defmodule MonkeyPilot.TestTargetApp do
     @impl Phoenix.LiveView
     def mount(_params, _session, socket) do
       if connected?(socket), do: Process.send_after(self(), :late, 1_500)
-      {:ok, assign(socket, saved: nil, keys: [], late?: false, count: 0)}
+      {:ok, assign(socket, saved: nil, late?: false, count: 0)}
     end
 
     @impl Phoenix.LiveView
@@ -23,7 +23,7 @@ defmodule MonkeyPilot.TestTargetApp do
 
     @impl Phoenix.LiveView
     def handle_event("save", params, socket), do: {:noreply, assign(socket, saved: params)}
-    def handle_event("key", %{"key" => key}, socket), do: {:noreply, assign(socket, keys: [key])}
+    def handle_event("change", _params, socket), do: {:noreply, socket}
 
     # Slower than the pause between the two times that a page must be settled.
     def handle_event("slow", _params, socket) do
@@ -43,7 +43,7 @@ defmodule MonkeyPilot.TestTargetApp do
     def render(assigns) do
       ~H"""
       <h1>{if @live_action == :other, do: "Other page", else: "Test page"}</h1>
-      <form :if={@live_action == :home} id="form" phx-submit="save">
+      <form :if={@live_action == :home} id="form" phx-change="change" phx-submit="save">
         <label>Title <input type="text" name="title" /></label>
         <label>
           Color

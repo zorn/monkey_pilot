@@ -20,7 +20,7 @@ config :monkey_pilot, ai_tool: nil
 config :monkey_pilot, MonkeyPilot.Repo, pool_size: 2
 
 # The real browser needs a large download. See docs/browser-tests.md.
-config :monkey_pilot, browser: MonkeyPilot.Browser.Fake
+config :monkey_pilot, browser: MonkeyPilot.FakeBrowser
 
 # In test we don't send emails
 config :monkey_pilot, MonkeyPilot.Mailer, adapter: Swoosh.Adapters.Test

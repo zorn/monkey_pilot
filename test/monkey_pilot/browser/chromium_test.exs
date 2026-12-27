@@ -264,7 +264,7 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
 
     test "a browser that crashes is an error", ~M{browser} do
       for {pid, command} <- browser_processes(), not (command =~ "run-driver") do
-        System.cmd("kill", ["-9", pid], stderr_to_stdout: true)
+        System.cmd("kill", ["-9", pid], stderr_to_stdout: true, env: [])
       end
 
       assert {:error, action} = Browser.navigate(browser, "/")
@@ -274,7 +274,7 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
 
   # Playwright and Chromium, but only those that this test run started.
   defp browser_processes do
-    {table, 0} = System.cmd("ps", ["-axww", "-o", "pid=,ppid=,command="])
+    {table, 0} = System.cmd("ps", ["-axww", "-o", "pid=,ppid=,command="], env: [])
 
     rows =
       for line <- String.split(table, "\n", trim: true) do
@@ -282,8 +282,9 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
         {pid, parent, command}
       end
 
-    children(System.pid(), Enum.group_by(rows, &elem(&1, 1)))
-    |> Enum.filter(fn {_pid, command} -> command =~ "playwright" end)
+    for {pid, command} <- children(System.pid(), Enum.group_by(rows, &elem(&1, 1))),
+        command =~ "playwright",
+        do: {pid, command}
   end
 
   defp children(parent, by_parent) do
@@ -296,7 +297,7 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
 
   defp running(processes) do
     Enum.filter(processes, fn {pid, _command} ->
-      match?({_output, 0}, System.cmd("kill", ["-0", pid], stderr_to_stdout: true))
+      match?({_output, 0}, System.cmd("kill", ["-0", pid], stderr_to_stdout: true, env: []))
     end)
   end
 
