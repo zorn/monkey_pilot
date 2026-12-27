@@ -23,7 +23,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.ExpectedResults do
     <ul class="border-3 border-line bg-card wrap-anywhere">
       <li
         :for={result <- @results}
-        class="grid min-h-10 grid-cols-[minmax(0,1fr)_118px] items-center gap-4 px-3.5 py-1.75 not-first:border-t-3 not-first:border-line"
+        class="grid min-h-10 grid-cols-[minmax(0,1fr)_118px] items-center gap-x-4 px-3.5 py-1.75 not-first:border-t-3 not-first:border-line"
       >
         <span>{result.text}</span>
         <b class="text-[13.5px]">
