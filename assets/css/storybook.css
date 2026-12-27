@@ -1,0 +1,15 @@
+/* The app's own look for the stories in Storybook. Phoenix Storybook brings the
+   styles of the pages around them. */
+
+@import "tailwindcss" source(none);
+@source "../../lib/monkey_pilot_web";
+@source "../../storybook";
+
+@import "../../lib/monkey_pilot_web/joystick/joystick.css";
+
+/* Phoenix Storybook gives each story a serif font, so this puts ours back. The
+   padding leaves room for the brackets around a focused button or field. */
+.psb-sandbox.joystick {
+  font-family: var(--font-body);
+  padding: 16px;
+}

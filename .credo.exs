@@ -24,6 +24,7 @@
         included: [
           "lib/",
           "src/",
+          "storybook/",
           "test/",
           "web/",
           "apps/*/lib/",
@@ -117,7 +118,8 @@
           # and keep `NestedFunctionCalls` disabled, so the two never disagree.
           {Credo.Check.Readability.SinglePipe, []},
           {Credo.Check.Readability.SpaceAfterCommas, []},
-          {Credo.Check.Readability.Specs, []},
+          # A story only fills in Phoenix Storybook's callbacks.
+          {Credo.Check.Readability.Specs, [files: %{excluded: ["storybook/"]}]},
           {Credo.Check.Readability.StrictModuleLayout, []},
           {Credo.Check.Readability.StringSigils, []},
           {Credo.Check.Readability.TrailingBlankLine, []},

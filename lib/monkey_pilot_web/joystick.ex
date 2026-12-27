@@ -1,0 +1,37 @@
+defmodule MonkeyPilotWeb.Joystick do
+  @moduledoc """
+  The front door to Joystick, MonkeyPilot's component library.
+
+  Every screen is built from these function components, which draw the look that
+  the [visual language guide](https://github.com/zorn/monkey_pilot/blob/main/docs/visual-language/README.md)
+  sets. This module delegates each one to its home module, so a template writes
+  `<Joystick.button>` and needs no deeper path. `MonkeyPilotWeb` aliases it for
+  every template.
+
+  ## Tiers
+
+    * **Elements** are the smallest parts, such as a button or a field. They know
+      nothing about MonkeyPilot's domain.
+    * **Composites** combine elements into a part that knows the domain, such as
+      the sidebar.
+    * **Layouts** arrange whatever they are given and hold no data of their own,
+      such as the window.
+
+  ## Adding a component
+
+  Joystick holds only what the app renders, so a component arrives with the first
+  screen that needs it. It is not done until it has a story under `storybook/`.
+  An attribute that takes an already formatted value ends in `_display`.
+  """
+
+  alias MonkeyPilotWeb.Joystick.Composites
+  alias MonkeyPilotWeb.Joystick.Elements
+  alias MonkeyPilotWeb.Joystick.Layouts
+
+  defdelegate button(assigns), to: Elements.Button
+  defdelegate field(assigns), to: Elements.Field
+  defdelegate flash(assigns), to: Elements.Flash
+  defdelegate sidebar_entry(assigns), to: Elements.SidebarEntry
+  defdelegate sidebar(assigns), to: Composites.Sidebar
+  defdelegate window(assigns), to: Layouts.Window
+end

@@ -97,10 +97,11 @@ defmodule MonkeyPilotWeb do
 
       # HTML escaping functionality
       import Phoenix.HTML
-      # Core UI components
+      # Icons and form errors
       import MonkeyPilotWeb.CoreComponents
 
       # Common modules used in templates
+      alias MonkeyPilotWeb.Joystick
       alias MonkeyPilotWeb.Layouts
       alias Phoenix.LiveView.JS
 

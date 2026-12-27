@@ -19,6 +19,7 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot` | `lib/monkey_pilot.ex` | — | — |
 | `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | — |
 | `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilotWeb` |
+| `Storybook` | `lib/storybook.ex` | — | Not checked |
 
 The app has no domain contexts yet, so the web layer depends on nothing.
 
@@ -29,6 +30,8 @@ The root `MonkeyPilot` boundary exports nothing, and nothing depends on it. It h
 A boundary can depend only on a sibling, its parent, or a dependency of an ancestor, and it sees only what that boundary exports. A module left inside the root `MonkeyPilot` boundary is therefore unreachable. That is why each context is a top-level boundary, even though its name sits under `MonkeyPilot.*`.
 
 `MonkeyPilot.Application` is top-level so that it can depend on `MonkeyPilotWeb` to build the supervision tree.
+
+`Storybook` claims the modules that Phoenix Storybook compiles from the stories in `storybook/`. They only present components in development, so their calls are not checked.
 
 ### Alias references are checked too
 
@@ -57,12 +60,12 @@ A boundary can depend only on a sibling, its parent, or a dependency of an ances
 
 ## See a violation
 
-Call the mailer from a controller, for example in `home/2` of `lib/monkey_pilot_web/controllers/page_controller.ex`:
+Call the mailer from a LiveView, for example in `lib/monkey_pilot_web/live/home_live.ex`:
 
 ```elixir
-def home(conn, _params) do
+def mount(_params, _session, socket) do
   _ = MonkeyPilot.Mailer.deliver(Swoosh.Email.new())
-  render(conn, :home)
+  {:ok, socket}
 end
 ```
 

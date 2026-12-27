@@ -24,8 +24,8 @@ defmodule MonkeyPilot.Config.RuntimeTest do
       assert port(tmp_dir, worktree_env: "PORT=14123\n", shell_port: "") == "14123"
     end
 
-    test "is 4000 without a .env.worktree or a shell PORT", %{tmp_dir: tmp_dir} do
-      assert port(tmp_dir, []) == "4000"
+    test "is 4140 without a .env.worktree or a shell PORT", %{tmp_dir: tmp_dir} do
+      assert port(tmp_dir, []) == "4140"
     end
 
     test "is found among blank lines, comments, and other values", %{tmp_dir: tmp_dir} do
@@ -34,8 +34,8 @@ defmodule MonkeyPilot.Config.RuntimeTest do
       assert port(tmp_dir, worktree_env: worktree_env) == "14123"
     end
 
-    test "is 4000 when .env.worktree leaves PORT empty", %{tmp_dir: tmp_dir} do
-      assert port(tmp_dir, worktree_env: "PORT=\nOTHER=1\n") == "4000"
+    test "is 4140 when .env.worktree leaves PORT empty", %{tmp_dir: tmp_dir} do
+      assert port(tmp_dir, worktree_env: "PORT=\nOTHER=1\n") == "4140"
     end
   end
 
@@ -43,7 +43,7 @@ defmodule MonkeyPilot.Config.RuntimeTest do
     @describetag :tmp_dir
 
     test "ignores a .env.worktree", %{tmp_dir: tmp_dir} do
-      assert port(tmp_dir, env: :test, worktree_env: "PORT=14123\n") == "4000"
+      assert port(tmp_dir, env: :test, worktree_env: "PORT=14123\n") == "4140"
     end
   end
 
@@ -55,7 +55,7 @@ defmodule MonkeyPilot.Config.RuntimeTest do
     end
 
     test "ignores a .env.worktree", %{tmp_dir: tmp_dir} do
-      assert port(tmp_dir, env: :prod, worktree_env: "PORT=14123\n") == "4000"
+      assert port(tmp_dir, env: :prod, worktree_env: "PORT=14123\n") == "4140"
     end
   end
 

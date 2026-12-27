@@ -64,10 +64,10 @@ While it runs:
 - Server logs print in the terminal.
 - Quitting the app (`⌘Q`) stops the Phoenix server and ends `cargo tauri dev`.
 
-To run on a port other than 4000, for example beside another Phoenix app, set `PORT`. The server and the window both use it:
+To run on a port other than 4140, for example beside another copy of MonkeyPilot, set `PORT`. The server and the window both use it:
 
 ```sh
-PORT=4001 cargo tauri dev
+PORT=4141 cargo tauri dev
 ```
 
 ### Run the checks
@@ -103,14 +103,18 @@ From the project root:
 iex -S mix phx.server
 ```
 
-Then visit [`localhost:4000`](http://localhost:4000). In a [parallel worktree](#parallel-worktrees-optional), use the port that the server prints when it starts.
+Then visit [`localhost:4140`](http://localhost:4140). In a [parallel worktree](#parallel-worktrees-optional), use the port that the server prints when it starts.
+
+### Browse the components
+
+The app's screens are built from Joystick, its component library. In development, [Phoenix Storybook](https://github.com/phenixdigital/phoenix_storybook) shows each component at [`localhost:4140/storybook`](http://localhost:4140/storybook).
 
 ### Take a screenshot
 
 With the app running, `bin/screenshot` saves a picture of a page:
 
 ```sh
-bin/screenshot http://localhost:4000 /tmp/home.png
+bin/screenshot http://localhost:4140 /tmp/home.png
 ```
 
 It needs [Node](https://nodejs.org/) 22.7 or later, and Chromium or Google Chrome. Nothing else in the project needs either one.
@@ -132,7 +136,7 @@ Tidewave can run any code on your machine, and it has no login. It accepts only 
 
 ### Parallel worktrees (optional)
 
-MonkeyPilot is set up for [worktrunk](https://worktrunk.dev) (`wt`), which creates git worktrees so that several copies of the app, or several coding agents, can run side by side. Nothing else here depends on it. A normal checkout keeps port 4000.
+MonkeyPilot is set up for [worktrunk](https://worktrunk.dev) (`wt`), which creates git worktrees so that several copies of the app, or several coding agents, can run side by side. Nothing else here depends on it. A normal checkout keeps port 4140.
 
 A worktree made with `wt` and the hooks from [zorn/dotfiles](https://github.com/zorn/dotfiles) gets its own copy of `_build` and `deps`, and its own port. The port is in the worktree's `.env.worktree`, which `config/runtime.exs` reads in development. A `PORT` set in the shell still wins. The desktop app and the browser version both use it.
 
