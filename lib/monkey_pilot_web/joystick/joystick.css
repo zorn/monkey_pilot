@@ -26,6 +26,7 @@
   --color-content: #223059;
   --color-card: #374a85;
   --color-card-chosen: #465a9c;      /* a checked or chosen row on a card */
+  --color-screenshot: #ffffff;       /* behind a screenshot of a page */
   --color-step-now: #34457a;         /* what the persona is at during a walk */
   --color-field: #121a3a;
   --color-field-edge: #7488c0;       /* the light edge below a field */

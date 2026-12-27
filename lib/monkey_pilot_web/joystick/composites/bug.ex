@@ -43,7 +43,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.Bug do
             :for={{src, alt} <- @screenshots}
             src={src}
             alt={alt}
-            class="aspect-16/10 w-full border-4 border-line bg-white object-cover object-left-top"
+            class="aspect-16/10 w-full border-4 border-line bg-screenshot object-cover object-left-top"
           />
         </div>
       </div>
