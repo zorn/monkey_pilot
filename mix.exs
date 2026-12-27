@@ -181,15 +181,6 @@ defmodule MonkeyPilot.MixProject do
        compile: false,
        depth: 1},
 
-      # The daisyUI Tailwind plugin that the generated `app.css` loads.
-      {:daisyui,
-       github: "saadeghi/daisyui",
-       tag: "v5.8.3",
-       sparse: "packages/bundle",
-       app: false,
-       compile: false,
-       depth: 1},
-
       # For composing and sending email.
       {:swoosh, "~> 1.16"},
 
