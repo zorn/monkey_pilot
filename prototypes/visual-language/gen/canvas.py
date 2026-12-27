@@ -35,6 +35,7 @@ title('t3-core',0,'Flying, third round: single borders and one button set','thir
 for i,s in enumerate(S):B('Fly'+s,x=i*1440,y=0,w=1360,h=H['Fly'+s],title=S[s].capitalize(),page='third')
 y3=H['FlyReport']+440
 B('FocusMain3',x=len(S)*1440,y=0,w=1360,h=880,title='Focus in the editor',page='third')
+B('FlyStopped',x=(len(S)+1)*1440,y=0,w=1360,h=H['FlyStopped'],title='Report of a run stopped early',page='third')
 title('t3-sel',y3,'Four ways to show selected and focused','third')
 for i,n in enumerate(('1. Yellow frame','2. Corner brackets (chosen)','3. Solid yellow','4. Teal with a cream frame')):B(f'Select{i+1}',x=i*1180,y=y3,w=1100,h=640,title=n,page='third')
 y3+=640+440

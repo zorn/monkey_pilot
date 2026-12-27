@@ -5,12 +5,13 @@ function startFlight(root,opt,ART){
   const S={};for(const k in ART)S[k]=bake(ART[k]);
   const box=(x,y,w,h,f)=>{c.fillStyle=f;c.fillRect(Math.round(x),Math.round(y),w,h)};
   const put=(s,x,y)=>c.drawImage(s,Math.round(x),Math.round(y));
-  const BASE=200,GY=47,FY=14,X0=Math.round(W*.2),RUN=600,COAST=160,ROLL=170,FAST=95,N=opt.steps||10;
-  let ph,pt,t=0,sx,v,y,y0,pieces,land,lights,bits,steps,tour=opt.tour,wait,cloud=0,raf,last=0,rud=0,kicks=[],rest=2;
+  const BASE=200,GY=47,FY=14,X1=opt.corner?W-68:Math.round(W*.2),RUN=600,COAST=160,ROLL=170,FAST=95,N=opt.steps||10;
+  let ph,pt,t=0,sx,v,y,y0,pieces,land,lights,bits,steps,tour=opt.tour,wait,cloud=0,raf,last=0,rud=0,kicks=[],rest=2,quiet=!!opt.quiet,X0=X1;
+  const G=opt.corner?H-2-ART.body0.h-OY:GY;
   const TOUR=[2.5,1.2,6.5,1,4.5,8,1.4,1.4,5.5,3];
   const go=p=>{ph=p;pt=0;sync()};
-  function reset(){sx=BASE;v=0;y=GY;pieces=[0];land=null;lights=[];bits=[];steps=0;wait=0;go('wait')}
-  function start(){reset();go('goggles')}
+  function reset(){sx=BASE;v=0;y=GY;pieces=[0];land=null;lights=[];bits=[];steps=0;wait=0;if(tour)quiet=false;go('wait')}
+  function start(){quiet=false;reset();go('goggles')}
   // One finished step sends in one lighthouse. No finished step, no lighthouse.
   function stepDone(){
     if((ph!=='fly'&&ph!=='roll')||steps>=N)return;
@@ -19,12 +20,23 @@ function startFlight(root,opt,ART){
     lights.push({x:Math.max(sx+W+30,lastX+74,shore),on:false});sync();
   }
   function finish(){if(ph!=='fly')return;land=Math.ceil(sx)+W+10+COAST;pieces=pieces.filter(p=>p+RUN+COAST>sx).concat(land);y0=y;go('land')}
-  function sync(){const q=k=>root.querySelector(k),r=q('[data-run]'),n=q('[data-step]'),f=q('[data-finish]'),s=q('[data-say]');
-    if(r)r.disabled=!(tour||ph==='wait'||ph==='done');if(n)n.disabled=!(ph==='fly'||ph==='roll')||steps>=N;if(f)f.disabled=ph!=='fly';
-    if(s)s.textContent=(tour?'Demo. ':'')+(ph==='wait'?'Waiting for a run':ph==='goggles'?'Starting':ph==='land'?'Coming in to land':ph==='done'?'The run is finished':steps>=N?'All '+N+' steps finished':'Working on step '+(steps+1)+' of '+N)}
+  // A run stopped early lands the same way, but nobody cheers.
+  function stopEarly(){if(ph!=='fly')return;quiet=true;finish()}
+  function sync(){const q=k=>root.querySelector(k),r=q('[data-run]'),n=q('[data-step]'),f=q('[data-finish]'),e=q('[data-stop]'),s=q('[data-say]');
+    if(r)r.disabled=!(tour||ph==='wait'||ph==='done');if(n)n.disabled=!(ph==='fly'||ph==='roll')||steps>=N;if(f)f.disabled=ph!=='fly';if(e)e.disabled=ph!=='fly';
+    if(s)s.textContent=(tour?'Demo. ':'')+(ph==='wait'?'Waiting for a run':ph==='goggles'?'Starting':ph==='land'?'Coming in to land':ph==='done'?(quiet?'The run stopped early':'The run is finished'):steps>=N?'All '+N+' steps finished':'Working on step '+(steps+1)+' of '+N)}
   const ease=q=>q<0?0:q>1?1:q*q*(3-2*q);
+  // The end of the landing, alone in the corner of a report. The ground slides in under the plane.
+  function corner(){
+    if(ph==='done'){y=G;X0=X1;v=0;if(pt>8)go('gone')}
+    if(ph==='gone'&&pt>.7){sx=0;go('land')}
+    if(ph==='land'){
+      y=G-(H+6)*(1-ease(pt/2.1))-(pt>2.1&&pt<2.32?1:0);X0=X1-Math.round(20*(1-ease(pt/3)));v=90*(1-ease((pt-1.9)/1.6));
+      if(pt>3.6)go('done');
+    }
+  }
   function step(dt){
-    t+=dt;pt+=dt;
+    t+=dt;pt+=dt;if(opt.corner)corner();
     if(tour){
       if(ph==='wait'&&pt>1.6)start();
       if(ph==='fly'&&steps<N){wait+=dt;if(wait>TOUR[steps%TOUR.length])stepDone()}
@@ -38,13 +50,13 @@ function startFlight(root,opt,ART){
       y=FY+Math.sin(pt*1.3)*3*Math.min(1,pt/2);
       if(steps>=N&&!dark){wait+=dt;if(wait>2.2)finish()}
     }
-    if(ph==='land'){
+    if(ph==='land'&&!opt.corner){
       const d=land+BASE-sx;
       v=d>ROLL?v+(FAST-v)*dt*1.3:Math.min(v,Math.max(5,FAST*Math.sqrt(d/ROLL)));
       y=y0+(GY-y0)*ease(1-(d-ROLL+20)/430);
       if(d<=.6){sx=BASE;pieces=[0];land=null;lights=[];v=0;y=GY;go('done')}
     }
-    if(ph==='done'&&pt>1.1&&pt<3.2&&Math.random()<dt*42)bits.push({x:X0+27+(Math.random()-.5)*16,y:y+OY+4,vx:(Math.random()-.5)*70,vy:-55-Math.random()*45,l:2.6,g:95,c:['#ffd94a','#ff8a7a','#8fe3ee','#9af0a9','#ffffff'][Math.floor(Math.random()*5)]});
+    if(!quiet&&ph==='done'&&pt>1.1&&pt<3.2&&Math.random()<dt*42)bits.push({x:X0+27+(Math.random()-.5)*16,y:y+OY+4,vx:(Math.random()-.5)*70,vy:-55-Math.random()*45,l:2.6,g:95,c:['#ffd94a','#ff8a7a','#8fe3ee','#9af0a9','#ffffff'][Math.floor(Math.random()*5)]});
     // The tail rests, then twitches once or a few times, never on a beat.
     if(kicks.length){kicks[0][1]-=dt;rud=kicks[0][0];if(kicks[0][1]<=0)kicks.shift()}
     else{rud=0;rest-=dt;if(rest<=0){let side=Math.random()<.5?1:2;for(let i=1+Math.floor(Math.random()*Math.random()*4);i>0;i--){kicks.push([side,.14+Math.random()*.45]);if(Math.random()<.6)kicks.push([0,.08+Math.random()*.35]);if(Math.random()<.7)side=3-side}rest=1.2+Math.random()*Math.random()*9}}
@@ -55,7 +67,7 @@ function startFlight(root,opt,ART){
   }
   function plane(){
     const X=X0,Y=Math.round(y)+OY,air=ph==='roll'||ph==='fly'||ph==='land',spin=air||ph==='goggles'||(ph==='done'&&pt<.5);
-    const hop=ph==='done'&&pt>1.1&&pt<3.2?Math.round(Math.abs(Math.sin((pt-1.1)*7.5))*4):0;
+    const hop=!quiet&&ph==='done'&&pt>1.1&&pt<3.2?Math.round(Math.abs(Math.sin((pt-1.1)*7.5))*4):0;
     const face=air?'side':ph==='goggles'?(pt<.35?'up':'down'):ph==='done'&&pt<.8?'down':'up';
     if(hop)box(X+25,Y+21-hop,6,hop+1,'#8a5233');
     put(S[face],X+20,Y+9-hop);
@@ -67,6 +79,12 @@ function startFlight(root,opt,ART){
     else{w(18,21,3,2,r);box(X+17,Y+22-hop,3,5+hop,r);box(X+17,Y+26,3,1,d)}
   }
   function draw(){
+    if(opt.corner){
+      c.clearRect(0,0,W,H);if(ph==='gone')return;
+      const L=ph==='land'?Math.max(W-74,Math.round(W-sx)):W-74,o=Math.floor(sx);
+      box(L,H-2,W-L,2,'#2f7d4d');for(const k of [3,9,10,19,24,33,41,42,50,58,66,71]){const q=((k-o)%74+74)%74+W-74;if(q>=L)box(q,H-3,1,1,'#66b356')}
+      plane();for(const b of bits)box(b.x,b.y,2,2,b.c);return;
+    }
     put(S.sky,W-330,OY);
     for(const k of [[40,14],[150,26],[262,10],[370,20]]){const cx=((k[0]-cloud)%400+400)%400-30;put(S.cloud,cx,k[1]+OY)}
     box(0,82+OY,W,18,'#2c4f86');for(let i=-(Math.floor(sx)%110);i<W;i+=110)put(S.sea,i,82+OY);
@@ -76,8 +94,8 @@ function startFlight(root,opt,ART){
     for(const b of bits)box(b.x,b.y,b.g?2:1,b.g?2:1,b.c);
   }
   function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;step(dt);draw();raf=requestAnimationFrame(frame)}
-  reset();if(opt.fly){sx=900;pieces=[];y=FY;v=opt.speed;lights=opt.fly.map(a=>({x:sx+a,on:true}));steps=lights.length;tour=false;go('fly')}
-  const own=f=>()=>{tour=false;f();sync()},on=[['[data-run]',own(start)],['[data-step]',own(stepDone)],['[data-finish]',own(finish)]].map(([q,f])=>[root.querySelector(q),f]).filter(a=>a[0]);
+  reset();if(opt.corner){tour=false;ph='done';pt=5;y=G}if(opt.fly){sx=900;pieces=[];y=FY;v=opt.speed;lights=opt.fly.map(a=>({x:sx+a,on:true}));steps=lights.length;tour=false;go('fly')}
+  const own=f=>()=>{tour=false;f();sync()},on=[['[data-run]',own(start)],['[data-stop]',own(stopEarly)],['[data-step]',own(stepDone)],['[data-finish]',own(finish)]].map(([q,f])=>[root.querySelector(q),f]).filter(a=>a[0]);
   if(calm){draw();return{stop(){}}}
   for(const [e,f] of on)e.addEventListener('click',f);
   raf=requestAnimationFrame(frame);

@@ -336,6 +336,14 @@
    "title": "Focus in the editor",
    "page": "third"
   },
+  "FlyStopped.dc.html": {
+   "x": 5760,
+   "y": 0,
+   "w": 1360,
+   "h": 1378,
+   "title": "Report of a run stopped early",
+   "page": "third"
+  },
   "Select1.dc.html": {
    "x": 0,
    "y": 2179,
@@ -783,6 +791,7 @@
   "FlyLive.dc.html",
   "FlyReport.dc.html",
   "FocusMain3.dc.html",
+  "FlyStopped.dc.html",
   "Select1.dc.html",
   "Select2.dc.html",
   "Select3.dc.html",

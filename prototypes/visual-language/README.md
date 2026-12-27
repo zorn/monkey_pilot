@@ -8,7 +8,7 @@ Run these from `gen/`. They need only Python 3.
 
 ```sh
 python3 build.py    # the first two rounds
-python3 round8.py   # the current screens, art sheets, flight, forms, editor, and textures
+python3 round9.py   # the current screens, art sheets, flight, forms, editor, and textures
 python3 canvas.py   # the canvas index
 ```
 
@@ -24,7 +24,8 @@ A rebuild redraws the older type-style screens (`Sky*`, `Focus*`, and `CompareSk
 - `gen/flight.js`: the takeoff, a lighthouse for each finished step, and the landing. `gen/flight.py` packs the art for it.
 - `gen/build3.py`: the current screens, the buttons, and the selection styles.
 - `gen/round7.py`: the forms and the three editors. `gen/forms.js` makes them work.
-- `gen/round4.py`, `gen/round5.py`, and `gen/round6.py`: earlier changes. Each one builds on the one before it, and `round8.py` runs them all.
+- `gen/round4.py`, `gen/round5.py`, and `gen/round6.py`: earlier changes. Each one builds on the one before it, and `round9.py` runs them all.
 - `gen/textures.py`: the six background textures. `gen/round8.py` puts them on the screens, and redraws the editor with the chosen margin.
+- `gen/round9.py`: the lighter cards, the landing in the corner of a report, and the report of a stopped run.
 - `shots/`: screenshots of Flick. The canvas serves its own uploaded copies of them.
 - `tools/`: checks for contrast and overflow, and scripts that take screenshots. Run `npm ci` first. They expect Playwright's headless Chromium in its default macOS cache. `rt.js` and `rt2.js` also need a copy of the canvas's own runtime, which is not included.
