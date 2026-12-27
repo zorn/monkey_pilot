@@ -54,8 +54,9 @@ defmodule MonkeyPilot.FakeBrowser do
     * `:installed?` - `true` by default
     * `:install` - a function that installs it, and gets the function for the progress
     * `:start` - a function that runs first, and can return an error
-    * `:perform` - a function that runs before each action, and gets its command. It can
-      return an error as `{:error, reason, message}`
+    * `:perform` - a function that runs before each action, and gets its command. It
+      returns `:ok`, or an error as `{:error, reason, message}`. It can also return a map
+      with fields of the `MonkeyPilot.Browser.Action`, such as its `:console_errors`
   """
   @spec use_with(keyword()) :: :ok
   def use_with(options), do: ProcessConfig.put(:fake_browser, options)
@@ -85,11 +86,12 @@ defmodule MonkeyPilot.FakeBrowser do
   @impl MonkeyPilot.Browser
   def perform(browser, command) do
     performed = option(:perform, fn _command -> :ok end).(command)
-    if performed == :ok, do: :ok = go(browser, command)
+    if not is_tuple(performed), do: :ok = go(browser, command)
     action = %{action(command) | page: page(hd(Agent.get(browser, & &1)))}
 
     case performed do
       :ok -> {action, images(command)}
+      %{} = fields -> {struct!(action, fields), images(command)}
       {:error, reason, message} -> {Action.fail(action, reason, message), images(command)}
     end
   end

@@ -9,12 +9,11 @@ defmodule MonkeyPilot.AiTool do
   asks. Work that needs a session with the AI tool, such as walking a test plan,
   gets a callback of its own here.
 
-  A test puts a fake in its place with `MonkeyPilot.ProcessConfig.put/2`, under
-  the key `:ai_tool`. A test that names none raises an error, so that no test
-  reaches the real Claude Code by accident.
+  In the tests it is `MonkeyPilot.FakeAiTool`, so that no test reaches the real
+  Claude Code by accident.
   """
 
-  use Boundary, top_level?: true, deps: [MonkeyPilot.ProcessConfig]
+  use Boundary, top_level?: true, deps: [MonkeyPilot.Command, MonkeyPilot.ProcessConfig]
 
   alias MonkeyPilot.ProcessConfig
 

@@ -1,12 +1,15 @@
-defmodule MonkeyPilot.AiTool.Command do
-  @moduledoc false
-  # Runs one program and returns what it printed, at its end or line by line.
-  #
-  # Everything that the program started stops when it ends. The program never outlives
-  # the process that called this. To stop a program early, end that process. This also
-  # holds when MonkeyPilot crashes, because the program's shell watches the connection to it.
-  #
-  # This keeps nothing the program printed, and logs none of it.
+defmodule MonkeyPilot.Command do
+  @moduledoc """
+  Runs one program and returns what it printed, at its end or line by line.
+
+  Everything that the program started stops when it ends. The program never outlives
+  the process that called this. To stop a program early, end that process. This also
+  holds when MonkeyPilot crashes, because the program's shell watches the connection to it.
+
+  This keeps nothing the program printed, and logs none of it.
+  """
+
+  use Boundary, top_level?: true, deps: []
 
   # Erlang starts each program in a process group of its own, with the id `$$`. The
   # part in parentheses waits for the port to close, and then stops the whole group. A
@@ -28,18 +31,15 @@ defmodule MonkeyPilot.AiTool.Command do
   # MonkeyPilot's own secrets, which no other program needs.
   @secrets ["SECRET_KEY_BASE", "RELEASE_COOKIE"]
 
-  # Where Claude Code keeps its sign-in, and which one it uses. Its other variables
-  # come from a Claude Code session that MonkeyPilot itself was started from.
-  @kept ~r/\ACLAUDE_(CONFIG_DIR|CODE_(OAUTH_TOKEN|USE_\w+|SKIP_\w+_AUTH))\z/
-
   @typedoc """
-    * `:folders` - the program's `PATH`
+    * `:env` - changes to MonkeyPilot's own environment. A `nil` removes a variable
     * `:time_limit_ms` - how long it may run
-    * `:cd` - the folder it starts in. The default is one outside any repo, because
-      Claude Code reads the settings of its folder
+    * `:cd` - the folder it starts in. The default is one outside any repo
   """
   @type option() ::
-          {:folders, [Path.t()]} | {:time_limit_ms, pos_integer()} | {:cd, Path.t()}
+          {:env, [{String.t(), String.t() | nil}]}
+          | {:time_limit_ms, pos_integer()}
+          | {:cd, Path.t()}
 
   @doc """
   Runs `executable` and returns everything it wrote to standard output, also when it
@@ -115,20 +115,14 @@ defmodule MonkeyPilot.AiTool.Command do
       :hide,
       args: ["-c", @script, "sh", executable | args],
       cd: Keyword.get_lazy(options, :cd, &System.tmp_dir!/0),
-      env: environment(Keyword.fetch!(options, :folders))
+      env: environment(Keyword.get(options, :env, []))
     ])
   end
 
-  defp environment(folders) do
-    path = folders |> Enum.join(":") |> String.to_charlist()
-
-    parent_session =
-      for {name, _value} <- System.get_env(),
-          String.starts_with?(name, "CLAUDE"),
-          not (name =~ @kept),
-          do: name
-
-    [{~c"PATH", path} | Enum.map(@secrets ++ parent_session, &{String.to_charlist(&1), false})]
+  defp environment(changes) do
+    for {name, value} <- changes ++ Enum.map(@secrets, &{&1, nil}) do
+      {String.to_charlist(name), if(value, do: String.to_charlist(value), else: false)}
+    end
   end
 
   defp collect(port, output, deadline) do

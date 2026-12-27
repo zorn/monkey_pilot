@@ -22,6 +22,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
   alias MonkeyPilot.AiTool
   alias MonkeyPilot.Browser
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.Repo
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.Release
@@ -306,7 +307,8 @@ defmodule MonkeyPilot.TestRuns.Runner do
 
   # The AI tool usually ends right after this.
   def handle_info({Walk, :finished}, state) do
-    _timer = Process.send_after(self(), :last_words_over, @last_words_ms)
+    last_words_ms = ProcessConfig.get(:last_words_ms, @last_words_ms)
+    _timer = Process.send_after(self(), :last_words_over, last_words_ms)
     {:noreply, %{state | finished?: true}}
   end
 

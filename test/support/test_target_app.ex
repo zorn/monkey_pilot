@@ -3,7 +3,8 @@ defmodule MonkeyPilot.TestTargetApp do
   A small web app to point the real browser at. It has LiveView pages, plain pages,
   and links that lead out of it.
 
-  `start/1` serves it on a free port of its own.
+  `start/0` serves it on a free port of its own. A test that calls `subscribe/0` hears from
+  the page, and `send_news/0` changes the page while nobody touches it.
   """
 
   use Boundary, top_level?: true, deps: [], check: [out: false]
@@ -14,7 +15,7 @@ defmodule MonkeyPilot.TestTargetApp do
 
     @impl Phoenix.LiveView
     def mount(_params, _session, socket) do
-      if connected?(socket), do: Process.send_after(self(), :late, 1_500)
+      if connected?(socket), do: MonkeyPilot.TestTargetApp.subscribe()
       {:ok, assign(socket, saved: nil, late?: false, count: 0)}
     end
 
@@ -37,7 +38,8 @@ defmodule MonkeyPilot.TestTargetApp do
     end
 
     @impl Phoenix.LiveView
-    def handle_info(:late, socket), do: {:noreply, assign(socket, late?: true)}
+    def handle_info(:news, socket), do: {:noreply, assign(socket, late?: true)}
+    def handle_info(:hanging, socket), do: {:noreply, socket}
 
     @impl Phoenix.LiveView
     def render(assigns) do
@@ -87,7 +89,15 @@ defmodule MonkeyPilot.TestTargetApp do
       <button onclick="console.warn('Only a warning')">Warn</button>
       <button onclick="setTimeout(() => { throw new Error('Thrown on purpose') })">Throw</button>
       <button onclick="fetch('/missing')">Fetch</button>
-      <button onclick="while (true) {}">Hang</button>
+      <button onclick="tellHanging(); while (true) {}">Hang</button>
+      <script>
+        // Waits for the answer, so the page hangs right after the test knows.
+        const tellHanging = () => {
+          const request = new XMLHttpRequest()
+          request.open("GET", "/hanging", false)
+          request.send()
+        }
+      </script>
       <button onclick="this.textContent = confirm('Are you sure?') ? 'Deleted' : 'Kept'">Delete</button>
       <button disabled>Disabled</button>
       <p style="margin-top: 2000px">Far down</p>
@@ -97,6 +107,12 @@ defmodule MonkeyPilot.TestTargetApp do
       <a href="/redirect">Redirect outside</a>
       <a href="/other" target="_blank">New tab</a>
       """)
+    end
+
+    @spec hanging(Plug.Conn.t(), map()) :: Plug.Conn.t()
+    def hanging(conn, _params) do
+      :ok = MonkeyPilot.TestTargetApp.tell(:hanging)
+      text(conn, "")
     end
 
     @spec framed(Plug.Conn.t(), map()) :: Plug.Conn.t()
@@ -188,6 +204,7 @@ defmodule MonkeyPilot.TestTargetApp do
       end
 
       get "/plain", Plain, :plain
+      get "/hanging", Plain, :hanging
       get "/redirect", Plain, :redirect_outside
       get "/framed", Plain, :framed
       get "/nested", Plain, :nested
@@ -208,6 +225,19 @@ defmodule MonkeyPilot.TestTargetApp do
     plug Plug.Session, @session
     plug MonkeyPilot.TestTargetApp.Router
   end
+
+  @doc "Sends the caller `:hanging` just before a page hangs."
+  @spec subscribe() :: :ok
+  def subscribe, do: Phoenix.PubSub.subscribe(MonkeyPilot.PubSub, "test_target_app")
+
+  @doc "Shows the late news on every open page."
+  @spec send_news() :: :ok
+  def send_news, do: tell(:news)
+
+  @doc false
+  @spec tell(atom()) :: :ok
+  def tell(message),
+    do: Phoenix.PubSub.broadcast(MonkeyPilot.PubSub, "test_target_app", message)
 
   @doc "Starts the app under the test's supervisor, and returns its URL."
   @spec start() :: String.t()

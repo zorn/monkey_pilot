@@ -13,9 +13,9 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   @behaviour MonkeyPilot.AiTool
 
   alias MonkeyPilot.AiTool
-  alias MonkeyPilot.AiTool.Command
   alias MonkeyPilot.AiTool.SettingsSession
   alias MonkeyPilot.AiTool.WalkSession
+  alias MonkeyPilot.Command
   alias MonkeyPilot.ProcessConfig
 
   # A folder that does not exist on this system is skipped.
@@ -37,6 +37,10 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   # answer within a second.
   @time_limit_ms 10_000
 
+  # Where Claude Code keeps its sign-in, and which one it uses. Its other variables
+  # come from a Claude Code session that MonkeyPilot itself was started from.
+  @kept ~r/\ACLAUDE_(CONFIG_DIR|CODE_(OAUTH_TOKEN|USE_\w+|SKIP_\w+_AUTH))\z/
+
   # For a session that suggests something.
   @session_time_limit_ms :timer.minutes(5)
 
@@ -55,7 +59,8 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
 
     with {:ok, executable, folders} <- find(),
          arguments = SettingsSession.arguments(login_shell()),
-         {:ok, output} <- Command.run(executable, arguments, [{:folders, folders} | options]) do
+         {:ok, output} <-
+           Command.run(executable, arguments, [{:env, environment(folders)} | options]) do
       SettingsSession.read(output)
     else
       :timed_out -> {:error, :time_limit}
@@ -66,7 +71,7 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   @impl AiTool
   def walk(walk) do
     case find() do
-      {:ok, executable, folders} -> WalkSession.run(walk, executable, folders)
+      {:ok, executable, folders} -> WalkSession.run(walk, executable, environment(folders))
       _not_found -> {:error, {:failed, nil}}
     end
   end
@@ -127,7 +132,17 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
 
   defp run(executable, args, folders) do
     limit = setting(:time_limit_ms, @time_limit_ms)
-    Command.run(executable, args, folders: folders, time_limit_ms: limit)
+    Command.run(executable, args, env: environment(folders), time_limit_ms: limit)
+  end
+
+  defp environment(folders) do
+    parent_session =
+      for {name, _value} <- System.get_env(),
+          String.starts_with?(name, "CLAUDE"),
+          not (name =~ @kept),
+          do: {name, nil}
+
+    [{"PATH", Enum.join(folders, ":")} | parent_session]
   end
 
   defp setting(key, default),

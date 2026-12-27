@@ -49,6 +49,14 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
     assert StandInApp.read_page(stand_in.port) == {:ok, "fresh"}
   end
 
+  test "a folder whose name ends in a space keeps it", ~M{tmp_dir} do
+    stand_in = StandInApp.create!(Path.join(tmp_dir, "bananas "))
+    target_app = target_app(stand_in)
+
+    assert target_app.folder == stand_in.folder
+    assert prepare(target_app).result == :ready
+  end
+
   describe "the commands" do
     test "run in the target app's folder, without MonkeyPilot's own variables", ~M{stand_in} do
       # Erlang sets this one for MonkeyPilot itself.
@@ -79,6 +87,21 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
 
       assert report.result == {:failed, :shell_not_found}
       assert report.steps == [stop: :not_reached, reset: :not_reached, start: :not_reached]
+    end
+
+    test "do not run when the login shell hangs, and nothing of it is left",
+         ~M{stand_in, tmp_dir} do
+      hanging = Path.join(tmp_dir, "hanging_shell")
+      pids = Path.join(stand_in.folder, "pids")
+      File.write!(hanging, "#!/bin/sh\nsleep 60 &\necho $$ $! >> '#{pids}'\nwait\n")
+      File.chmod!(hanging, 0o755)
+      ProcessConfig.put(:login_shell, hanging)
+      ProcessConfig.put(:login_shell_limit_ms, 3_000)
+      target_app = target_app(stand_in, %{"shell" => "no-such-shell"})
+
+      assert prepare(target_app).result == {:failed, :shell_not_found}
+      assert length(String.split(File.read!(pids))) == 2
+      StandInApp.wait_until(fn -> StandInApp.running(stand_in.folder) == [] end)
     end
 
     test "do not run when the folder is gone", ~M{stand_in} do
@@ -172,6 +195,23 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
       assert first -- second == first
     end
 
+    test "can end by itself just as the next one begins", ~M{stand_in} = context do
+      target_app = target_app(stand_in)
+      assert prepare(target_app).result == :ready
+      processes = StandInApp.running(stand_in.folder)
+
+      # Puts the end of the app right behind the request.
+      :ok = :sys.suspend(context.lifecycle)
+      preparing = Task.async(fn -> prepare(target_app) end)
+      wait_for_message(context.lifecycle, &match?({:"$gen_call", _from, {:prepare, _, _}}, &1))
+      StandInApp.kill(processes)
+      wait_for_message(context.lifecycle, &match?({_port, {:exit_status, _status}}, &1))
+      :ok = :sys.resume(context.lifecycle)
+
+      assert Task.await(preparing, 15_000).result == :ready
+      assert StandInApp.read_page(stand_in.port) == {:ok, "fresh"}
+    end
+
     test "is stopped when MonkeyPilot quits, even when it refuses", ~M{stand_in} do
       ProcessConfig.put(:stop_grace_ms, 500)
       command = "STUBBORN=1 " <> stand_in.attrs["start_command"]
@@ -217,6 +257,13 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
     assert length(StandInApp.running(stand_in.folder)) == 2
   end
 
+  defp wait_for_message(process, matches?) do
+    StandInApp.wait_until(fn ->
+      {:messages, messages} = Process.info(process, :messages)
+      Enum.any?(messages, matches?)
+    end)
+  end
+
   # Ends the lifecycle with no chance to clean up, and calls `meanwhile`. Then starts
   # it again, and returns once it has dealt with what it found.
   defp crash_and_relaunch(context, meanwhile \\ fn -> :ok end) do
@@ -246,11 +293,22 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
     end
 
     test "erases nothing when the reset did not start yet", ~M{stand_in} do
-      {:ok, preparation} = stand_in |> target_app() |> TargetApps.prepare()
+      # The app from before refuses to stop, so there is time to cancel.
+      ProcessConfig.put(:stop_grace_ms, 3_000)
+      command = "STUBBORN=1 " <> stand_in.attrs["start_command"]
+      target_app = target_app(stand_in, %{"start_command" => command})
+      assert prepare(target_app).result == :ready
+      data = Path.join(stand_in.folder, "data")
+      File.write!(data, "old")
+
+      {:ok, preparation} = TargetApps.prepare(target_app)
+      assert_receive {TargetApps, %Preparation{steps: [{:stop, :now} | _rest]}}, 15_000
       :ok = TargetApps.stop_preparing(preparation)
 
-      assert hd(reports(preparation)).result == :stopped
-      assert File.read!(Path.join(stand_in.folder, "data")) == "old"
+      [report | _earlier] = reports(preparation)
+      assert report.result == :stopped
+      assert report.steps == [stop: :stopped, reset: :not_reached, start: :not_reached]
+      assert File.read!(data) == "old"
     end
   end
 

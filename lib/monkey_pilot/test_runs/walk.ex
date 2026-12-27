@@ -34,6 +34,9 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   @over "The test run is over. Stop now."
 
+  # Any other reason why an action failed can quote the app, such as the address of a link.
+  @own_reasons [:unknown_ref, :timeout, :capture_failed, :closed]
+
   # `views` has the id of each action that took screenshots, the latest one first. The
   # persona knows them by their numbers, which count from 1.
   @enforce_keys [:run_id, :browser, :outline, :starter]
@@ -112,7 +115,8 @@ defmodule MonkeyPilot.TestRuns.Walk do
   defp run(:report_finding, %{expected_result: number} = finding, state) do
     {view, finding} = Map.pop!(finding, :view)
 
-    with :ok <- check_result(number, state),
+    with :ok <- check_reproduction(finding),
+         :ok <- check_result(number, state),
          {:ok, action_id} <- find_view(state.views, view) do
       finding = %{finding | step: finding.step || state.step}
       saved(Record.finding(state.run_id, finding, action_id), "Reported.", state)
@@ -154,6 +158,14 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   defp act(:press_key, %{key: key}, browser), do: Browser.press_key(browser, key)
   defp act(:wait, %{seconds: seconds}, browser), do: Browser.wait(browser, seconds)
+
+  # The report says for each bug whether it happened again.
+  defp check_reproduction(%{type: :bug, reproduction: :not_applicable}) do
+    {:error,
+     "A bug needs one of these as its reproduction: reproduced, tried_and_failed, or seen_once."}
+  end
+
+  defp check_reproduction(_finding), do: :ok
 
   defp check_result(number, state) do
     if number == nil or Enum.any?(state.outline.expected_results, &(&1.number == number)),
@@ -228,7 +240,13 @@ defmodule MonkeyPilot.TestRuns.Walk do
       end
 
     {:error,
-     "This did not work: #{action.error.message}#{move_on}\n\n#{view(state)}#{page(action)}"}
+     "This did not work#{reason(action.error)}#{move_on}\n\n#{view(state)}#{page(action)}"}
+  end
+
+  defp reason(%{reason: reason, message: message}) when reason in @own_reasons, do: ": #{message}"
+
+  defp reason(%{message: message}) do
+    ". The reason can quote the app.\n#{content(shorten(message, @longest_errors))}"
   end
 
   # A finding names its view, because a persona can report it some actions later.

@@ -50,6 +50,8 @@ defmodule MonkeyPilot.StandInApp do
   # As in a terminal that MonkeyPilot did not start.
   @env [{"MIX_ENV", nil}]
 
+  @ports 20_000..44_999
+
   @type t() :: %{folder: Path.t(), port: :inet.port_number(), attrs: %{String.t() => String.t()}}
 
   @doc "Creates a stand-in app in the folder `path`, with the `attrs` of its target app."
@@ -84,11 +86,22 @@ defmodule MonkeyPilot.StandInApp do
     File.chmod!(path, 0o755)
   end
 
+  # The app takes its port much later, and the system could give a port of its own choice
+  # to another program until then. These are below that range, no other test gets the same
+  # one, and another test run probably begins elsewhere.
   defp free_port do
-    {:ok, socket} = :gen_tcp.listen(0, ip: {127, 0, 0, 1})
-    {:ok, port} = :inet.port(socket)
-    :ok = :gen_tcp.close(socket)
-    port
+    start = :erlang.phash2(System.pid(), Range.size(@ports))
+    number = start + System.unique_integer([:positive, :monotonic])
+    port = Enum.at(@ports, rem(number, Range.size(@ports)))
+
+    case :gen_tcp.listen(port, ip: {127, 0, 0, 1}) do
+      {:ok, socket} ->
+        :ok = :gen_tcp.close(socket)
+        port
+
+      {:error, _in_use} ->
+        free_port()
+    end
   end
 
   @doc "Starts `./serve` the way a developer would, without MonkeyPilot, until the test ends."

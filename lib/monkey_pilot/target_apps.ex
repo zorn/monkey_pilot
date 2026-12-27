@@ -24,6 +24,7 @@ defmodule MonkeyPilot.TargetApps do
     top_level?: true,
     deps: [
       MonkeyPilot.AiTool,
+      MonkeyPilot.Command,
       MonkeyPilot.DataFolder,
       MonkeyPilot.ProcessConfig,
       MonkeyPilot.Repo
