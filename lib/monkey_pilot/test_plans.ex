@@ -51,6 +51,10 @@ defmodule MonkeyPilot.TestPlans do
   @spec get_test_plan!(integer() | String.t()) :: TestPlan.t()
   def get_test_plan!(id), do: Repo.get!(TestPlan, id)
 
+  @doc "Returns the test plan with this id, or `nil` when there is none."
+  @spec get_test_plan(integer()) :: TestPlan.t() | nil
+  def get_test_plan(id), do: Repo.get(TestPlan, id)
+
   @doc "Creates a test plan from an outline that the user fills in."
   @spec create_from_outline(TargetApp.t()) :: TestPlan.t()
   def create_from_outline(%TargetApp{id: target_app_id}) do
@@ -59,18 +63,28 @@ defmodule MonkeyPilot.TestPlans do
     test_plan
   end
 
-  @doc "Saves a new text for a test plan. Any text will do, even an empty one."
-  @spec update_text(TestPlan.t(), String.t()) :: TestPlan.t()
+  @doc """
+  Saves a new text for a test plan. Any text will do, even an empty one. It returns
+  `:error` when the test plan is gone, because another window can delete it any time.
+  """
+  @spec update_text(TestPlan.t(), String.t()) :: {:ok, TestPlan.t()} | :error
   def update_text(%TestPlan{} = test_plan, text) do
-    test_plan = test_plan |> Ecto.Changeset.change(text: text) |> Repo.update!()
-    :ok = broadcast()
-    test_plan
+    changeset = Ecto.Changeset.change(test_plan, text: text)
+
+    case Repo.update(changeset, stale_error_field: :id) do
+      {:ok, test_plan} ->
+        :ok = broadcast()
+        {:ok, test_plan}
+
+      {:error, _changeset} ->
+        :error
+    end
   end
 
-  @doc "Deletes a test plan."
+  @doc "Deletes a test plan. It is fine when it is gone already."
   @spec delete_test_plan(TestPlan.t()) :: :ok
   def delete_test_plan(%TestPlan{} = test_plan) do
-    _ = Repo.delete!(test_plan)
+    _ = Repo.delete!(test_plan, allow_stale: true)
     broadcast()
   end
 

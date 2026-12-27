@@ -38,6 +38,10 @@ defmodule MonkeyPilot.TargetApps do
   @spec get_target_app!(integer() | String.t()) :: TargetApp.t()
   def get_target_app!(id), do: Repo.get!(TargetApp, id)
 
+  @doc "Returns the target app with this id, or `nil` when there is none."
+  @spec get_target_app(integer()) :: TargetApp.t() | nil
+  def get_target_app(id), do: Repo.get(TargetApp, id)
+
   @doc "Returns a changeset for a form. It does not look at the folder."
   @spec change_target_app(TargetApp.t(), map()) :: Changeset.t()
   def change_target_app(%TargetApp{} = target_app, attrs \\ %{}) do
@@ -47,8 +51,8 @@ defmodule MonkeyPilot.TargetApps do
   @doc """
   Creates a target app and clears the draft.
 
-  The folder must pass `inspect_folder/1`. When it does not, the changeset has the
-  problem in the options of the `:folder` error, as `:problem`.
+  The folder must pass `inspect_folder/1`. When it does not, `folder_problem/1`
+  returns the problem in the changeset.
   """
   @spec create_target_app(map()) :: {:ok, TargetApp.t()} | {:error, Changeset.t()}
   def create_target_app(attrs) do
@@ -66,6 +70,36 @@ defmodule MonkeyPilot.TargetApps do
     result
   end
 
+  @doc """
+  Changes a target app that exists. Settings that `attrs` leaves out stay as they are,
+  also when they changed after `target_app` was loaded.
+
+  A new folder is checked as in `create_target_app/1`.
+  """
+  @spec update_target_app(TargetApp.t(), map()) :: {:ok, TargetApp.t()} | {:error, Changeset.t()}
+  def update_target_app(%TargetApp{id: id} = target_app, attrs) do
+    result =
+      (Repo.get(TargetApp, id) || target_app)
+      |> TargetApp.changeset(attrs)
+      |> check_folder()
+      # Another window can remove the target app at any time.
+      |> Repo.update(stale_error_field: :id)
+
+    with {:ok, _target_app} <- result, do: DataFolder.broadcast(@topic, {__MODULE__, :changed})
+    result
+  end
+
+  @doc """
+  Removes a target app with everything that MonkeyPilot keeps about it. Its folder and
+  its repo stay as they are.
+  """
+  @spec remove_target_app(TargetApp.t()) :: :ok
+  def remove_target_app(%TargetApp{} = target_app) do
+    # Another window can have removed it already.
+    _ = Repo.delete!(target_app, allow_stale: true)
+    DataFolder.broadcast(@topic, {__MODULE__, :changed})
+  end
+
   defp check_folder(changeset) do
     with {:ok, path} <- Changeset.fetch_change(changeset, :folder),
          {:error, problem} <- inspect_folder(path) do
@@ -74,6 +108,12 @@ defmodule MonkeyPilot.TargetApps do
       {:ok, %{folder: folder}} -> Changeset.put_change(changeset, :folder, folder)
       :error -> changeset
     end
+  end
+
+  @doc "Returns why the folder in a changeset was refused, or `nil` when it was not."
+  @spec folder_problem(Changeset.t()) :: Folder.problem() | nil
+  def folder_problem(%Changeset{errors: errors}) do
+    with {_message, options} <- errors[:folder], do: options[:problem]
   end
 
   @doc """

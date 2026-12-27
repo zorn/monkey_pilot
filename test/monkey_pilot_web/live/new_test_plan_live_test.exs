@@ -52,4 +52,13 @@ defmodule MonkeyPilotWeb.NewTestPlanLiveTest do
     |> visit(~p"/target-apps/#{target_app}/test-plans/new")
     |> refute_has("a", text: "Set up AI tool")
   end
+
+  test "closes when its target app is removed in another window", ~M{conn, target_app} do
+    session = visit(conn, ~p"/target-apps/#{target_app}/test-plans/new")
+    TargetApps.remove_target_app(target_app)
+
+    session
+    |> assert_has("h1", text: "Find the bugs before your users do")
+    |> assert_has("[role=alert]", text: "Flick was removed from MonkeyPilot.")
+  end
 end

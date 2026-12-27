@@ -12,7 +12,9 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PlanColumn do
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
-  attr :test_plan_path, :string, required: true
+  attr :test_plan_path, :string,
+    required: true,
+    doc: "`nil` dims the entry, for a test plan that is gone"
 
   attr :ask_first, :boolean,
     default: false,

@@ -1,11 +1,15 @@
 defmodule MonkeyPilotWeb.TestPlanLive do
   @moduledoc """
   The screen of one test plan, where the user edits it as Markdown.
+
+  Another window can remove the test plan, alone or with its target app. The screen
+  then closes, unless it holds an unsaved edit that the user may want to copy.
   """
   use MonkeyPilotWeb, :live_view
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
+  alias MonkeyPilotWeb.Frame
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -17,8 +21,9 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     {:ok,
      socket
      |> assign(:target_app, TargetApps.get_target_app!(test_plan.target_app_id))
-     |> assign(leaving_to: nil, deleting: false)
-     |> assign_saved(test_plan)}
+     |> assign(leaving_to: nil, deleting: false, removed: nil)
+     |> assign_saved(test_plan)
+     |> Frame.on_change(&refresh/1)}
   end
 
   @impl Phoenix.LiveView
@@ -34,7 +39,10 @@ defmodule MonkeyPilotWeb.TestPlanLive do
       ask_first={@unsaved}
     >
       <:column>
-        <Joystick.plan_column test_plan_path={~p"/test-plans/#{@test_plan}"} ask_first={@unsaved} />
+        <Joystick.plan_column
+          test_plan_path={if !@removed, do: ~p"/test-plans/#{@test_plan}"}
+          ask_first={@unsaved}
+        />
       </:column>
       <div class="flex flex-none items-start justify-between gap-6 border-b-3 border-line px-7 py-4.5">
         <div>
@@ -48,9 +56,17 @@ defmodule MonkeyPilotWeb.TestPlanLive do
             {gettext("line was met. Edit the plan here, in Markdown.")}
           </p>
         </div>
-        <Joystick.button phx-click={JS.push_focus() |> JS.push("ask_delete")}>
+        <Joystick.button
+          disabled={@removed != nil}
+          phx-click={JS.push_focus() |> JS.push("ask_delete")}
+        >
           {gettext("Delete test plan")}
         </Joystick.button>
+      </div>
+      <div :if={@removed} role="alert" class="flex-none border-b-3 border-line px-7 py-4.5">
+        <Joystick.message kind={:warn} title={removed_title(@removed, @target_app)}>
+          {gettext("Your edit can't be saved. Copy it if you want to keep it.")}
+        </Joystick.message>
       </div>
       <Joystick.markdown_editor
         id="test-plan-editor"
@@ -62,13 +78,16 @@ defmodule MonkeyPilotWeb.TestPlanLive do
         phx-submit="save"
       >
         <%!-- LiveView does not change the text of a field that has the focus. --%>
-        <Joystick.button disabled={!@unsaved} phx-click={JS.focus() |> JS.push("cancel")}>
+        <Joystick.button
+          disabled={!@unsaved or @removed != nil}
+          phx-click={JS.focus() |> JS.push("cancel")}
+        >
           {gettext("Cancel")}
         </Joystick.button>
         <Joystick.button
           type="submit"
           variant={if @unsaved, do: :main, else: :plain}
-          disabled={!@unsaved}
+          disabled={!@unsaved or @removed != nil}
         >
           {gettext("Save")}
         </Joystick.button>
@@ -76,14 +95,24 @@ defmodule MonkeyPilotWeb.TestPlanLive do
       <Joystick.dialog
         :if={@leaving_to}
         id="unsaved-edit"
-        title={gettext("Save your edit to this test plan?")}
+        title={
+          if @removed,
+            do: gettext("Leave without your edit?"),
+            else: gettext("Save your edit to this test plan?")
+        }
         on_cancel={JS.push("keep_editing")}
       >
-        <p>{gettext("If you discard it, the plan goes back to the last saved version.")}</p>
+        <p>
+          {if @removed,
+            do: gettext("The test plan is gone, so your edit can't be saved."),
+            else: gettext("If you discard it, the plan goes back to the last saved version.")}
+        </p>
         <:actions>
           <Joystick.button phx-click="keep_editing">{gettext("Keep editing")}</Joystick.button>
           <Joystick.button phx-click="discard_and_leave">{gettext("Discard")}</Joystick.button>
-          <Joystick.button variant={:main} phx-click="save_and_leave">{gettext("Save")}</Joystick.button>
+          <Joystick.button :if={!@removed} variant={:main} phx-click="save_and_leave">
+            {gettext("Save")}
+          </Joystick.button>
         </:actions>
       </Joystick.dialog>
       <Joystick.dialog
@@ -106,7 +135,11 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   @impl Phoenix.LiveView
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
   def handle_event("edit", %{"text" => text}, socket), do: {:noreply, assign(socket, :text, text)}
-  def handle_event("save", %{"text" => text}, socket), do: {:noreply, save(socket, text)}
+
+  def handle_event("save", %{"text" => text}, socket) do
+    {_result, socket} = save(socket, text)
+    {:noreply, socket}
+  end
 
   def handle_event("cancel", _params, socket) do
     {:noreply, assign(socket, :text, socket.assigns.test_plan.text)}
@@ -123,7 +156,10 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   def handle_event("discard_and_leave", _params, socket), do: {:noreply, leave(socket)}
 
   def handle_event("save_and_leave", _params, socket) do
-    {:noreply, socket |> save(socket.assigns.text) |> leave()}
+    case save(socket, socket.assigns.text) do
+      {:ok, socket} -> {:noreply, leave(socket)}
+      {:error, socket} -> {:noreply, socket}
+    end
   end
 
   def handle_event("ask_delete", _params, socket), do: {:noreply, assign(socket, :deleting, true)}
@@ -132,15 +168,56 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     {:noreply, assign(socket, :deleting, false)}
   end
 
-  def handle_event("delete", _params, socket) do
-    :ok = TestPlans.delete_test_plan(socket.assigns.test_plan)
-    {:noreply, push_navigate(socket, to: ~p"/target-apps/#{socket.assigns.target_app}")}
+  # Every window that shows the test plan leaves this screen in `refresh/1`, and so does
+  # this one. It has no edit to keep, because the user chose to delete it.
+  def handle_event("delete", _params, %{assigns: %{test_plan: test_plan}} = socket) do
+    :ok = TestPlans.delete_test_plan(test_plan)
+    {:noreply, assign(socket, :text, test_plan.text)}
+  end
+
+  defp refresh(%{assigns: %{target_app: before, test_plan: test_plan}} = socket) do
+    target_app = TargetApps.get_target_app(before.id)
+
+    cond do
+      target_app == nil -> close(socket, :target_app)
+      TestPlans.get_test_plan(test_plan.id) == nil -> close(socket, :test_plan)
+      true -> assign(socket, :target_app, target_app)
+    end
+  end
+
+  # The user knows already.
+  defp close(%{assigns: %{removed: removed}} = socket, removed), do: socket
+
+  defp close(%{assigns: %{text: text, test_plan: %{text: saved}}} = socket, removed)
+       when text != saved,
+       # An open question no longer fits.
+       do: assign(socket, removed: removed, leaving_to: nil, deleting: false)
+
+  defp close(socket, :target_app), do: Frame.leave_removed(socket, socket.assigns.target_app)
+
+  defp close(socket, :test_plan) do
+    socket
+    |> put_flash(:info, gettext("The test plan was deleted."))
+    # Going back would lead to a screen that is gone.
+    |> push_navigate(to: ~p"/target-apps/#{socket.assigns.target_app}", replace: true)
+  end
+
+  defp removed_title(:test_plan, _target_app) do
+    gettext("This test plan was deleted in another window")
+  end
+
+  defp removed_title(:target_app, target_app) do
+    gettext("%{name} was removed in another window", name: target_app.name)
   end
 
   defp leave(socket), do: push_navigate(socket, to: socket.assigns.leaving_to)
 
   defp save(socket, text) do
-    assign_saved(socket, TestPlans.update_text(socket.assigns.test_plan, text))
+    case TestPlans.update_text(socket.assigns.test_plan, text) do
+      {:ok, test_plan} -> {:ok, assign_saved(socket, test_plan)}
+      # The test plan is gone, so `refresh/1` is about to say so. The edit stays.
+      :error -> {:error, assign(socket, :text, text)}
+    end
   end
 
   defp assign_saved(socket, test_plan) do
