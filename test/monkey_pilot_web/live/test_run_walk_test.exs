@@ -172,11 +172,8 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     |> assert_has("p", text: "Bug: Saving gives no message")
 
     # The clock goes on although nothing happens.
-    [_all, clock] = Regex.run(~r/Running, (\d+:\d\d)/, html(session))
-
-    session
-    |> refute_has("nav a", text: "Add a to-do Running, #{clock}", timeout: 8_000)
-    |> assert_has("nav a", text: "Add a to-do Running, ")
+    before = clock(session)
+    StandInApp.wait_until(fn -> clock(session) != before end)
 
     send(first, :go_on)
     second = held(:second)
@@ -452,16 +449,19 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     end
   end
 
-  # What the screen shows now.
-  defp html(session) do
+  # How long the test run takes so far, as the frame shows it now.
+  defp clock(session) do
     test = self()
 
     unwrap(session, fn view ->
-      send(test, {:html, Phoenix.LiveViewTest.render(view)}) |> elem(1)
+      html = Phoenix.LiveViewTest.render(view)
+      send(test, {:html, html})
+      html
     end)
 
     assert_received {:html, html}
-    html
+    assert [_all, clock] = Regex.run(~r/Running, (\d+:\d\d)/, html)
+    clock
   end
 
   defp clicks(count, ref), do: List.duplicate({"click", %{ref: ref}}, count)
@@ -525,7 +525,8 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
          ~M{conn, test_plan, test_runs} do
       session = run(conn, test_plan, @some ++ [result(1, "met"), hold(:held)])
       ai_tool = held(:held)
-      [{_id, runner, _type, _modules}] = DynamicSupervisor.which_children(test_runs)
+      children = DynamicSupervisor.which_children(test_runs)
+      {_id, runner, _type, _modules} = List.keyfind(children, [MonkeyPilot.TestRuns.Runner], 3)
       %{walk: walk, browser: browser} = :sys.get_state(runner)
 
       Process.exit(walk, :kill)
@@ -629,9 +630,10 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
   test "a run that the persona finished ends soon, although its AI tool never does",
        ~M{conn, test_plan} do
     ProcessConfig.put(:last_words_ms, 200)
-    finish = [result(1, "met"), result(2, "met"), result(3, "met"), {"finish_run", %{}}]
+    results = for number <- 1..3, do: result(number, "met")
+    calls = results ++ [{"finish_run", %{}}, hold(:held)]
 
-    session = run(conn, test_plan, finish ++ [hold(:held)])
+    session = run(conn, test_plan, calls)
     assert_ends(held(:held))
     assert_has(session, "h1", [text: "All 3 expected results met. No bugs."] ++ @wait)
   end

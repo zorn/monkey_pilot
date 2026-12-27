@@ -6,9 +6,13 @@ defmodule MonkeyPilot.TestRuns.PlanOutlineTest do
   # The titles of the steps, and each expected result with the number of its step.
   defp outline(text) do
     %{steps: steps, expected_results: results} = PlanOutline.parse(text)
-    assert Enum.map(steps, & &1.number) == Enum.to_list(1..length(steps)//1)
-    assert Enum.map(results, & &1.number) == Enum.to_list(1..length(results)//1)
+    assert_counted(steps)
+    assert_counted(results)
     {Enum.map(steps, & &1.title), Enum.map(results, &{&1.step, &1.text})}
+  end
+
+  defp assert_counted(items) do
+    assert Enum.map(items, & &1.number) == Enum.to_list(1..length(items)//1)
   end
 
   for line <- [
