@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Before removing a target app</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="group"><a class="target on" href="TargetApp.html" aria-current="page">Flick</a>
+<a class="plan" href="Plan.html">Draft, edit, and publish a ballot<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="#">Vote on a ballot<span class="st">All met</span></a>
+<a class="plan" href="#">Close a ballot and share the results<span class="st">Never run</span></a>
+<a class="plan" href="NewPlan.html">New test plan</a></div><div class="group"><a class="target" href="Demo.html">Remember the Bananas</a>
+<a class="plan" href="DemoPlan.html">Add and finish a to-do<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="DemoLists.html">Organize to-dos into lists<span class="st">All met</span></a>
+<a class="plan" href="DemoDate.html">Finish a to-do on a specific date<span class="st">Never run</span></a></div><a class="low" href="PickFolder.html">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page tight">
+<h1>Flick</h1>
+<p class="quiet">Changes are saved as you make them.</p>
+<div class="folder"><b>~/code/flick</b><button class="btn" type="button">Choose another folder</button></div>
+<div class="row"><label for="f-name">Name</label><div><span class="fld"><input id="f-name" type="text" value="Flick"></span></div></div>
+<div class="row"><label for="f-url">URL</label><div><span class="fld"><input id="f-url" type="text" value="http://localhost:4010"></span><span class="help">Only addresses on this computer.</span></div></div>
+<div class="row"><label for="f-branch">Expected branch</label><div><span class="fld"><input id="f-branch" type="text" value="main"></span></div></div>
+<h2 class="gap">Before every run, MonkeyPilot stops, resets, and starts the app</h2>
+<div class="row"><label for="f-shell">Shell</label><div><span class="fld"><input id="f-shell" type="text" value="fish"></span></div></div>
+<div class="row"><label for="f-start">Start command</label><div><span class="fld"><input id="f-start" type="text" value="PORT=4010 mix phx.server"></span></div></div>
+<div class="row"><label for="f-reset">Reset command</label><div><span class="fld"><input id="f-reset" type="text" value="mix ecto.reset"></span><span class="help">This erases the local data of the app.</span></div></div>
+<div class="row"><label for="f-state">Starting state</label><div><span class="fld"><input id="f-state" type="text" value="Sample ballots from the seed file. No accounts."></span><span class="help">What the app looks like right after a reset.</span></div></div>
+<div class="acts"><button class="btn" type="button">Test commands</button><button class="btn" type="button" onClick="{{askDelete}}">Remove target app</button></div>
+</div></main><sc-if value="{{deleting}}"><div class="veil"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleting-t"><h2 id="deleting-t">Remove Flick from MonkeyPilot?</h2><p>This deletes its 3 test plans and 38 runs, with their reports, screenshots, and videos. <b>Includes 6 labeled runs.</b></p><p class="quiet">You can't undo it. Your repo is not touched.</p><div class="acts end"><button class="btn" type="button" onClick="{{closeAsk}}">Cancel</button><button class="btn stop" type="button">Remove target app</button></div></div></div></sc-if></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { deleting: true }; }
+renderVals() { return { deleting: this.state.deleting, askDelete: () => this.setState({ deleting: true }), closeAsk: () => this.setState({ deleting: false }) }; }
+}
+</script>
+</body>
+</html>

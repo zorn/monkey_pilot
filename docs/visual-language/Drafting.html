@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>A test plan being drafted</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="group"><a class="target" href="#">Flick</a>
+<a class="plan on" href="#" aria-current="page">Draft, edit, and publish a ballot<span class="st">Drafting</span></a>
+<a class="plan" href="NewPlan.html">New test plan</a></div><div class="group"><a class="target" href="Demo.html">Remember the Bananas</a>
+<a class="plan" href="DemoPlan.html">Add and finish a to-do<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="DemoLists.html">Organize to-dos into lists<span class="st">All met</span></a>
+<a class="plan" href="DemoDate.html">Finish a to-do on a specific date<span class="st">Never run</span></a></div><a class="low" href="PickFolder.html">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page"><h1>Drafting "Draft, edit, and publish a ballot"</h1><p>Your AI tool is reading the repo and writing the plan. You can leave this screen while it works.</p><div class="line now"><span><b>Now:</b> reading how a ballot is published</span></div><div class="acts"><a class="btn" href="NewPlan.html">Stop drafting</a><a class="link skip" href="DraftReady.html">Skip ahead to the finished draft (prototype only)</a></div></div></main></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

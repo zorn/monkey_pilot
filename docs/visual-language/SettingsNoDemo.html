@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Settings without the demo</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="group"><a class="target" href="TargetApp.html">Flick</a>
+<a class="plan" href="Plan.html">Draft, edit, and publish a ballot<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="#">Vote on a ballot<span class="st">All met</span></a>
+<a class="plan" href="#">Close a ballot and share the results<span class="st">Never run</span></a>
+<a class="plan" href="NewPlan.html">New test plan</a></div><a class="low" href="PickFolder.html">Add target app</a><div class="foot"><a class="low on" href="Settings.html" aria-current="page">Settings</a></div></nav><main class="main"><sc-if value="{{onMain}}"><div class="stack page"><div><h1>Settings</h1><p class="quiet">These apply to every target app. Changes are saved as you make them.</p></div>
+<section class="section"><h2>AI tool</h2><div class="folder"><p><b>Claude Code</b><br>Installed on this computer and signed in.</p><a class="btn" href="AiTool.html">Change AI tool</a></div></section>
+<section class="section"><h2>Run limits</h2><p>A run stops itself when it reaches either limit, and still leaves a report.</p><div class="row"><label for="s-time">Minutes</label><div class="short"><span class="fld"><input id="s-time" type="text" value="10"></span></div></div><div class="row"><label for="s-usage">Usage, in dollars</label><div class="short"><span class="fld"><input id="s-usage" type="text" value="5.00"></span><span class="help">Estimated at list price. If your AI tool runs on a subscription, this is not a charge.</span></div></div></section>
+<section class="section"><h2>Disk space</h2><p><b>{{total}} MB</b> in {{runs}} runs. MonkeyPilot keeps every run until you remove it.</p><div class="use"><sc-for list="{{apps}}" as="a"><div><span>{{a.name}}</span><span>{{a.runs}} runs</span><span>{{a.mb}} MB</span></div></sc-for></div>
+<div class="acts"><button class="btn" type="button" onClick="{{open}}">Clean up disk space</button><button class="btn" type="button">Show in Finder</button></div></section>
+<sc-if value="{{noDemo}}"><section class="section"><h2>Demo</h2><p>You removed Remember the Bananas. Restoring it brings back a fresh copy, with its test plans and sample reports.</p><div><a class="btn" href="Settings.html">Restore Remember the Bananas</a></div></section></sc-if></div></sc-if><sc-if value="{{onPage}}"><div class="stack page"><div><button class="btn" type="button" onClick="{{toMain}}">&lsaquo; Settings</button></div>
+<div><h1>Clean up disk space</h1><p>Choose the runs to remove. The oldest are first. MonkeyPilot is using {{total}} MB for {{runs}} runs.</p></div>
+<div class="folder"><button class="link" type="button" onClick="{{pickOld}}">Select all older than 90 days</button><sc-if value="{{ready}}"><button class="link" type="button" onClick="{{clear}}">Clear selection</button></sc-if></div>
+<div class="picks"><sc-for list="{{rows}}" as="o"><label class="pick"><input type="checkbox" checked="{{o.on}}" onChange="{{o.pick}}"><span>{{o.plan}}<span class="small">{{o.from}}</span></span><span class="quiet">{{o.mb}} MB</span></label></sc-for></div>
+<div><button class="link" type="button">Show {{more}} more runs</button></div>
+<div class="sticky"><span>{{picked}}</span><sc-if value="{{ready}}"><button class="btn" type="button" onClick="{{confirm}}">Remove</button></sc-if><sc-if value="{{notReady}}"><button class="btn" type="button" disabled>Remove</button></sc-if></div></div></sc-if><sc-if value="{{sure}}"><div class="veil"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="sure-t"><h2 id="sure-t">{{sureTitle}}</h2><p>This frees {{mb}} MB. <sc-if value="{{hasLabeled}}"><b>{{labeled}}</b></sc-if></p><p class="quiet">Removing a run deletes its report, screenshots, and video. You can't undo it. Your test plans stay.</p><div class="acts end"><button class="btn" type="button" onClick="{{goBack}}">Cancel</button><button class="btn stop" type="button" onClick="{{remove}}">{{doText}}</button></div></div></div></sc-if></main></div>
+</template>
+<script type="text/plain" data-logic>
+const LIST = [['Draft, edit, and publish a ballot', 'Flick, Aug 14, v1.0', 12], ['Vote on a ballot', 'Flick, Aug 14, v1.0', 11], ['Draft, edit, and publish a ballot', 'Flick, Aug 29, no label', 13], ['Draft, edit, and publish a ballot', 'Flick, Sep 3, no label', 12], ['Vote on a ballot', 'Flick, Sep 3, no label', 12], ['Draft, edit, and publish a ballot', 'Flick, Sep 10, v1.1', 13], ['Vote on a ballot', 'Flick, Sep 10, v1.1', 11], ['Add and finish a to-do', 'Remember the Bananas, sample run', 10]];
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = {"page": false, "sure": false, "picked": [], "gone": [], "noDemo": true}; }
+renderVals() {
+const s = this.state, set = (x) => () => this.setState(x);
+const add = (ids) => ids.reduce((t, i) => t + LIST[i][2], 0), demo = s.gone.filter((i) => i === 7), flick = s.gone.filter((i) => i !== 7);
+const n = s.picked.length, mb = add(s.picked), lab = s.picked.filter((i) => LIST[i][1].includes(', v')).length;
+const apps = [{ name: 'Flick', runs: 38 - flick.length, mb: 460 - add(flick) }, { name: 'Remember the Bananas', runs: 2 - demo.length, mb: 20 - add(demo) }].filter((a, i) => i === 0 || !s.noDemo);
+const rows = LIST.map(([plan, from, size], i) => ({ id: i, plan, from, mb: size, on: s.picked.includes(i), pick: set({ picked: s.picked.includes(i) ? s.picked.filter((x) => x !== i) : [...s.picked, i] }) })).filter((r) => !s.gone.includes(r.id) && !(s.noDemo && r.id === 7));
+const sumOf = (k) => apps.reduce((t, a) => t + a[k], 0), runs = sumOf('runs'), word = n === 1 ? ' run' : ' runs';
+return {
+apps, runs, total: sumOf('mb'), noDemo: s.noDemo, rows, more: runs - rows.length, mb,
+pickOld: set({ picked: [...new Set([...s.picked, ...rows.map((r) => r.id).filter((i) => i !== 7)])] }), clear: set({ picked: [] }),
+onMain: !s.page, onPage: s.page, open: set({ page: true, picked: [] }), toMain: set({ page: false, picked: [] }),
+ready: n > 0, notReady: n === 0, picked: n ? n + ' selected, ' + mb + ' MB' : 'Nothing selected',
+sure: s.sure, confirm: set({ sure: true }), goBack: set({ sure: false }),
+sureTitle: n === 1 ? 'Remove this run?' : 'Remove these ' + n + ' runs?', doText: 'Remove ' + n + word,
+hasLabeled: lab > 0, labeled: lab === 1 ? 'Includes 1 labeled run.' : 'Includes ' + lab + ' labeled runs.',
+remove: set({ sure: false, gone: [...s.gone, ...s.picked], picked: [] })
+};
+}
+}
+</script>
+</body>
+</html>

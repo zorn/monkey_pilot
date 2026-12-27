@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Status labels</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app labels"><h1>What the line under a test plan can say</h1><ul><li><div class="plan">Vote on a ballot<span class="st">Drafting</span></div><span>Your AI tool is writing the plan.</span></li><li><div class="plan">Vote on a ballot<span class="st">Never run</span></div><span>No run of this plan yet.</span></li><li><div class="plan">Vote on a ballot<span class="st">Needs a rerun</span></div><span>The plan was edited after its last run.</span></li><li><div class="plan">Vote on a ballot<span class="st">Running, 0:41</span></div><span>A run is in progress. While it starts, this says Getting ready.</span></li><li><div class="plan">Vote on a ballot<span class="st">All met</span></div><span>Every expected result was met, with no bugs.</span></li><li><div class="plan">Vote on a ballot<span class="st">All met, 1 bug</span></div><span>Every expected result was met, but the run found a bug.</span></li><li><div class="plan">Vote on a ballot<span class="st">1 of 3 not met, 2 bugs</span></div><span>At least one expected result was not met.</span></li><li><div class="plan">Vote on a ballot<span class="st">Stopped, 2 of 3 not reached</span></div><span>The run hit a limit, or someone stopped it.</span></li><li><div class="plan">Vote on a ballot<span class="st">Failed</span></div><span>The run broke, such as when a start command did not work.</span></li></ul></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>New test plan</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="group"><a class="target" href="#">Flick</a>
+<a class="plan on" href="NewPlan.html" aria-current="page">New test plan</a></div><div class="group"><a class="target" href="Demo.html">Remember the Bananas</a>
+<a class="plan" href="DemoPlan.html">Add and finish a to-do<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="DemoLists.html">Organize to-dos into lists<span class="st">All met</span></a>
+<a class="plan" href="DemoDate.html">Finish a to-do on a specific date<span class="st">Never run</span></a></div><a class="low" href="PickFolder.html">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page tight"><h1>New test plan</h1><p>A test plan describes one crucial flow in your app, with steps and what to expect. MonkeyPilot follows it on every run.</p><h2 class="gap">Suggested from the repo</h2><p class="quiet">Pick a flow, and your AI tool drafts the plan. You review it before the first run.</p><div class="card"><div><h2>Draft, edit, and publish a ballot</h2><p>An organizer prepares a ballot and opens it for voting.</p></div><a class="btn" href="Drafting.html">Draft plan</a></div><div class="card"><div><h2>Vote on a ballot</h2><p>A voter ranks the answers and submits.</p></div><a class="btn" href="Drafting.html">Draft plan</a></div><div class="card"><div><h2>Close a ballot and share the results</h2><p>An organizer ends voting and shows who won.</p></div><a class="btn" href="Drafting.html">Draft plan</a></div><div><button class="btn" type="button">Suggest others</button></div><div class="cut"><div class="card"><div><h2>Write your own</h2><p>Start from an outline and fill it in.</p></div><button class="btn" type="button">Write plan</button></div></div></div></main></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

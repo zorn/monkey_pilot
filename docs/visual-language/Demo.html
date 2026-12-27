@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The demo target app</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="group"><a class="target" href="TargetApp.html">Flick</a>
+<a class="plan" href="Plan.html">Draft, edit, and publish a ballot<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="#">Vote on a ballot<span class="st">All met</span></a>
+<a class="plan" href="#">Close a ballot and share the results<span class="st">Never run</span></a>
+<a class="plan" href="NewPlan.html">New test plan</a></div><div class="group"><a class="target on" href="Demo.html" aria-current="page">Remember the Bananas</a>
+<a class="plan" href="DemoPlan.html">Add and finish a to-do<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="DemoLists.html">Organize to-dos into lists<span class="st">All met</span></a>
+<a class="plan" href="DemoDate.html">Finish a to-do on a specific date<span class="st">Never run</span></a></div><a class="low" href="PickFolder.html">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page"><h1>Remember the Bananas</h1><p>A sample to-do app with bugs planted in it. MonkeyPilot runs it for you, so there is nothing to set up.</p><p>It comes with three test plans. Read the finished reports, or run a plan yourself.</p><div class="cut"><button class="btn" type="button" onClick="{{askDelete}}">Remove the demo</button></div></div></main><sc-if value="{{deleting}}"><div class="veil"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="deleting-t"><h2 id="deleting-t">Remove Remember the Bananas?</h2><p>This deletes its test plans and runs, including any edits and runs of your own.</p><p class="quiet">You can restore a fresh copy later from Settings.</p><div class="acts end"><button class="btn" type="button" onClick="{{closeAsk}}">Cancel</button><a class="btn stop" href="MainNoDemo.html">Remove the demo</a></div></div></div></sc-if></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { deleting: false }; }
+renderVals() { return { deleting: this.state.deleting, askDelete: () => this.setState({ deleting: true }), closeAsk: () => this.setState({ deleting: false }) }; }
+}
+</script>
+</body>
+</html>

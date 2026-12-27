@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Getting started without the demo</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="gs on"><a href="#" aria-current="page">Getting started</a><a class="cls" href="AddTargetAppNoAi.html" aria-label="Dismiss Getting started">&times;</a></div><a class="low" href="AddTargetAppNoAi.html">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page tight">
+<h1>Find the bugs before your users do</h1>
+<p class="lead">MonkeyPilot walks your app before each release and reports what broke.</p>
+<ol class="steps-list"><li>You write a test plan in plain English, or have AI draft one.</li><li>MonkeyPilot follows the plan in your running app.</li><li>You get a report with bugs, screenshots, and a video.</li></ol>
+<div class="card"><div><h2>Restore the demo</h2><p>Remember the Bananas is a sample to-do app with bugs planted in it. It comes with finished reports to read.</p></div><a class="btn" href="Main.html">Restore Remember the Bananas</a></div><div class="card"><div><h2>Set up your AI tool</h2><p>MonkeyPilot uses it to walk your app and write the report.</p></div><a class="btn pri" href="AiTool.html">Set up</a></div>
+<div class="card"><div><h2>Test your own app</h2><p>Pick an app in a Git repo on this computer.</p><p class="small">Set up your AI tool first.</p></div><button class="btn" type="button" disabled>Add target app</button></div>
+</div><div class="airfield"></div></main></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

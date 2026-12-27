@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Add target app, no folder yet</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="group"><a class="target" href="Demo.html">Remember the Bananas</a>
+<a class="plan" href="DemoPlan.html">Add and finish a to-do<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="DemoLists.html">Organize to-dos into lists<span class="st">All met</span></a>
+<a class="plan" href="DemoDate.html">Finish a to-do on a specific date<span class="st">Never run</span></a></div><a class="low on" href="PickFolder.html" aria-current="page">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page tight">
+<h1>Add target app</h1>
+<p class="quiet">Pick the folder of an app in a Git repo on this computer. Your AI tool then reads the repo and suggests the rest.</p>
+<div class="folder"><b>No folder picked</b><a class="btn" href="AddTargetApp.html">Choose folder</a></div>
+<div class="row"><label for="f-name">Name</label><div><span class="fld"><input id="f-name" type="text" value=""></span><span class="help">Taken from the folder name. Change it to anything you like.</span></div></div>
+<div class="row"><label for="f-url">URL</label><div><span class="fld"><input id="f-url" type="text" value=""></span><span class="help">Only addresses on this computer.</span></div></div>
+<div class="row"><label for="f-branch">Expected branch</label><div><span class="fld"><input id="f-branch" type="text" value="main"></span></div></div>
+<h2 class="gap">Before every run, MonkeyPilot stops, resets, and starts the app</h2>
+<div class="row"><label for="f-shell">Shell</label><div><span class="fld"><input id="f-shell" type="text" value=""></span></div></div>
+<div class="row"><label for="f-start">Start command</label><div><span class="fld"><input id="f-start" type="text" value=""></span></div></div>
+<div class="row"><label for="f-reset">Reset command</label><div><span class="fld"><input id="f-reset" type="text" value=""></span><span class="help">This erases the local data of the app.</span></div></div>
+<div class="row"><label for="f-state">Starting state</label><div><span class="fld"><input id="f-state" type="text" value=""></span><span class="help">What the app looks like right after a reset.</span></div></div>
+<div class="acts"><button class="btn" type="button" disabled>Test commands</button><button class="btn pri" type="button" disabled>Create target app</button></div>
+</div></main></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
