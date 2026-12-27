@@ -10,7 +10,7 @@ mix test --only browser
 
 The first run downloads about 370 MB, and later runs use the same files. Run the suite after a change to `MonkeyPilot.Browser` or its modules, after a change to the JavaScript of the test plan editor, and after an upgrade of `playwright_ex`.
 
-The tests of the browser are in `test/monkey_pilot/browser/chromium_test.exs`. The app that they test is `MonkeyPilot.TestTargetApp`. The tests of the editor are in `test/monkey_pilot_web/browser/`, and `MonkeyPilot.AppServer` serves MonkeyPilot's own screens to them. Both servers are in `test/support/`, and each runs on a free port of its own.
+The tests of the browser are in `test/monkey_pilot/browser/chromium_test.exs`. The app that they test is `MonkeyPilot.TestTargetApp`. The tests of the editor are in `test/monkey_pilot_web/browser/`, and `MonkeyPilot.AppServer` serves MonkeyPilot's own screens to them. Both servers are in `test/support/`, and each runs on a free port of its own. Give each module that opens the real browser `group: :browser`, so that no two of them run at the same time.
 
 ## Where the browser lives
 

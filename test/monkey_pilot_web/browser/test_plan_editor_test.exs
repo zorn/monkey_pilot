@@ -7,7 +7,9 @@ defmodule MonkeyPilotWeb.Browser.TestPlanEditorTest do
   See `docs/browser-tests.md`.
   """
 
-  use MonkeyPilot.DataCase, async: true
+  # A test of the browser counts, and even kills, every browser that this run has open. So
+  # no two modules that open one may overlap.
+  use MonkeyPilot.DataCase, async: true, group: :browser
 
   alias MonkeyPilot.AppServer
   alias MonkeyPilot.Browser
