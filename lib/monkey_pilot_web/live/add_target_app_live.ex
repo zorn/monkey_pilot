@@ -138,12 +138,10 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
   end
 
   defp assign_form(socket, attrs, changeset) do
-    problem =
-      case changeset.errors[:folder] do
-        {_message, options} -> options[:problem]
-        nil -> nil
-      end
-
-    assign(socket, attrs: attrs, form: to_form(changeset), folder_problem: problem)
+    assign(socket,
+      attrs: attrs,
+      form: to_form(changeset),
+      folder_problem: TargetApps.folder_problem(changeset)
+    )
   end
 end

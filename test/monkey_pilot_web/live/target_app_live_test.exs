@@ -1,0 +1,145 @@
+defmodule MonkeyPilotWeb.TargetAppLiveTest do
+  use MonkeyPilotWeb.FeatureCase, async: true
+
+  alias MonkeyPilot.GitRepo
+
+  @not_local "Use an address on this computer, such as http://localhost:4000."
+  @missing "There is no folder at this path."
+
+  setup ~M{conn, tmp_dir} do
+    repo = GitRepo.create!(Path.join(tmp_dir, "flick"))
+
+    session =
+      conn
+      |> visit(~p"/target-apps/new")
+      |> choose_folder(repo, "Choose folder")
+      |> fill_in("URL", with: "http://localhost:4010")
+      |> click_button("Create target app")
+      |> assert_has("h1", text: "flick")
+
+    {:ok, repo: repo, session: session}
+  end
+
+  defp choose_folder(session, folder, button \\ "Choose another folder") do
+    session
+    |> click_button(button)
+    |> fill_in("Folder", with: folder)
+    |> click_button("Use this folder")
+  end
+
+  # Opens the target app in a window of its own.
+  defp open(conn, name \\ "flick"), do: conn |> visit(~p"/") |> click_link(name)
+
+  describe "changing a setting" do
+    test "saves it at once", ~M{conn, session} do
+      session
+      |> assert_has("p", text: "Changes are saved as you make them.")
+      |> fill_in("Name", with: "Flick Ballots")
+      |> fill_in("URL", with: "http://localhost:4020")
+      |> fill_in("Expected branch", with: "stable")
+      |> fill_in("Shell", with: "fish")
+      |> fill_in("Start command", with: "PORT=4020 mix phx.server")
+      |> fill_in("Reset command", with: "mix ecto.reset")
+      |> fill_in("Starting state", with: "Sample ballots.")
+
+      conn
+      |> open("Flick Ballots")
+      |> assert_has("h1", text: "Flick Ballots")
+      |> assert_has("input", label: "Name", value: "Flick Ballots")
+      |> assert_has("input", label: "URL", value: "http://localhost:4020")
+      |> assert_has("input", label: "Expected branch", value: "stable")
+      |> assert_has("input", label: "Shell", value: "fish")
+      |> assert_has("input", label: "Start command", value: "PORT=4020 mix phx.server")
+      |> assert_has("input", label: "Reset command", value: "mix ecto.reset")
+      |> assert_has("input", label: "Starting state", value: "Sample ballots.")
+    end
+
+    test "explains an invalid value, and saves the other settings anyway", ~M{conn, session} do
+      session
+      |> fill_in("URL", with: "https://example.com")
+      |> assert_has(".joystick-mistake", text: @not_local)
+      |> fill_in("Shell", with: "fish")
+      |> assert_has("input", label: "URL", value: "https://example.com")
+      |> assert_has(".joystick-mistake", text: @not_local)
+
+      conn
+      |> open()
+      |> assert_has("input", label: "URL", value: "http://localhost:4010")
+      |> assert_has("input", label: "Shell", value: "fish")
+      |> refute_has(".joystick-mistake")
+
+      session
+      |> fill_in("URL", with: "http://localhost:4020")
+      |> refute_has(".joystick-mistake")
+
+      conn |> open() |> assert_has("input", label: "URL", value: "http://localhost:4020")
+    end
+
+    test "shows in another window, which keeps its own mistake", ~M{conn, session} do
+      other = conn |> open() |> fill_in("URL", with: "https://example.com")
+
+      session |> fill_in("Name", with: "Ballots") |> fill_in("Shell", with: "fish")
+
+      other
+      |> assert_has("h1", text: "Ballots")
+      |> assert_has("input", label: "Name", value: "Ballots")
+      |> assert_has("p", text: "Still missing: start command, reset command.")
+      |> assert_has("input", label: "URL", value: "https://example.com")
+      |> assert_has(".joystick-mistake", text: @not_local)
+    end
+  end
+
+  describe "the folder" do
+    test "can be another one, and the other settings stay",
+         ~M{conn, repo, session, tmp_dir} do
+      other = open(conn)
+      moved = Path.join(tmp_dir, "ballots")
+      File.rename!(repo, moved)
+
+      session |> choose_folder(moved) |> assert_has("b", text: "ballots")
+
+      assert_has(other, "b", text: "ballots")
+
+      conn
+      |> open()
+      |> assert_has("b", text: "ballots")
+      |> assert_has("input", label: "Name", value: "flick")
+      |> assert_has("input", label: "URL", value: "http://localhost:4010")
+    end
+
+    test "is refused with a reason outside a Git repo, and not saved", ~M{conn, session} do
+      session
+      |> choose_folder(GitRepo.outside_any_repo!())
+      |> assert_has(".joystick-mistake", text: "This folder is not in a Git repo.")
+
+      conn |> open() |> assert_has("b", text: "flick")
+    end
+
+    test "that is missing is said so, until the user chooses where it is now",
+         ~M{conn, repo, tmp_dir} do
+      moved = Path.join(tmp_dir, "ballots")
+      File.rename!(repo, moved)
+      other = conn |> open() |> assert_has(".joystick-mistake", text: @missing)
+
+      conn
+      |> open()
+      |> assert_has(".joystick-mistake", text: @missing)
+      |> click_button("Choose another folder")
+      |> click_button("Cancel")
+      |> assert_has(".joystick-mistake", text: @missing)
+      |> choose_folder(moved)
+      |> assert_has("b", text: "ballots")
+      |> refute_has(".joystick-mistake")
+
+      refute_has(other, ".joystick-mistake")
+    end
+
+    test "that was missing is fine once it is back and chosen again", ~M{conn, repo} do
+      File.rename!(repo, repo <> "-moved")
+      session = conn |> open() |> assert_has(".joystick-mistake", text: @missing)
+      File.rename!(repo <> "-moved", repo)
+
+      session |> choose_folder(repo) |> refute_has(".joystick-mistake")
+    end
+  end
+end
