@@ -47,7 +47,7 @@ defmodule Storybook.Elements.Option do
           description: "Installed on this computer, but not signed in.",
           checked: true
         },
-        slots: ["<p>Sign in from a terminal, and then check again.</p>"]
+        slots: ["<:more><p>Sign in from a terminal, and then check again.</p></:more>"]
       }
     ]
   end

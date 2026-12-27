@@ -5,7 +5,7 @@ defmodule MonkeyPilotWeb.Joystick.Elements.Option do
   Give every option of a group the same `name`, and put them next to each other in
   an element with `role="radiogroup"`. Neighbors then share the line between them.
 
-  Whatever goes inside sits below the description. It is not part of the label, so
+  The `more` slot sits below the description. It is not part of the label, so
   the user can select its text.
   """
 
@@ -22,7 +22,7 @@ defmodule MonkeyPilotWeb.Joystick.Elements.Option do
   attr :checked, :boolean, default: false
   attr :disabled, :boolean, default: false
 
-  slot :inner_block, doc: "More about the option, such as what to do next"
+  slot :more, doc: "More about the option, such as what to do next"
 
   @spec option(Socket.assigns()) :: Rendered.t()
   def option(assigns) do
@@ -38,10 +38,10 @@ defmodule MonkeyPilotWeb.Joystick.Elements.Option do
       />
       <div class="min-w-0 flex-1">
         <label for={@id}>
-          <span class="block font-heading text-[20px] leading-[1.1]">{@label}</span>
+          <span class="joystick-option-title">{@label}</span>
           <span class="mt-1 block" aria-live="polite">{@description}</span>
         </label>
-        <div :if={@inner_block != []} class="mt-3">{render_slot(@inner_block)}</div>
+        <div :if={@more != []} class="mt-3">{render_slot(@more)}</div>
       </div>
     </div>
     """

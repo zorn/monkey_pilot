@@ -46,7 +46,7 @@ defmodule MonkeyPilotWeb.AiToolLive do
             description={AiToolReadiness.summary(@state)}
             checked
           >
-            <.next_step :if={@state not in [:checking, :ready]} state={@state} />
+            <:more :if={@state not in [:checking, :ready]}><.next_step state={@state} /></:more>
           </Joystick.option>
           <Joystick.option
             id="ai-tool-openai"

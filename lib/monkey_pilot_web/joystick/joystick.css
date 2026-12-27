@@ -119,7 +119,8 @@
   .joystick-option { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: var(--color-card); border: 3px solid var(--color-line) }
   .joystick-option + .joystick-option { margin-top: -3px }
   .joystick-option:has(:checked) { background: var(--color-card-chosen) }
-  .joystick-option:has(:disabled) { color: var(--color-text-quiet) }
+  .joystick-option-title { display: block; font: 400 20px/1.1 var(--font-heading); color: var(--color-text-strong) }
+  .joystick-option:has(:disabled) :is(label, .joystick-option-title) { color: var(--color-text-quiet) }
   .joystick-option input { appearance: none; flex: none; width: 20px; height: 20px; margin: 3px; outline: 0; background: var(--color-field) center/10px 10px no-repeat; box-shadow: 0 -3px var(--color-line), -3px 0 var(--color-line), 3px 0 var(--color-line), 0 3px var(--color-field-edge); cursor: pointer }
   .joystick-option input:checked { background-image: linear-gradient(var(--color-title) 0 0) }
   .joystick-option input:disabled { background-color: var(--color-disabled-button); box-shadow: 0 0 0 3px var(--color-line) }
