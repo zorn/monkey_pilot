@@ -35,8 +35,6 @@ The screens click through like the wireframes and keep their words. All data is 
 - **`art/app-icon.svg`** is for 32 pixels and up. The tile fills 26 of every 32 pixels, close to Apple's icon template, and the drawing is a grid of 26 by 26 squares. Export it at 32, 64, 128, 256, 512, or 1024 pixels, where every square lands on whole pixels. At any other size above 16, scale down the 1024-pixel export. The edges soften slightly.
 - **`art/app-icon-16.svg`** is for 16 pixels only. Do not shrink the larger drawing to 16, because its details blur.
 
-The desktop app does not use this icon yet. `tauri/icons/` still holds the placeholders.
-
 ## Where the screenshots come from
 
 The Flick screenshots are from a real copy of [Flick](https://github.com/zorn/flick), cropped to fit. Remember the Bananas does not exist yet, so its screenshots are drawings of it.
