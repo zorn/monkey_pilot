@@ -4,7 +4,8 @@ defmodule MonkeyPilot.FakeAiTool do
 
       FakeAiTool.use_with(readiness: :not_signed_in)
 
-  Each test has its own answers, and the screens it visits find them. Call
+  `config/test.exs` makes it the AI tool of every test, but without answers it raises an
+  error. Each test has its own answers, and the screens it visits find them. Call
   `use_with/1` again to change the answers for a screen that is already open.
   """
 
@@ -67,13 +68,27 @@ defmodule MonkeyPilot.FakeAiTool do
   """
   @spec use_with(answers()) :: :ok
   def use_with(answers) do
-    :ok = ProcessConfig.put(:fake_ai_tool, answers)
-    ProcessConfig.put(:ai_tool, __MODULE__)
+    ProcessConfig.put(:fake_ai_tool, answers)
+  end
+
+  # A screen outlives its test for a moment, and can ask just then. Nobody waits for that
+  # answer, so its process ends without a word in the log.
+  defp answers do
+    cond do
+      answers = ProcessConfig.get(:fake_ai_tool) -> answers
+      test_ended?() -> exit(:shutdown)
+      true -> raise "This test needs an AI tool. Call MonkeyPilot.FakeAiTool.use_with/1 first."
+    end
+  end
+
+  defp test_ended? do
+    above = Process.get(:"$callers", []) ++ Process.get(:"$ancestors", [])
+    Enum.any?(above, &(is_pid(&1) and not Process.alive?(&1)))
   end
 
   @impl AiTool
   def check_readiness do
-    case :fake_ai_tool |> ProcessConfig.fetch!() |> Keyword.fetch!(:readiness) do
+    case Keyword.fetch!(answers(), :readiness) do
       answer when is_function(answer, 0) -> answer.()
       answer -> answer
     end
@@ -81,7 +96,7 @@ defmodule MonkeyPilot.FakeAiTool do
 
   @impl AiTool
   def walk(walk) do
-    script = :fake_ai_tool |> ProcessConfig.fetch!() |> Keyword.get(:walk, @finished_walk)
+    script = Keyword.get(answers(), :walk, @finished_walk)
     Enum.find_value(script, :ok, &play(&1, walk))
   end
 
@@ -116,7 +131,7 @@ defmodule MonkeyPilot.FakeAiTool do
   @impl AiTool
   def suggest_settings(folder) do
     answer =
-      case :fake_ai_tool |> ProcessConfig.fetch!() |> Keyword.get(:settings, {:ok, %{}}) do
+      case Keyword.get(answers(), :settings, {:ok, %{}}) do
         answer when is_function(answer, 1) -> answer.(folder)
         answer -> answer
       end
