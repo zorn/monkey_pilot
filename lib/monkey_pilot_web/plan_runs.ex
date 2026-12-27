@@ -74,8 +74,8 @@ defmodule MonkeyPilotWeb.PlanRuns do
     """
   end
 
-  defp edited?(%{runs: [last | _], test_plan: test_plan, unsaved: false}),
-    do: last.ended_at != nil and last.test_plan_text != test_plan.text
+  defp edited?(%{runs: [last | _], unsaved: false}),
+    do: last.ended_at != nil and last.plan_changed
 
   defp edited?(_assigns), do: false
 
