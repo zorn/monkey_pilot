@@ -24,6 +24,10 @@ The list starts small on purpose. It grows from conventions the code actually fo
 
 - **Phoenix v1.8 conventions**, such as the `<Layouts.app flash={@flash} ...>` wrapper and the `<.input>` and `<.icon>` components, are in [`AGENTS.md`](AGENTS.md), with the Phoenix usage rules it links.
 
+## Visual language
+
+- **The look of the app** has its rules in [`docs/visual-language/README.md`](docs/visual-language/README.md) and its exact values in `look.css` beside it. Read the README before you build or change UI.
+
 ## Testing
 
 - **Every test module runs `async: true`.** A synchronous test module holds up the suite, because ExUnit runs those one at a time after the asynchronous ones finish. Credo's `Refactor.PassAsyncInTestCases` check requires the option.
