@@ -6,7 +6,8 @@
 //
 // It exits with 1 and saves nothing when the page, a frame in it, or a
 // stylesheet does not load, or when a LiveView does not connect. A picture of a
-// half-loaded page looks like a bug in the page itself.
+// half-loaded page looks like a bug in the page itself. It does not look inside
+// frames from another site.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -141,21 +142,32 @@ const SETTLED = `(async () => {
   // view in trouble says so in its classes, unless its parent cleared those too.
   const trouble =
     ".phx-loading, .phx-error, .phx-client-error, .phx-server-error";
+  const documents = (root) => [
+    root,
+    ...[...root.querySelectorAll("iframe, frame")]
+      .map((element) => element.contentDocument)
+      .filter(Boolean)
+      .flatMap(documents),
+  ];
   const joined = (view) =>
     view?.joinCount > 0 && !view.isJoinPending() && view.isConnected();
   const connected = (element) =>
     element.classList.contains("phx-connected") ||
     (!element.matches(trouble) &&
-      joined(window.liveSocket?.getViewByEl?.(element)));
+      joined(
+        element.ownerDocument.defaultView?.liveSocket?.getViewByEl?.(element),
+      ));
   const settled = () =>
-    [...document.querySelectorAll("[data-phx-session]")].every(connected);
+    documents(document).every((each) =>
+      [...each.querySelectorAll("[data-phx-session]")].every(connected),
+    );
 
   do {
     while (!settled() && Date.now() < deadline) await frame();
     // Two frames, so that the page has laid out and asked for its fonts.
     await frame();
     await frame();
-    await document.fonts.ready;
+    await Promise.all(documents(document).map((each) => each.fonts.ready));
   } while (!settled() && Date.now() < deadline);
   return settled();
 })()`;
@@ -194,8 +206,15 @@ async function screenshot() {
   listen(({ method, params }) => {
     if (method === "Page.frameNavigated") {
       const { id, parentId, url: from, loaderId } = params.frame;
-      // The tab starts on a blank page, which is not the one to wait for.
-      if (!parentId && from !== "about:blank") current = loaderId;
+      if (!parentId && from === "about:blank") {
+        // The tab starts on a blank page, which is not the one to wait for.
+        if (!current) return;
+        // A later page can still replace this one, and its problem with it.
+        loaders.set(loaderId, id);
+        report(loaderId, loaderId, "The page went blank.");
+      }
+      if (!parentId) current = loaderId;
+      replaced.delete(loaderId);
       // A new page replaces everything, and a new frame only its old document.
       replace(
         (frameId, other) =>
@@ -228,7 +247,11 @@ async function screenshot() {
         report(requestId, loaderId, `${from} is ${mimeType}, not text/css.`);
       }
     }
-    if (method === "Network.loadingFailed") {
+    // A download or an empty answer cancels its navigation, and the document that
+    // was there stays.
+    const kept =
+      params.type === "Document" && params.errorText === "net::ERR_ABORTED";
+    if (method === "Network.loadingFailed" && !kept) {
       const { loaderId, from } = requests.get(params.requestId) ?? {};
       const reason = params.blockedReason ?? params.errorText;
       report(params.requestId, loaderId, `${from} did not load: ${reason}.`);
