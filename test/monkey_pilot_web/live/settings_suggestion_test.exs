@@ -139,6 +139,22 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       |> assert_has("input", label: "Start command", value: "PORT=4010 mix phx.server")
     end
 
+    # LiveView leaves the value of a field with the focus alone, unless the field says
+    # otherwise. An empty one would look empty, and then be saved as empty.
+    test "a suggested value also shows in the field that has the cursor", ~M{conn, repo} do
+      session = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
+      ai_tool = assert_reading("flick")
+      session = refute_has(session, "input[phx-patch-focused]")
+      session = fill_in(session, "Shell", with: "zsh")
+      answer(ai_tool, {:ok, @settings})
+
+      session
+      |> assert_has("input[phx-patch-focused]", label: "URL", value: "http://localhost:4010")
+      |> refute_has("input[phx-patch-focused]", label: "Shell")
+      |> fill_in("URL", with: "http://localhost:4011")
+      |> refute_has("input[phx-patch-focused]", label: "URL")
+    end
+
     test "the user can leave, and finds the suggestion later", ~M{conn, repo} do
       session = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
       ai_tool = assert_reading("flick")

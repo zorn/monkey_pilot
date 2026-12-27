@@ -64,6 +64,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
         >
           <Joystick.target_app_fields
             form={@form}
+            suggested={suggested_settings(@suggestion)}
             name_help={gettext("Taken from the folder name. Change it to anything you like.")}
           />
           <div class="flex flex-wrap items-center gap-2">
@@ -77,6 +78,9 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
     </Layouts.app>
     """
   end
+
+  defp suggested_settings(%{settings: settings}), do: settings
+  defp suggested_settings(_none_yet), do: %{}
 
   @impl Phoenix.LiveView
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
