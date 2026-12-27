@@ -24,26 +24,27 @@ The screens click through like the wireframes and keep their words. All data is 
 
 ## Type
 
-- **Jersey 20** is for short text that names something: titles, headings, buttons, tabs, the names of target apps and test plans, big counts, and the caption of a live run. It is a pixel font, so it blurs together when it is small or long. Do not use it below 19 pixels or for a paragraph. It has one weight, so never make it bold.
+- **Jersey 20** is for short text that names something: titles, headings, buttons, tabs, target app names, big counts, and the caption of a live run. It is a pixel font, so it blurs together when it is small or long. Do not use it below 19 pixels or for a paragraph. It has one weight, so never make it bold. A test plan's name uses it in the plan column, but not in the sidebar, where the names are smaller.
 - **B612** is for everything people read: paragraphs, status lines, field labels, and help text. It was made for cockpit screens, and it stays clear at small sizes.
-- **The code font** is for text that a computer reads too: test plans in the editor, commands, output, URLs, branches, and file paths. It is the system's own, so it looks like the user's other tools.
+- **The code font** is for text that a computer reads too: test plans in the editor, commands, output, folder paths, and fields that hold a URL, a branch, or a command. A branch or URL inside a sentence keeps the sentence's font. It is the system's own, so it looks like the user's other tools.
 
 ## Color
 
 - **Dark only.** There is no light version yet.
-- **Name a color by its job,** such as `--focused` or `--problem`, never by its hue. A later theme can then change the color without making the name wrong. A few one-off colors in `look.css` have no name yet. Give each one a name when it goes into the app.
+- **Name a color by its job,** such as `--focused` or `--problem`, never by its hue. A later theme can then change the color without making the name wrong. Some one-off colors in `look.css` have no name yet. Give each one a name when it goes into the app.
 - **Text meets WCAG AA contrast,** which is 4.5:1 at body size. Check each new pair of text and background.
 - **On `--card-chosen`, use `--text` or `--text-strong`.** The quiet, met, problem, and code text colors fall below 4.5:1 there.
-- **A yellow button is the main action.** A red button stops or erases something.
+- **The main action is a yellow button,** in `--main-button`.
+- **A red button, in `--stop-button`, stops a run or confirms that something gets erased.** The button that only opens the question, such as "Delete run", is plain. "Reset and run" stays yellow, because the run is the main action.
 - **A status is always written out.** Its mark and color only repeat the words, so nobody has to tell colors apart to read it.
 
 ## Selected and focused
 
-Selected and focused look different. Every column keeps its selection in gray-blue corner brackets. Only the column with the keyboard focus turns yellow, so the user always knows where the next key press goes.
+Selected and focused look different. Every column keeps its selection in gray-blue corner brackets, `--brackets-selected`. Only the column with the keyboard focus turns yellow, with `--brackets-focus`, so the user always knows where the next key press goes.
 
 ## Shape
 
-- **Borders are single,** in `--line`. Never draw a double border. Where two boxes meet, they share one line.
+- **Borders are single,** in `--line`. Never draw a double border. Where two boxes meet, they share one line. There are two exceptions. An error uses `--problem` for its border. The mark that shows a click on a screenshot has two rings, so that it shows up on any app.
 - **Corners are square.** Only the macOS window around the app is rounded.
 - **Buttons stand up.** They have a light top edge and a dark bottom edge, and they go down when pressed.
 - **Fields sink in.** They have a dark top edge inside and a light edge below. The difference shows what to press and what to fill in.
@@ -51,15 +52,15 @@ Selected and focused look different. Every column keeps its selection in gray-bl
 ## Motion
 
 - **Only the plane scene animates,** as `flight.js` does it. It shows the parked plane, the takeoff, one lighthouse for each finished step, and the landing.
-- **The rest of the app changes instantly.** Do not add fades, slides, or other transitions. Motion then always means that something is happening in a run.
+- **The rest of the app changes instantly.** Do not add fades, slides, or other transitions. The plane is then the one thing that moves, so it is what draws the eye.
 - **A lit lighthouse means a finished step,** not that its expected results were met.
 - **With reduced motion, nothing moves.**
 
 ## Celebration
 
 - **Celebrate a finished run, never a bug or a clean result.** A bug is a good catch but bad news for the release. Cheering a clean result would be a verdict in disguise.
-- **There is no overall verdict.** A report gives its counts and its bugs, and the reader decides what they mean for the release. Do not add a pass, a fail, or a score.
-- **The landing is the celebration.** It plays once, when a report opens straight from a live run, and it is the same whatever the report says. A stopped run lands without confetti.
+- **There is no overall verdict.** A report gives its counts and its findings, and the reader decides what they mean for the release. Do not add a pass, a fail, or a score.
+- **The landing is the celebration.** It plays once, when a report opens straight from a live run. Every finished run gets the same landing, whatever its report says. A stopped run lands without confetti. A failed run gets no landing, because nothing was tested.
 
 ## The monkey
 
