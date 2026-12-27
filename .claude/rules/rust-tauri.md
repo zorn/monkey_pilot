@@ -14,9 +14,10 @@ MonkeyPilot uses [Tauri v2](https://tauri.app/) to package the Phoenix LiveView 
 3. Once the endpoint is up, `MonkeyPilot.Application` sends `"ready:<port>"`, with the port Phoenix listens on, on the `"messages"` PubSub channel.
 4. Rust responds with `create_window()`, which opens the `main` WebView window on `http://127.0.0.1:<port>`. Only `config/runtime.exs` decides the port. The shell never works it out itself. A worktree on another port therefore opens its own app.
 5. When the app can't use its data folder, it sends `"refused:<reason>"` instead and stops. Rust then shows the reason in a native dialog and exits.
-6. When the shell exits, `ElixirKit.PubSub`'s `on_exit` stops the Elixir app with it.
+6. When the user chooses a folder, `MonkeyPilotWeb.FolderPicker` sends `"pick_folder:<request>"`. Rust shows the native folder picker and answers `"<request>:<path>"` on the `"folder_picker"` channel, with an empty path when the user cancels.
+7. When the shell exits, `ElixirKit.PubSub`'s `on_exit` stops the Elixir app with it.
 
-The UI is entirely Phoenix LiveView. Tauri adds nothing but the native window and that dialog.
+The UI is entirely Phoenix LiveView. Tauri adds nothing but the native window, that dialog, and the folder picker.
 
 ## ElixirKit
 

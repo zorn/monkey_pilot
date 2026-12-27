@@ -185,6 +185,8 @@ defmodule MonkeyPilot.MixProject do
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},
+      # Turns a changeset into a form, and a missing record into a 404.
+      {:phoenix_ecto, "~> 4.7"},
       {:phoenix_live_view, "~> 1.2.0"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_dashboard, "~> 0.9.1"},
