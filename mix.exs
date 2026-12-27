@@ -41,9 +41,9 @@ defmodule MonkeyPilot.MixProject do
         extras: extras(),
         groups_for_extras: groups_for_extras(),
         groups_for_modules: groups_for_modules(),
-        # The module-boundaries guide names this hidden (`@moduledoc false`)
-        # module, so ExDoc must not try to autolink it.
-        skip_code_autolink_to: ["MonkeyPilot.Application"]
+        # The module-boundaries guide names these hidden (`@moduledoc false`)
+        # modules, so ExDoc must not try to autolink them.
+        skip_code_autolink_to: ["MonkeyPilot.Application", "Storybook"]
       ]
     ]
   end
@@ -72,6 +72,7 @@ defmodule MonkeyPilot.MixProject do
   defp groups_for_modules do
     [
       Core: [MonkeyPilot, ~r/^MonkeyPilot\./],
+      Joystick: [~r/^MonkeyPilotWeb\.Joystick/],
       Web: [MonkeyPilotWeb, ~r/^MonkeyPilotWeb/]
     ]
   end
@@ -122,6 +123,15 @@ defmodule MonkeyPilot.MixProject do
       # Lets a coding agent inspect the running dev app over MCP. It runs any
       # code it is sent, so keep it dev-only. See the README.
       {:tidewave, "~> 0.9", only: :dev},
+
+      # Shows each Joystick component on its own page at `/storybook`. The desktop
+      # release does not ship it, so nothing in `lib` may need it in prod. See
+      # `MonkeyPilotWeb.Storybook`.
+      {:phoenix_storybook, "~> 1.5", only: [:dev, :test]},
+      # Phoenix Storybook's Markdown library, held below 0.16. From there it
+      # no longer brings its own parser, so a clean build of Phoenix Storybook
+      # fails. Remove this line once a Phoenix Storybook release handles that.
+      {:mdex, "~> 0.15.4", only: [:dev, :test]},
 
       # For test-driven development: `mix test.watch` reruns tests on save.
       {:mix_test_watch, "~> 1.4", only: [:dev, :test], runtime: false},
@@ -225,7 +235,12 @@ defmodule MonkeyPilot.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind monkey_pilot", "esbuild monkey_pilot"],
+      "assets.build": [
+        "compile",
+        "tailwind monkey_pilot",
+        "tailwind storybook",
+        "esbuild monkey_pilot"
+      ],
       "assets.deploy": [
         "tailwind monkey_pilot --minify",
         "esbuild monkey_pilot --minify",

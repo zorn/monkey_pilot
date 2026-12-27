@@ -16,7 +16,8 @@ config :monkey_pilot, MonkeyPilotWeb.Endpoint,
   secret_key_base: "mnCjWuvgrjeil0uHYtU+5AZ2Si6VBYnEGyVYsW/b05R5NuvMoQkngNx0OgW0g7Eq",
   watchers: [
     esbuild: {Esbuild, :install_and_run, [:monkey_pilot, ~w(--sourcemap=inline --watch)]},
-    tailwind: {Tailwind, :install_and_run, [:monkey_pilot, ~w(--watch)]}
+    tailwind: {Tailwind, :install_and_run, [:monkey_pilot, ~w(--watch)]},
+    storybook_tailwind: {Tailwind, :install_and_run, [:storybook, ~w(--watch)]}
   ]
 
 # ## SSL Support

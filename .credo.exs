@@ -24,6 +24,7 @@
         included: [
           "lib/",
           "src/",
+          "storybook/",
           "test/",
           "web/",
           "apps/*/lib/",

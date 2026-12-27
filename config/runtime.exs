@@ -50,7 +50,9 @@ if config_env() == :dev do
         ~r"priv/gettext/.*\.po$"E,
         # Router, Controllers, LiveViews and LiveComponents
         ~r"lib/monkey_pilot_web/router\.ex$"E,
-        ~r"lib/monkey_pilot_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/monkey_pilot_web/(controllers|live|components|joystick)/.*\.(ex|heex)$"E,
+        # Stories
+        ~r"storybook/.*\.exs$"E
       ]
     ]
 end

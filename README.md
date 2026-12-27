@@ -105,6 +105,10 @@ iex -S mix phx.server
 
 Then visit [`localhost:4140`](http://localhost:4140). In a [parallel worktree](#parallel-worktrees-optional), use the port that the server prints when it starts.
 
+### Browse the components
+
+The app's screens are built from Joystick, its component library. In development, [Phoenix Storybook](https://github.com/phenixdigital/phoenix_storybook) shows each component at [`localhost:4140/storybook`](http://localhost:4140/storybook).
+
 ### Take a screenshot
 
 With the app running, `bin/screenshot` saves a picture of a page:

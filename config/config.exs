@@ -55,6 +55,13 @@ config :tailwind,
     ),
     cd: Path.expand("..", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+  ],
+  storybook: [
+    args: ~w(
+      --input=assets/css/storybook.css
+      --output=priv/static/assets/css/storybook.css
+    ),
+    cd: Path.expand("..", __DIR__)
   ]
 
 # Configure Elixir's Logger

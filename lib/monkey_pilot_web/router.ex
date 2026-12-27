@@ -1,6 +1,8 @@
 defmodule MonkeyPilotWeb.Router do
   use MonkeyPilotWeb, :router
 
+  import MonkeyPilotWeb.Storybook.Routes
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
@@ -15,11 +17,11 @@ defmodule MonkeyPilotWeb.Router do
     # - `font-src` allows `data:` URLs because LiveDashboard's CSS embeds its
     #   font as one.
     # - `style-src` allows `'unsafe-inline'` for the inline styles that
-    #   LiveDashboard and the generated components set.
+    #   LiveDashboard and Phoenix Storybook set.
     #
-    # `put_csp_nonce` below adds a per-request nonce to `script-src`, so the
-    # inline theme `<script>` in the root layout runs without opening
-    # `script-src` to `'unsafe-inline'`. The full policy stays a literal here,
+    # `put_csp_nonce` below adds a per-request nonce to `script-src`, so
+    # LiveDashboard's inline `<script>` runs without opening `script-src` to
+    # `'unsafe-inline'`. The full policy stays a literal here,
     # because Sobelow's `Config.CSP` check reads it statically.
     #
     # https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
@@ -35,7 +37,7 @@ defmodule MonkeyPilotWeb.Router do
     plug :accepts, ["json"]
   end
 
-  # Generates a per-request nonce, assigns it to the conn so the root layout can
+  # Generates a per-request nonce, assigns it to the conn so LiveDashboard can
   # stamp it onto its inline `<script>`, and splices it into the `script-src`
   # directive of the CSP header set by `put_secure_browser_headers`.
   defp put_csp_nonce(conn, _opts) do
@@ -51,8 +53,10 @@ defmodule MonkeyPilotWeb.Router do
   scope "/", MonkeyPilotWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", HomeLive
   end
+
+  storybook_routes()
 
   # Other scopes may use custom stacks.
   # scope "/api", MonkeyPilotWeb do
