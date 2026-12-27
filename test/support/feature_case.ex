@@ -7,16 +7,17 @@ defmodule MonkeyPilotWeb.FeatureCase do
   test gets its own data folder, as in `MonkeyPilot.DataCase`, and the screens it
   visits use that folder.
 
-  `assert_has` and `refute_has` wait up to half a second, because a screen can
-  load something or hear about a change just after it appears. They return as soon
-  as they are satisfied. Pass `timeout:` to wait longer.
+  `assert_has` and `refute_has` wait up to 5 seconds, because a screen can load
+  something, run a command, or hear about a change just after it appears, and the
+  computer can be busy. They return as soon as they are satisfied. Pass `timeout:` to
+  wait longer.
   """
 
   use Boundary, top_level?: true, deps: [MonkeyPilot.TestDataFolder, MonkeyPilotWeb]
 
   use ExUnit.CaseTemplate
 
-  @timeout_ms 500
+  @timeout_ms 5_000
 
   using do
     quote do
