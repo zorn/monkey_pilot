@@ -127,6 +127,7 @@ defmodule MonkeyPilot.Browser.Session do
     task = Task.async(fn -> state.implementation.perform(state.browser, command) end)
 
     %{ref: ref} = task
+    %{opener: opener} = state
 
     receive do
       {^ref, performed} ->
@@ -138,6 +139,12 @@ defmodule MonkeyPilot.Browser.Session do
 
       :closing ->
         _ = Task.shutdown(task, :brutal_kill)
+        {Action.fail(new_action(command), :closed, "The browser is closed."), %{}}
+
+      {:DOWN, _monitor, :process, ^opener, _reason} = message ->
+        _ = Task.shutdown(task, :brutal_kill)
+        # For `handle_info/2`, which ends this process.
+        send(self(), message)
         {Action.fail(new_action(command), :closed, "The browser is closed."), %{}}
     after
       limit(command) ->

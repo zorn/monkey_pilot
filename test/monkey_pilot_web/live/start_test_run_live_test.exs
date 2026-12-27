@@ -37,6 +37,7 @@ defmodule MonkeyPilotWeb.StartTestRunLiveTest do
     session
     |> click_link("Run")
     |> assert_has("p", text: "main, as expected, at #{commit}. 4 files have uncommitted changes.")
+    |> assert_has("p", text: "It stops at 10 minutes or $5 of usage.")
     |> assert_has("p", text: "Leave the repo alone until the run ends")
     |> refute_has("h2", text: "bananas is not on main")
   end

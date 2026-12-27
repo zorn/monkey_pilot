@@ -153,6 +153,31 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     assert_has(session, "h1", [text: "1 bug. All 3 expected results met."] ++ @wait)
   end
 
+  test "a test plan without numbered headings has its numbered list as steps",
+       ~M{conn, test_plan} do
+    {:ok, test_plan} =
+      TestPlans.update_text(test_plan, """
+      # Add a to-do
+
+      1. Open the form.
+         Expected: it is empty,
+         and it has the focus.
+      2. Save it.
+         - Expect: the list shows it.
+      """)
+
+    session = run(conn, test_plan, [{"start_step", %{step: 2}}, hold(:held)])
+    _holder = held(:held)
+
+    session
+    |> assert_has("h2", [text: "1. Open the form."] ++ @wait)
+    |> assert_has("main div", text: "it is empty, and it has the focus.", exact: true)
+    |> assert_has("h2[aria-current=step]", text: "2. Save it.")
+    |> assert_has("main div", text: "the list shows it. Now", exact: true)
+    |> click_button("Stop")
+    |> assert_has("h1", [text: "2 of 2 expected results not reached."] ++ @wait)
+  end
+
   describe "a tool" do
     test "refuses a number that the test plan does not have, and arguments that are wrong",
          ~M{conn, test_plan} do
