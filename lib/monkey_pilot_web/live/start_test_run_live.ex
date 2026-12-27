@@ -29,7 +29,7 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
        page_title: gettext("Start a run"),
        test_plan: test_plan,
        target_app: TargetApps.get_target_app!(test_plan.target_app_id),
-       label: "",
+       form: label_form(""),
        block: nil,
        starting: false,
        repo_changed: false
@@ -63,7 +63,8 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
         />
       </:column>
       <div class="flex min-h-0 flex-1 flex-col overflow-auto px-7 py-5.5">
-        <form
+        <.form
+          for={@form}
           id="start-test-run"
           class="flex max-w-[720px] flex-none flex-col gap-3.5"
           autocomplete="off"
@@ -139,8 +140,7 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
           <% end %>
           <Joystick.field
             id="test-run-label"
-            name="label"
-            value={@label}
+            field={@form[:label]}
             label={gettext("Label (optional)")}
           />
           <p class="text-text-quiet">
@@ -161,7 +161,7 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
               {gettext("Cancel")}
             </Joystick.button>
           </div>
-        </form>
+        </.form>
       </div>
     </Layouts.app>
     """
@@ -174,7 +174,7 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
     cond do
       assigns.run_in_progress -> :run_in_progress
       assigns.block -> assigns.block
-      readiness not in [:checking, :ready] -> {:ai_tool, readiness}
+      AiToolReadiness.needs_setup?(readiness) -> {:ai_tool, readiness}
       true -> nil
     end
   end
@@ -197,7 +197,7 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
   @impl Phoenix.LiveView
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
   def handle_event("change", %{"label" => label}, socket),
-    do: {:noreply, assign(socket, :label, label)}
+    do: {:noreply, assign(socket, :form, label_form(label))}
 
   def handle_event("check_again", _params, socket) do
     {:noreply, socket |> read_release() |> AiToolReadiness.check() |> check()}
@@ -205,11 +205,11 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
 
   def handle_event("start", %{"label" => label}, %{assigns: %{starting: false}} = socket) do
     before = socket.assigns.release
-    socket = socket |> assign(:label, label) |> read_release()
+    socket = socket |> assign(:form, label_form(label)) |> read_release()
 
     # The user agreed to test the release that the screen showed.
     if socket.assigns.release == before,
-      do: {:noreply, start(socket)},
+      do: {:noreply, start(socket, label)},
       else: {:noreply, assign(socket, :repo_changed, true)}
   end
 
@@ -242,7 +242,7 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
     start_async(socket, :check, fn -> TestRuns.check(target_app) end)
   end
 
-  defp start(%{assigns: %{test_plan: test_plan, target_app: target_app, label: label}} = socket) do
+  defp start(%{assigns: %{test_plan: test_plan, target_app: target_app}} = socket, label) do
     socket
     |> assign(starting: true, repo_changed: false)
     # An earlier check could end later, and would hide what this one finds.
@@ -275,6 +275,10 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
   end
 
   defp use_settings(socket, target_app) do
-    socket |> assign(:target_app, target_app) |> read_release() |> check()
+    socket = socket |> assign(:target_app, target_app) |> read_release()
+    # A check beside the start could end later, and would hide why the start failed.
+    if socket.assigns.starting, do: socket, else: check(socket)
   end
+
+  defp label_form(label), do: to_form(%{"label" => label})
 end
