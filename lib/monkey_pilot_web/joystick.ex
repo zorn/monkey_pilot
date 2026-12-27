@@ -1,3 +1,5 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# The front door names every component, so its list grows with the library.
 defmodule MonkeyPilotWeb.Joystick do
   @moduledoc """
   The front door to Joystick, MonkeyPilot's component library.
