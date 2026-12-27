@@ -27,6 +27,7 @@ A rebuild redraws the older type-style screens (`Sky*`, `Focus*`, and `CompareSk
 - `gen/round4.py`, `gen/round5.py`, and `gen/round6.py`: earlier changes. Each one builds on the one before it, and `round9.py` runs them all.
 - `gen/textures.py`: the six background textures. `gen/round8.py` puts them on the screens, and redraws the editor with the chosen margin.
 - `gen/round9.py`: the lighter cards, the landing in the corner of a report, and the report of a stopped run.
+- `gen/icons.py`: the four app icon options from [issue 47](https://github.com/zorn/monkey_pilot/issues/47). Option A was chosen. Run `python3 icons.py <folder>` for the SVGs, or `python3 iconcanvas.py <folder>` for the boards on the [app icon canvas](https://claude.ai/artifact/WS1cmUQB42jLTXzsRsiUq9).
 - `shots/`: screenshots of Flick. The canvas serves its own uploaded copies of them.
 - `tools/`: checks for contrast and overflow, and scripts that take screenshots. Run `npm ci` first. They expect Playwright's headless Chromium in its default macOS cache. `rt.js` and `rt2.js` also need a copy of the canvas's own runtime, which is not included.
 
