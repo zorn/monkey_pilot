@@ -42,7 +42,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   @shutdown_ms 20_000
 
   defstruct processes: [],
-            url: nil,
+            target_app: nil,
             port: nil,
             output: "",
             preparation: nil,
@@ -80,6 +80,13 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
   @spec cancel(Preparation.t()) :: :ok
   def cancel(%Preparation{id: id}), do: GenServer.cast(server(), {:cancel, id})
+
+  @doc """
+  Stops the target app with this id when it runs, and its preparation when there is one.
+  It returns at once, because stopping can take a while.
+  """
+  @spec stop(integer()) :: :ok
+  def stop(target_app_id), do: GenServer.cast(server(), {:stop, target_app_id})
 
   defp server, do: DataFolder.via(DataFolder.current(), __MODULE__)
 
@@ -123,6 +130,12 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
   def handle_cast({:cancel, _ended}, state), do: {:noreply, state}
 
+  def handle_cast({:stop, id}, state) do
+    state = if app_id(state.preparation) == id, do: finish(state, :stopped), else: state
+    state = if app_id(state) == id, do: stop_processes(state), else: state
+    {:noreply, state}
+  end
+
   # Each step is a message, so that a request to stop gets in between.
   @impl GenServer
   def handle_info({:check, id}, %{preparation: %{id: id}} = state) do
@@ -154,7 +167,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
       state ->
         _ = Process.send_after(self(), {:start_limit, id}, state.start_limit_ms)
         answer = Task.async(fn -> Address.await_answer(url) end)
-        {:noreply, %{state | url: url, answer: answer}}
+        {:noreply, %{state | answer: answer}}
     end
   end
 
@@ -209,6 +222,9 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
     :ok
   end
 
+  defp app_id(%{target_app: %TargetApp{id: id}}), do: id
+  defp app_id(_nothing), do: nil
+
   defp check_folder(folder), do: if(File.dir?(folder), do: :ok, else: {:error, :folder_missing})
 
   defp find_shell(shell) do
@@ -217,7 +233,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
   # The app that this process started may use the URL, because it is about to stop.
   defp check_url(state, url) do
-    own? = state.processes != [] and URI.parse(state.url).port == URI.parse(url).port
+    own? = state.processes != [] and URI.parse(state.target_app.url).port == URI.parse(url).port
     if not own? and Address.in_use?(url), do: {:error, :already_answers}, else: :ok
   end
 
@@ -232,7 +248,8 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   end
 
   defp run(state, command, input) do
-    port = Shell.open(state.shell, command, state.preparation.target_app.folder, input)
+    target_app = state.preparation.target_app
+    port = Shell.open(state.shell, command, target_app.folder, input)
 
     # A quick command can end first.
     started =
@@ -243,7 +260,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
         _ended -> []
       end
 
-    record(%{state | port: port, output: ""}, started ++ state.processes)
+    record(%{state | target_app: target_app, port: port, output: ""}, started ++ state.processes)
   end
 
   defp begin(state, step), do: report(state, Preparation.begin(state.preparation, step))
@@ -280,7 +297,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   defp stop_processes(state) do
     :ok = Processes.stop(state.processes, state.stop_grace_ms)
     if state.port && Port.info(state.port), do: Port.close(state.port)
-    record(%{state | port: nil}, [])
+    record(%{state | target_app: nil, port: nil}, [])
   end
 
   defp refresh(%{processes: []} = state), do: state

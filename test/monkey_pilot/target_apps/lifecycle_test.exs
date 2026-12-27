@@ -254,6 +254,17 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
     end
   end
 
+  test "removing a target app stops its preparation", ~M{stand_in} do
+    target_app = target_app(stand_in, %{"start_command" => "SILENT=1 ./serve"})
+    {:ok, preparation} = TargetApps.prepare(target_app)
+    StandInApp.wait_until(fn -> length(StandInApp.running(stand_in.folder)) == 2 end)
+
+    :ok = TargetApps.remove_target_app(target_app)
+
+    assert hd(reports(preparation)).result == :stopped
+    assert StandInApp.running(stand_in.folder) == []
+  end
+
   test "only one preparation happens at a time", ~M{stand_in} do
     target_app = target_app(stand_in, %{"reset_command" => "sleep 30"})
     {:ok, preparation} = TargetApps.prepare(target_app)

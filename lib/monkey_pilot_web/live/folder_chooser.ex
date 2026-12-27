@@ -10,7 +10,8 @@ defmodule MonkeyPilotWeb.FolderChooser do
   `MonkeyPilot.TargetApps.inspect_folder/1`. The screen then passes the new path
   back in as `folder`.
 
-  Pass `problem` to show what was wrong with the folder when the screen used it.
+  Pass `problem` to show what is wrong with the folder that the screen has. It stays
+  until the screen passes another one.
   """
 
   use MonkeyPilotWeb, :live_component
@@ -22,7 +23,8 @@ defmodule MonkeyPilotWeb.FolderChooser do
 
   @impl Phoenix.LiveComponent
   @spec mount(Socket.t()) :: {:ok, Socket.t()}
-  def mount(socket), do: {:ok, assign(socket, typing: false, typed: "", problem: nil)}
+  def mount(socket),
+    do: {:ok, assign(socket, typing: false, typed: "", problem: nil, refused: nil)}
 
   @impl Phoenix.LiveComponent
   @spec render(Socket.assigns()) :: Rendered.t()
@@ -31,7 +33,7 @@ defmodule MonkeyPilotWeb.FolderChooser do
     <div id={@id} class="flex flex-col gap-3">
       <Joystick.folder_row
         path_display={@folder && display(@folder)}
-        errors={if @typing, do: [], else: errors(@problem)}
+        errors={if @typing, do: [], else: errors(@refused || @problem)}
       >
         <Joystick.button phx-click="choose" phx-target={@myself}>
           {if @folder, do: gettext("Choose another folder"), else: gettext("Choose folder")}
@@ -51,7 +53,7 @@ defmodule MonkeyPilotWeb.FolderChooser do
           name="path"
           label={gettext("Folder")}
           value={@typed}
-          errors={errors(@problem)}
+          errors={errors(@refused)}
           code
           help={gettext("The path of a folder in a Git repo, such as ~/code/flick.")}
           autocomplete="off"
@@ -75,16 +77,16 @@ defmodule MonkeyPilotWeb.FolderChooser do
       {:noreply, start_async(socket, :pick, &FolderPicker.pick/0)}
     else
       typed = if socket.assigns.folder, do: display(socket.assigns.folder), else: ""
-      {:noreply, assign(socket, typing: true, typed: typed, problem: nil)}
+      {:noreply, assign(socket, typing: true, typed: typed, refused: nil)}
     end
   end
 
   def handle_event("cancel", _params, socket) do
-    {:noreply, assign(socket, typing: false, problem: nil)}
+    {:noreply, assign(socket, typing: false, refused: nil)}
   end
 
   def handle_event("type", %{"path" => path}, socket) do
-    {:noreply, assign(socket, typed: path, problem: nil)}
+    {:noreply, assign(socket, typed: path, refused: nil)}
   end
 
   def handle_event("use_typed", %{"path" => path}, socket) do
@@ -101,10 +103,10 @@ defmodule MonkeyPilotWeb.FolderChooser do
     case TargetApps.inspect_folder(path) do
       {:ok, folder} ->
         send(self(), {__MODULE__, folder})
-        assign(socket, typing: false, problem: nil)
+        assign(socket, typing: false, refused: nil)
 
       {:error, problem} ->
-        assign(socket, :problem, problem)
+        assign(socket, :refused, problem)
     end
   end
 

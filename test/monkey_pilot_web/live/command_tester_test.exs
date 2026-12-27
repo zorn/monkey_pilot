@@ -196,6 +196,49 @@ defmodule MonkeyPilotWeb.CommandTesterTest do
     |> refute_has("h2", text: "MonkeyPilot is already starting a target app")
   end
 
+  test "removing a target app stops its command test", ~M{conn, stand_in} do
+    attrs = %{stand_in.attrs | "start_command" => "SILENT=1 ./serve"}
+    {:ok, target_app} = TargetApps.create_target_app(attrs)
+    testing = visit(conn, ~p"/target-apps/#{target_app}")
+
+    testing |> click_button("Test commands") |> click_button("Reset and test")
+    StandInApp.wait_until(fn -> length(StandInApp.running(stand_in.folder)) == 2 end)
+
+    remove(testing)
+    StandInApp.wait_until(fn -> StandInApp.running(stand_in.folder) == [] end)
+  end
+
+  test "removing a target app stops it when MonkeyPilot started it", ~M{conn, stand_in} do
+    {:ok, target_app} = TargetApps.create_target_app(stand_in.attrs)
+    {:ok, %{id: id}} = TargetApps.prepare(target_app)
+    assert_receive {TargetApps, %{id: ^id, result: :ready}}, 15_000
+    assert length(StandInApp.running(stand_in.folder)) == 2
+
+    conn |> visit(~p"/target-apps/#{target_app}") |> remove()
+    StandInApp.wait_until(fn -> StandInApp.running(stand_in.folder) == [] end)
+  end
+
+  test "removing another target app stops nothing", ~M{conn, stand_in} do
+    {:ok, target_app} = TargetApps.create_target_app(stand_in.attrs)
+    {:ok, other} = TargetApps.create_target_app(%{stand_in.attrs | "name" => "Other"})
+    {:ok, %{id: id}} = TargetApps.prepare(target_app)
+    assert_receive {TargetApps, %{id: ^id, result: :ready}}, 15_000
+
+    conn |> visit(~p"/target-apps/#{other}") |> remove()
+    # Refused only once the removal is dealt with, because messages arrive in order.
+    {:ok, %{id: id}} = TargetApps.test_commands(%{other | shell: "no-such-shell"})
+    assert_receive {TargetApps, %{id: ^id, result: {:failed, :shell_not_found}}}, 15_000
+    assert length(StandInApp.running(stand_in.folder)) == 2
+  end
+
+  # The dialog has a button with the same words, and it is the second one.
+  defp remove(session) do
+    session
+    |> click_button("Remove target app")
+    |> within("[role=alertdialog]", &click_button(&1, "Remove target app"))
+    |> assert_has("[role=alert]", text: "was removed from MonkeyPilot")
+  end
+
   defp slow_to_reset(stand_in) do
     for {name, value} <- %{stand_in.attrs | "reset_command" => "sleep 30"},
         do: {String.to_existing_atom(name), value}
