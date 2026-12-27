@@ -148,6 +148,13 @@ defmodule MonkeyPilot.TargetApps do
   @spec prepare(TargetApp.t()) :: {:ok, Preparation.t()} | {:error, :busy}
   def prepare(%TargetApp{} = target_app), do: prepare(target_app, :keep_running)
 
+  @doc """
+  Like `prepare/1`, but stops the target app again once it answered, before it says
+  `:ready`. The target app need not be saved.
+  """
+  @spec test_commands(TargetApp.t()) :: {:ok, Preparation.t()} | {:error, :busy}
+  def test_commands(%TargetApp{} = target_app), do: prepare(target_app, :stop)
+
   defp prepare(target_app, after_start) do
     [] = missing_to_run(target_app)
     Lifecycle.prepare(target_app, after_start)

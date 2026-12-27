@@ -5,6 +5,8 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   use MonkeyPilotWeb, :live_view
 
   alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TargetApps.Preparation
+  alias MonkeyPilotWeb.CommandTester
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -41,9 +43,18 @@ defmodule MonkeyPilotWeb.TargetAppLive do
             settings: Enum.map_join(@missing, ", ", &setting_name/1)
           )}
         </Joystick.message>
+        <div class="flex flex-wrap items-center gap-2">
+          <.live_component module={CommandTester} id="command-tester" target_app={@target_app} />
+        </div>
       </div>
     </Layouts.app>
     """
+  end
+
+  @impl Phoenix.LiveView
+  @spec handle_info({TargetApps, Preparation.t()}, Socket.t()) :: {:noreply, Socket.t()}
+  def handle_info({TargetApps, preparation}, socket) do
+    {:noreply, CommandTester.report(socket, "command-tester", preparation)}
   end
 
   defp setting_name(:shell), do: gettext("shell")

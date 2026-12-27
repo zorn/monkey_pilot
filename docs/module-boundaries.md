@@ -20,9 +20,9 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot.ProcessConfig` | `lib/monkey_pilot/process_config.ex` | — | — |
 | `MonkeyPilot.Repo` | `lib/monkey_pilot/repo.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.DataFolder` | `lib/monkey_pilot/data_folder.ex` | — | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
-| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `TargetApp` | `MonkeyPilot.DataFolder`, `MonkeyPilot.Repo` |
+| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `Preparation`, `TargetApp` | `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
 | `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.TargetApps` |
-| `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilotWeb` |
+| `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, `MonkeyPilotWeb` |
 | `Storybook` | `lib/storybook.ex` | — | Not checked |
 
 `MonkeyPilot.DataFolder` and `MonkeyPilot.TargetApps` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
@@ -35,7 +35,7 @@ The root `MonkeyPilot` boundary exports nothing, and nothing depends on it. It h
 
 A boundary can depend only on a sibling, its parent, or a dependency of an ancestor, and it sees only what that boundary exports. A module left inside the root `MonkeyPilot` boundary is therefore unreachable. That is why each context is a top-level boundary, even though its name sits under `MonkeyPilot.*`.
 
-`MonkeyPilot.Application` is top-level so that it can depend on `MonkeyPilot.DataFolder` and `MonkeyPilotWeb` to build the supervision tree.
+`MonkeyPilot.Application` is top-level so that it can depend on `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, and `MonkeyPilotWeb` to build the supervision tree.
 
 `Storybook` claims the modules that Phoenix Storybook compiles from the stories in `storybook/`. They only present components in development, so their calls are not checked.
 

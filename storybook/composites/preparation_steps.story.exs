@@ -1,0 +1,23 @@
+defmodule Storybook.Composites.PreparationSteps do
+  use MonkeyPilotWeb.Storybook.Story, :component
+
+  def function, do: &Joystick.Composites.PreparationSteps.preparation_steps/1
+  def render_source, do: :function
+  def container, do: {:div, class: "block w-full"}
+  def layout, do: :one_column
+
+  def variations do
+    [
+      %Variation{
+        id: :running,
+        description: "While it runs",
+        attributes: %{name: "Flick", steps: [stop: :done, reset: :now, start: :waiting]}
+      },
+      %Variation{
+        id: :failed,
+        description: "After a command failed",
+        attributes: %{name: "Flick", steps: [stop: :done, reset: :failed, start: :not_reached]}
+      }
+    ]
+  end
+end

@@ -32,6 +32,7 @@
   --color-text-strong: #ffffff;
   --color-text-quiet: #c3cee0;
   --color-title: #ffd94a;            /* page titles */
+  --color-met: #83e695;              /* met and done */
   --color-problem: #ffb09a;          /* not met, bugs, and mistakes */
 
   --color-selected: #2a3866;         /* a selected row in a column without the focus */
@@ -54,6 +55,9 @@
   --color-disabled-button-light: #3d4b7c;
   --color-disabled-button-dark: #1f2a50;
   --color-disabled-button-text: #b4bfd6;
+
+  --color-veil: #0a0e22c4;           /* over the window, behind a dialog */
+  --color-dialog-shadow: #0a0e22;
 }
 
 @layer base {
@@ -122,4 +126,25 @@
   .joystick-message-error::before { background-image: url("/images/joystick/stop.svg") }
   .joystick-close { align-self: start; padding: 5px 9px; font: 600 16px/1 system-ui, sans-serif; cursor: pointer }
   .joystick-close:focus-visible { outline: 0; background: var(--brackets-focus) }
+
+  /* Statuses. A new line of words starts beside the mark, not below it. */
+  .joystick-status { display: inline-flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--color-text-quiet) }
+  .joystick-status::before { content: ""; flex: none; width: 16px; height: 12px; margin-top: 4px; background: url("/images/joystick/never.svg") no-repeat }
+  .joystick-status:is(.joystick-status-waiting, .joystick-status-problem, .joystick-status-stopped)::before { width: 12px }
+  .joystick-status-now { color: var(--color-title) }
+  .joystick-status-now::before { height: 14px; background-image: url("/images/joystick/now.svg") }
+  .joystick-status-met { color: var(--color-met) }
+  .joystick-status-met::before { background-image: url("/images/joystick/met.svg") }
+  .joystick-status-problem { color: var(--color-problem) }
+  .joystick-status-problem::before { background-image: url("/images/joystick/problem.svg") }
+  .joystick-status-stopped::before { background-image: url("/images/joystick/stopped.svg") }
+
+  /* What a command said */
+  .joystick-output { max-height: 420px; overflow: auto; padding: 14px 16px; font: 13px/1.55 var(--font-code); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--color-field); border: 3px solid var(--color-line) }
+  .joystick-output:focus-visible { outline: 0; border-color: var(--color-focused-edge) }
+
+  /* Dialogs */
+  .joystick-veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--color-veil) }
+  .joystick-dialog { width: 520px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; background: var(--color-card); border: 3px solid var(--color-line); box-shadow: 9px 9px var(--color-dialog-shadow) }
+  .joystick .joystick-dialog h2 { font-size: 25px; line-height: 1.2; color: var(--color-title) }
 }
