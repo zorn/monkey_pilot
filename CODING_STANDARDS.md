@@ -60,6 +60,8 @@ Joystick is the component library in `lib/monkey_pilot_web/joystick/`. Phoenix S
 
 - **Test observable behavior through the narrowest public surface.** Prefer a context's public API over its internal modules. Those tests survive refactors.
 
+- **The real browser has its own suite,** `mix test --only browser`, which `mix precommit` and CI leave out. Run it after a change to `MonkeyPilot.Browser` or an upgrade of `playwright_ex`. Every other test gets a fake browser. See [`docs/browser-tests.md`](docs/browser-tests.md).
+
 - **Coverage is a local tool, not a gate.** See [`docs/testing-coverage.md`](docs/testing-coverage.md).
 
 ## Architecture

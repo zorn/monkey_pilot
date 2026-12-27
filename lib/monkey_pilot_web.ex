@@ -24,6 +24,7 @@ defmodule MonkeyPilotWeb do
   use Boundary,
     deps: [
       MonkeyPilot.AiTool,
+      MonkeyPilot.Captures,
       MonkeyPilot.ProcessConfig,
       MonkeyPilot.TargetApps,
       MonkeyPilot.TestPlans
