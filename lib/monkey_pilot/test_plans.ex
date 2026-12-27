@@ -81,7 +81,12 @@ defmodule MonkeyPilot.TestPlans do
     end
   end
 
-  @doc "Deletes a test plan. It is fine when it is gone already."
+  @doc """
+  Deletes a test plan. It is fine when it is gone already.
+
+  A screen uses `delete_test_plan/1` of `MonkeyPilot.TestRuns` instead, which also
+  deletes what its test runs captured.
+  """
   @spec delete_test_plan(TestPlan.t()) :: :ok
   def delete_test_plan(%TestPlan{} = test_plan) do
     _ = Repo.delete!(test_plan, allow_stale: true)

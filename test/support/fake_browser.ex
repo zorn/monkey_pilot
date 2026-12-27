@@ -6,14 +6,17 @@ defmodule MonkeyPilot.FakeBrowser do
   The home page, `/`, has a link to `/todos/new`, where the form is. Clicking that link
   and `MonkeyPilot.Browser.navigate/2` change the page. Every other action works and
   changes nothing. Each screenshot is the same small image.
+
+  `use_with/1` changes how it is installed or started, for the calling test.
   """
 
   @behaviour MonkeyPilot.Browser
 
-  use Boundary, top_level?: true, deps: [MonkeyPilot.Browser]
+  use Boundary, top_level?: true, deps: [MonkeyPilot.Browser, MonkeyPilot.ProcessConfig]
 
   alias MonkeyPilot.Browser.Action
   alias MonkeyPilot.Browser.Page
+  alias MonkeyPilot.ProcessConfig
 
   @link_ref "e3"
 
@@ -45,17 +48,34 @@ defmodule MonkeyPilot.FakeBrowser do
   @spec image() :: binary()
   def image, do: @image
 
-  @impl MonkeyPilot.Browser
-  def installed?, do: true
+  @doc """
+  Changes the browser of the calling test.
+
+    * `:installed?` - `true` by default
+    * `:install` - a function that installs it, and gets the function for the progress
+    * `:start` - a function that runs first, and can return an error
+  """
+  @spec use_with(keyword()) :: :ok
+  def use_with(options), do: ProcessConfig.put(:fake_browser, options)
+
+  defp option(name, default), do: Keyword.get(ProcessConfig.get(:fake_browser, []), name, default)
 
   @impl MonkeyPilot.Browser
-  def install(on_progress) do
+  def installed?, do: option(:installed?, true)
+
+  @impl MonkeyPilot.Browser
+  def install(on_progress), do: option(:install, &quick_install/1).(on_progress)
+
+  defp quick_install(on_progress) do
     for percent <- [0, 50, 100], do: on_progress.(%{item: "Chromium", percent: percent})
     :ok
   end
 
   @impl MonkeyPilot.Browser
-  def start(url), do: Agent.start_link(fn -> [URI.to_string(URI.merge(url, "/"))] end)
+  def start(url) do
+    with :ok <- option(:start, fn -> :ok end).(),
+         do: Agent.start_link(fn -> [URI.to_string(URI.merge(url, "/"))] end)
+  end
 
   @impl MonkeyPilot.Browser
   def stop(browser), do: Agent.stop(browser)

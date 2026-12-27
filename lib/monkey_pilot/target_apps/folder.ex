@@ -5,20 +5,12 @@ defmodule MonkeyPilot.TargetApps.Folder do
   It only asks Git questions, and never changes the repo.
   """
 
+  alias MonkeyPilot.TargetApps.Git
+
   @type t() :: %{folder: Path.t(), name: String.t(), expected_branch: String.t()}
 
   @type problem() ::
-          :not_a_full_path | :missing | :not_in_a_git_repo | :git_not_found | {:git, String.t()}
-
-  # Git obeys these before the folder it runs in. A hook sets them, for example.
-  @env [
-    {"GIT_DIR", nil},
-    {"GIT_WORK_TREE", nil},
-    {"GIT_INDEX_FILE", nil},
-    {"GIT_COMMON_DIR", nil},
-    # `inspect/1` reads Git's messages.
-    {"LC_ALL", "C"}
-  ]
+          :not_a_full_path | :missing | :not_in_a_git_repo | Git.problem()
 
   @spec inspect(String.t()) :: {:ok, t()} | {:error, problem()}
   def inspect(path) do
@@ -40,7 +32,7 @@ defmodule MonkeyPilot.TargetApps.Folder do
   defp check_exists(folder), do: if(File.dir?(folder), do: :ok, else: {:error, :missing})
 
   defp check_in_repo(folder) do
-    case git(folder, ["rev-parse", "--is-inside-work-tree"]) do
+    case Git.ask(folder, ["rev-parse", "--is-inside-work-tree"]) do
       {:ok, "true"} ->
         :ok
 
@@ -61,7 +53,7 @@ defmodule MonkeyPilot.TargetApps.Folder do
   defp default_branch(folder) do
     with :error <- remote_default(folder),
          :error <- existing_branch(folder, ["main", "master"]),
-         {:error, _detached} <- git(folder, ["symbolic-ref", "--quiet", "--short", "HEAD"]) do
+         {:error, _detached} <- Git.ask(folder, ["symbolic-ref", "--quiet", "--short", "HEAD"]) do
       ""
     else
       {:ok, branch} -> branch
@@ -69,7 +61,7 @@ defmodule MonkeyPilot.TargetApps.Folder do
   end
 
   defp remote_default(folder) do
-    case git(folder, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]) do
+    case Git.ask(folder, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]) do
       {:ok, "refs/remotes/origin/" <> branch} -> {:ok, branch}
       _none -> :error
     end
@@ -77,22 +69,10 @@ defmodule MonkeyPilot.TargetApps.Folder do
 
   defp existing_branch(folder, names) do
     Enum.find_value(names, :error, fn name ->
-      case git(folder, ["show-ref", "--verify", "--quiet", "refs/heads/#{name}"]) do
+      case Git.ask(folder, ["show-ref", "--verify", "--quiet", "refs/heads/#{name}"]) do
         {:ok, _nothing} -> {:ok, name}
         _missing -> nil
       end
     end)
-  end
-
-  defp git(folder, arguments) do
-    case System.cmd("git", arguments, cd: folder, env: @env, stderr_to_stdout: true) do
-      {output, 0} -> {:ok, String.trim(output)}
-      {output, _status} -> {:error, {:git, String.trim(output)}}
-    end
-  rescue
-    error in ErlangError ->
-      if error.original == :enoent,
-        do: {:error, :git_not_found},
-        else: reraise(error, __STACKTRACE__)
   end
 end

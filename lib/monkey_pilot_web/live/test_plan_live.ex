@@ -9,7 +9,10 @@ defmodule MonkeyPilotWeb.TestPlanLive do
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
+  alias MonkeyPilot.TestRuns
+  alias MonkeyPilotWeb.AiToolReadiness
   alias MonkeyPilotWeb.Frame
+  alias MonkeyPilotWeb.PlanRuns
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -23,6 +26,8 @@ defmodule MonkeyPilotWeb.TestPlanLive do
      |> assign(:target_app, TargetApps.get_target_app!(test_plan.target_app_id))
      |> assign(leaving_to: nil, deleting: false, removed: nil)
      |> assign_saved(test_plan)
+     |> assign_runs()
+     |> AiToolReadiness.check()
      |> Frame.on_change(&refresh/1)}
   end
 
@@ -39,9 +44,15 @@ defmodule MonkeyPilotWeb.TestPlanLive do
       ask_first={@unsaved}
     >
       <:column>
-        <Joystick.plan_column
-          test_plan_path={if !@removed, do: ~p"/test-plans/#{@test_plan}"}
-          ask_first={@unsaved}
+        <PlanRuns.plan_column
+          test_plan={@test_plan}
+          runs={@runs}
+          run_in_progress={@run_in_progress}
+          target_apps={@target_apps}
+          readiness={@readiness}
+          current={:test_plan}
+          unsaved={@unsaved}
+          deleted={@removed != nil}
         />
       </:column>
       <div class="flex flex-none items-start justify-between gap-6 border-b-3 border-line px-7 py-4.5">
@@ -57,7 +68,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
           </p>
         </div>
         <Joystick.button
-          disabled={@removed != nil}
+          disabled={@removed != nil or running?(@run_in_progress, @test_plan)}
           phx-click={JS.push_focus() |> JS.push("ask_delete")}
         >
           {gettext("Delete test plan")}
@@ -118,10 +129,20 @@ defmodule MonkeyPilotWeb.TestPlanLive do
       <Joystick.dialog
         :if={@deleting}
         id="delete-test-plan"
-        title={gettext("Delete this test plan?")}
+        title={delete_title(@run_count.runs)}
         on_cancel={JS.push("keep_test_plan")}
         alert
       >
+        <p :if={@run_count.runs > 0}>
+          {gettext("This also deletes the reports, screenshots, and videos of its runs.")}
+          <b :if={@run_count.labeled > 0} class="text-text-strong">
+            {ngettext(
+              "Includes %{count} labeled run.",
+              "Includes %{count} labeled runs.",
+              @run_count.labeled
+            )}
+          </b>
+        </p>
         <p class="text-text-quiet">{gettext("You can't undo it.")}</p>
         <:actions>
           <Joystick.button phx-click="keep_test_plan">{gettext("Cancel")}</Joystick.button>
@@ -171,7 +192,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   # Every window that shows the test plan leaves this screen in `refresh/1`, and so does
   # this one. It has no edit to keep, because the user chose to delete it.
   def handle_event("delete", _params, %{assigns: %{test_plan: test_plan}} = socket) do
-    :ok = TestPlans.delete_test_plan(test_plan)
+    :ok = TestRuns.delete_test_plan(test_plan)
     {:noreply, assign(socket, :text, test_plan.text)}
   end
 
@@ -181,7 +202,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     cond do
       target_app == nil -> close(socket, :target_app)
       TestPlans.get_test_plan(test_plan.id) == nil -> close(socket, :test_plan)
-      true -> assign(socket, :target_app, target_app)
+      true -> socket |> assign(:target_app, target_app) |> assign_runs()
     end
   end
 
@@ -191,15 +212,26 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   defp close(%{assigns: %{text: text, test_plan: %{text: saved}}} = socket, removed)
        when text != saved,
        # An open question no longer fits.
-       do: assign(socket, removed: removed, leaving_to: nil, deleting: false)
+       do: assign(socket, removed: removed, leaving_to: nil, deleting: false, runs: [])
 
   defp close(socket, :target_app), do: Frame.leave_removed(socket, socket.assigns.target_app)
 
-  defp close(socket, :test_plan) do
-    socket
-    |> put_flash(:info, gettext("The test plan was deleted."))
-    # Going back would lead to a screen that is gone.
-    |> push_navigate(to: ~p"/target-apps/#{socket.assigns.target_app}", replace: true)
+  defp close(socket, :test_plan), do: Frame.leave_deleted(socket, socket.assigns.target_app)
+
+  defp assign_runs(%{assigns: %{test_plan: test_plan}} = socket) do
+    socket |> PlanRuns.assign_runs(test_plan) |> assign(:run_count, TestRuns.count(test_plan))
+  end
+
+  defp running?(run, test_plan), do: run != nil and run.test_plan_id == test_plan.id
+
+  defp delete_title(0), do: gettext("Delete this test plan?")
+
+  defp delete_title(runs) do
+    ngettext(
+      "Delete this test plan and its %{count} run?",
+      "Delete this test plan and its %{count} runs?",
+      runs
+    )
   end
 
   defp removed_title(:test_plan, _target_app) do

@@ -68,6 +68,8 @@ defmodule MonkeyPilotWeb.Router do
       live "/target-apps/:id", TargetAppLive
       live "/target-apps/:target_app_id/test-plans/new", NewTestPlanLive
       live "/test-plans/:id", TestPlanLive
+      live "/test-plans/:id/runs/new", StartTestRunLive
+      live "/test-runs/:id", TestRunLive
     end
   end
 
