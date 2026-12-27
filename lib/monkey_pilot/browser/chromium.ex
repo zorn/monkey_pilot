@@ -128,10 +128,11 @@ defmodule MonkeyPilot.Browser.Chromium do
             nil -> download.item
           end
 
-        with [_ | _] = percents <- Regex.scan(~r/(\d+)% of/, data) do
-          [_text, percent] = List.last(percents)
-          on_progress.(%{item: item, percent: String.to_integer(percent)})
-        end
+        _ =
+          with [_ | _] = percents <- Regex.scan(~r/(\d+)% of/, data) do
+            [_text, percent] = List.last(percents)
+            on_progress.(%{item: item, percent: String.to_integer(percent)})
+          end
 
         output = String.slice(download.output <> data, -1_000, 1_000)
         follow_download(port, on_progress, %{item: item, output: output})
@@ -205,7 +206,7 @@ defmodule MonkeyPilot.Browser.Chromium do
 
     _ =
       BrowserContext.expose_function!(context, "__monkeyPilotPointer", fn x, y ->
-        record.({:pointer, %{x: x, y: y}})
+        _ = record.({:pointer, %{x: x, y: y}})
         nil
       end)
 
@@ -231,7 +232,7 @@ defmodule MonkeyPilot.Browser.Chromium do
     request = Route.request(route)
 
     if Request.is_navigation_request(request) and main_frame?(request) do
-      record.({:left, Request.url(request)})
+      _ = record.({:left, Request.url(request)})
       # With this code, the browser keeps the page that it has.
       Route.abort(route, "aborted")
     else
@@ -280,7 +281,7 @@ defmodule MonkeyPilot.Browser.Chromium do
     # Without this, the browser cancels every "Are you sure?".
     _ =
       Page.on(page, :dialog, fn dialog ->
-        record.({:dialog, Dialog.message(dialog)})
+        _ = record.({:dialog, Dialog.message(dialog)})
         Dialog.accept(dialog)
       end)
 
