@@ -39,7 +39,7 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
           )}
         </p>
         <Joystick.message
-          :if={AiToolReadiness.state(@readiness) not in [:checking, :ready]}
+          :if={AiToolReadiness.needs_setup?(AiToolReadiness.state(@readiness))}
           title={gettext("Set up your AI tool, and it can suggest and draft test plans.")}
         >
           {gettext("You need it to run a plan, too.")}
