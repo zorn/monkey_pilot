@@ -157,5 +157,37 @@ defmodule MonkeyPilotWeb.FolderChooserTest do
       answer_picker(shell, GitRepo.outside_any_repo!())
       assert_has(session, ".joystick-mistake", text: "This folder is not in a Git repo.")
     end
+
+    @tag :capture_log
+    test "a native picker that breaks says so, and can be tried again",
+         ~M{conn, repo, shell} do
+      bridge = ProcessConfig.fetch!(:shell_bridge)
+      # A process that knows nothing of a bridge.
+      # credo:disable-for-next-line Credo.Check.Warning.UnsafeToAtom
+      broken = :"broken_#{System.unique_integer([:positive])}"
+
+      start_supervised!(%{
+        id: broken,
+        start: {Agent, :start_link, [fn -> nil end, [name: broken]]}
+      })
+
+      ProcessConfig.put(:shell_bridge, broken)
+
+      session =
+        conn
+        |> visit(~p"/target-apps/new")
+        |> click_button("Choose folder")
+        |> assert_has(".joystick-mistake",
+          text: "MonkeyPilot couldn't show the folder picker. Try again."
+        )
+
+      ProcessConfig.put(:shell_bridge, bridge)
+      session = click_button(session, "Choose folder")
+      answer_picker(shell, repo)
+
+      session
+      |> assert_has("input", label: "Name", value: "flick")
+      |> refute_has(".joystick-mistake")
+    end
   end
 end
