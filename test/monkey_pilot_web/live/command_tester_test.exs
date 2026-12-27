@@ -1,6 +1,7 @@
 defmodule MonkeyPilotWeb.CommandTesterTest do
   use MonkeyPilotWeb.FeatureCase, async: true
 
+  alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.StandInApp
   alias MonkeyPilot.TargetApps
@@ -9,6 +10,7 @@ defmodule MonkeyPilotWeb.CommandTesterTest do
   @wait [timeout: 15_000]
 
   setup ~M{tmp_dir} do
+    FakeAiTool.use_with(readiness: :not_installed)
     {:ok, stand_in: StandInApp.create!(Path.join(tmp_dir, "bananas"))}
   end
 

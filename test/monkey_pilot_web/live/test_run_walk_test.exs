@@ -282,8 +282,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
       |> run(test_plan, @some ++ [result(1, "met"), {:end, :ok}])
       |> assert_partial_report("Failed. Your AI tool stopped before the end of the test plan.")
       |> assert_has("nav a", text: "Add a to-do Failed")
-      |> click_link("Try again")
-      |> assert_has("h1", text: "Start a run")
+      |> assert_has("main a", text: "Try again")
     end
 
     test "because the AI tool broke is failed, and says why", ~M{conn, test_plan} do

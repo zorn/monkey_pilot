@@ -4,14 +4,20 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
 
   Every change is kept as a draft, so the user can leave the form half-filled and
   come back to it.
+
+  Once there is a folder, the AI tool reads the repo and suggests the settings. The
+  screen first checks that it is ready, and says so when it is not. Its suggestion goes
+  into the draft, also when the user left the screen.
   """
   use MonkeyPilotWeb, :live_view
 
+  alias MonkeyPilot.AiTool
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.Preparation
   alias MonkeyPilot.TargetApps.TargetApp
   alias MonkeyPilotWeb.CommandTester
   alias MonkeyPilotWeb.FolderChooser
+  alias MonkeyPilotWeb.SettingsSuggestionStatus
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -21,10 +27,10 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
   @impl Phoenix.LiveView
   @spec mount(map(), map(), Socket.t()) :: {:ok, Socket.t()}
   def mount(_params, _session, socket) do
-    attrs = TargetApps.get_draft() || %{"expected_branch" => @no_folder.expected_branch}
+    if connected?(socket), do: TargetApps.subscribe_to_draft()
 
     {:ok,
-     socket |> assign(:page_title, gettext("Add target app")) |> assign_form(attrs, :validate)}
+     socket |> assign(:page_title, gettext("Add target app")) |> load_draft() |> check_ai_tool()}
   end
 
   @impl Phoenix.LiveView
@@ -34,12 +40,11 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
     <Layouts.app flash={@flash} target_apps={@target_apps} current={:add_target_app}>
       <div class="flex max-w-[720px] flex-none flex-col gap-3">
         <h1>{gettext("Add target app")}</h1>
-        <Joystick.message title={gettext("Set up your AI tool first, and it can fill this in.")}>
-          {gettext("It reads the repo and suggests the URL and commands.")}
-          <:action>
-            <Joystick.button navigate={~p"/settings/ai-tool"}>{gettext("Set up AI tool")}</Joystick.button>
-          </:action>
-        </Joystick.message>
+        <SettingsSuggestionStatus.status
+          readiness={@readiness}
+          folder={@attrs["folder"]}
+          suggestion={@suggestion}
+        />
         <p :if={!@attrs["folder"]} class="text-text-quiet">
           {gettext("Pick the folder of an app in a Git repo on this computer.")}
         </p>
@@ -75,12 +80,18 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
 
   @impl Phoenix.LiveView
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
-  def handle_event("change", %{"target_app" => params}, socket) do
-    {:noreply, save(socket, with_folder(params, socket))}
+  # Keeps only the field that the user changed. The browser sends the others too, and may
+  # not know yet that a suggestion filled them.
+  def handle_event(
+        "change",
+        %{"target_app" => params, "_target" => ["target_app", field]},
+        socket
+      ) do
+    {:noreply, save(socket, Map.take(params, [field]))}
   end
 
   def handle_event("create", %{"target_app" => params}, socket) do
-    attrs = with_folder(params, socket)
+    attrs = params |> Map.reject(&unused?/1) |> TargetApps.change_draft()
 
     case TargetApps.create_target_app(attrs) do
       {:ok, target_app} ->
@@ -91,21 +102,65 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
     end
   end
 
+  def handle_event("stop_suggesting", _params, socket) do
+    :ok = TargetApps.stop_suggesting_settings()
+    {:noreply, load_draft(socket)}
+  end
+
+  def handle_event("suggest_again", _params, socket) do
+    {:noreply, check_ai_tool(socket, again: true)}
+  end
+
+  # The browser marks the fields that the user has not used yet.
+  defp unused?({name, _value}), do: String.starts_with?(name, "_unused_")
+
   @impl Phoenix.LiveView
-  @spec handle_info({FolderChooser, map()} | {TargetApps, Preparation.t()}, Socket.t()) ::
-          {:noreply, Socket.t()}
+  @spec handle_async(
+          :check_ai_tool,
+          {:ok, {AiTool.readiness(), keyword()}} | {:exit, term()},
+          Socket.t()
+        ) :: {:noreply, Socket.t()}
+  def handle_async(:check_ai_tool, {:ok, {:ready, options}}, socket) do
+    :ok = TargetApps.suggest_settings(options)
+    {:noreply, socket |> assign(:readiness, :ready) |> load_draft()}
+  end
+
+  def handle_async(:check_ai_tool, {:ok, {readiness, _options}}, socket) do
+    {:noreply, assign(socket, :readiness, readiness)}
+  end
+
+  def handle_async(:check_ai_tool, {:exit, _reason}, socket) do
+    {:noreply, assign(socket, :readiness, :could_not_check)}
+  end
+
+  # A sign-in can expire, so this happens before each suggestion.
+  defp check_ai_tool(socket, options \\ [again: false]) do
+    socket
+    |> assign(:readiness, :checking)
+    |> start_async(:check_ai_tool, fn -> {AiTool.check_readiness(), options} end)
+  end
+
+  @impl Phoenix.LiveView
+  @spec handle_info(
+          {FolderChooser, map()} | {TargetApps, :draft_changed | Preparation.t()},
+          Socket.t()
+        ) :: {:noreply, Socket.t()}
   def handle_info({FolderChooser, folder}, socket) do
     attrs = socket.assigns.attrs
     suggested = suggested(attrs["folder"])
 
-    attrs =
+    changes =
       attrs
+      |> Map.take(["name", "expected_branch"])
       |> Map.put("folder", folder.folder)
       |> suggest("name", suggested.name, folder.name)
       |> suggest("expected_branch", suggested.expected_branch, folder.expected_branch)
 
-    {:noreply, save(socket, attrs)}
+    _ = TargetApps.change_draft(changes)
+    {:noreply, socket |> load_draft() |> check_ai_tool()}
   end
+
+  def handle_info({TargetApps, :draft_changed}, socket), do: {:noreply, load_draft(socket)}
 
   def handle_info({TargetApps, preparation}, socket) do
     {:noreply, CommandTester.report(socket, "command-tester", preparation)}
@@ -126,17 +181,13 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
     if attrs[key] in [nil, "", earlier], do: Map.put(attrs, key, suggestion), else: attrs
   end
 
-  # The folder is not a field in the form, so the browser does not send it.
-  defp with_folder(params, socket) do
-    case socket.assigns.attrs do
-      %{"folder" => folder} -> Map.put(params, "folder", folder)
-      _no_folder -> Map.delete(params, "folder")
-    end
+  defp save(socket, changes) do
+    assign_form(socket, TargetApps.change_draft(changes), :validate)
   end
 
-  defp save(socket, attrs) do
-    :ok = TargetApps.save_draft(attrs)
-    assign_form(socket, attrs, :validate)
+  defp load_draft(socket) do
+    %{attrs: attrs, suggestion: suggestion} = TargetApps.get_draft()
+    socket |> assign(:suggestion, suggestion) |> assign_form(attrs, :validate)
   end
 
   defp assign_form(socket, attrs, :validate) do

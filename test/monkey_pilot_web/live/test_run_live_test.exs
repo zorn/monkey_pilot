@@ -210,7 +210,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
     setup ~M{conn, target_app, test_plan} do
       hold_reset(target_app)
       other = TestPlans.create_from_outline(target_app)
-      {:ok, _other} = TestPlans.update_text(other, "# Finish a to-do")
+      {:ok, _other} = TestPlans.update_text(other, "# Finish a to-do\n\n**Expect:** it is done.")
       waiting = visit(conn, ~p"/test-plans/#{test_plan}/runs/new")
       {:ok, other: other, waiting: waiting}
     end

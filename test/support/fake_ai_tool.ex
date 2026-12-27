@@ -31,8 +31,11 @@ defmodule MonkeyPilot.FakeAiTool do
           | ((String.t(), map() -> {:ok | :error, String.t()}) -> term())
           | {:end, AiTool.walk_end()}
 
+  @typep settings_answer() :: {:ok, map()} | {:error, AiTool.session_error()}
+
   @type answers() :: [
           readiness: AiTool.readiness() | (-> AiTool.readiness()),
+          settings: settings_answer() | (Path.t() -> settings_answer()),
           walk: [event()]
         ]
 
@@ -42,12 +45,25 @@ defmodule MonkeyPilot.FakeAiTool do
     {"finish_run", %{}}
   ]
 
+  # What it suggests when it finds nothing in the repo.
+  @no_settings %{
+    url: nil,
+    shell: nil,
+    start_command: nil,
+    reset_command: nil,
+    starting_state: nil,
+    separate_data: false
+  }
+
   @doc """
   Makes this fake the calling test's AI tool. An answer can be a function, for a
   test that decides when the answer comes.
 
   `:walk` is a script. Its tools are the real ones, so what they do is saved and shown.
   Without a script, the persona meets the one expected result of a new test plan.
+
+  `:settings` needs only the settings that it suggests. Without it, the fake finds
+  nothing in the repo.
   """
   @spec use_with(answers()) :: :ok
   def use_with(answers) do
@@ -96,4 +112,15 @@ defmodule MonkeyPilot.FakeAiTool do
   defp text(content), do: Enum.map_join(content, "\n", fn {kind, value} -> text(kind, value) end)
   defp text(:text, text), do: text
   defp text(:jpeg, _image), do: "(a picture)"
+
+  @impl AiTool
+  def suggest_settings(folder) do
+    answer =
+      case :fake_ai_tool |> ProcessConfig.fetch!() |> Keyword.get(:settings, {:ok, %{}}) do
+        answer when is_function(answer, 1) -> answer.(folder)
+        answer -> answer
+      end
+
+    with {:ok, settings} <- answer, do: {:ok, Map.merge(@no_settings, settings)}
+  end
 end

@@ -60,6 +60,29 @@ defmodule MonkeyPilot.AiTool do
   """
   @type walk_end() :: :ok | {:error, :usage_limit | {:failed, String.t() | nil}}
 
+  @typedoc """
+  What the AI tool suggests for a target app. A setting is `nil` when the code did not
+  show it. `:separate_data` says whether the reset leaves the data alone that the
+  developer uses in development.
+  """
+  @type settings() :: %{
+          url: String.t() | nil,
+          shell: String.t() | nil,
+          start_command: String.t() | nil,
+          reset_command: String.t() | nil,
+          starting_state: String.t() | nil,
+          separate_data: boolean()
+        }
+
+  @typedoc "Why a session gave no answer. Each session has a limit on its time and its usage."
+  @type session_error() :: :time_limit | :usage_limit | :failed
+
+  @doc """
+  Reads the code in a folder and suggests the settings of the target app in it. The AI
+  tool can only read files there, and it stops when the calling process ends.
+  """
+  @callback suggest_settings(folder :: Path.t()) :: {:ok, settings()} | {:error, session_error()}
+
   @doc """
   Finds out whether the AI tool is ready. It may take several seconds, so a screen
   calls it outside its own process.
@@ -88,6 +111,15 @@ defmodule MonkeyPilot.AiTool do
   """
   @spec walk(walk()) :: walk_end()
   def walk(walk), do: ai_tool().walk(walk)
+
+  @doc """
+  Asks the AI tool for the settings of the target app in `folder`, which can take up to
+  5 minutes and $2 of usage. To stop it, end the process that calls this.
+
+  The answer comes from an AI that read a repo, so check it like something typed in.
+  """
+  @spec suggest_settings(Path.t()) :: {:ok, settings()} | {:error, session_error()}
+  def suggest_settings(folder), do: ai_tool().suggest_settings(folder)
 
   defp ai_tool, do: ProcessConfig.fetch!(:ai_tool)
 end
