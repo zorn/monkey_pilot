@@ -10,20 +10,8 @@ defmodule MonkeyPilotWeb.Joystick do
   `<Joystick.button>` and needs no deeper path. `MonkeyPilotWeb` aliases it for
   every template.
 
-  ## Tiers
-
-    * **Elements** are the smallest parts, such as a button or a field. They know
-      nothing about MonkeyPilot's domain.
-    * **Composites** combine elements into a part that knows the domain, such as
-      the sidebar.
-    * **Layouts** arrange whatever they are given and hold no data of their own,
-      such as the window.
-
-  ## Adding a component
-
-  Joystick holds only what the app renders, so a component arrives with the first
-  screen that needs it. It is not done until it has a story under `storybook/`.
-  An attribute that takes an already formatted value ends in `_display`.
+  Its rules, such as the three tiers and a story for each component, are in
+  [`CODING_STANDARDS.md`](https://github.com/zorn/monkey_pilot/blob/main/CODING_STANDARDS.md#joystick).
   """
 
   alias MonkeyPilotWeb.Joystick.Composites

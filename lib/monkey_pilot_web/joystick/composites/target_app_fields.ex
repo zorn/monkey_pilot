@@ -19,7 +19,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.TargetAppFields do
     default: %{},
     doc: """
     What the AI tool suggested, by the name of the field. A field with a suggested value
-    shows it also while it has the focus, which LiveView otherwise leaves alone
+    shows it even while it has the focus, which LiveView otherwise leaves alone
     """
 
   @spec target_app_fields(Socket.assigns()) :: Rendered.t()

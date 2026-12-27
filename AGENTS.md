@@ -1,4 +1,4 @@
-MonkeyPilot is an open source QA tool for small teams without a tester. Automated test personas walk a web or mobile app before each release, following plain-English test plans that live in the app's repo. Each run captures screenshots, recordings, and bug reports that cite the app's code, and the runs build an archive of how the app changes from release to release. MonkeyPilot is built with Elixir and Phoenix LiveView, and it ships first as a desktop app in a Tauri shell. The app module is `MonkeyPilot` and the web module is `MonkeyPilotWeb`.
+MonkeyPilot is an open source QA tool for small teams without a tester. Automated test personas walk a web or mobile app before each release, following plain-English test plans. MonkeyPilot keeps the test plans for now, and moving them into the app's repo is a later goal. Each run captures screenshots, recordings, and bug reports that cite the app's code, and the runs build an archive of how the app changes from release to release. MonkeyPilot is built with Elixir and Phoenix LiveView, and it ships first as a desktop app in a Tauri shell. The app module is `MonkeyPilot` and the web module is `MonkeyPilotWeb`.
 
 ## Project guidelines
 
@@ -37,9 +37,6 @@ Every call needs the `port` of the running app. Use the `PORT` set in the shell 
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
 - The `MyAppWeb.Layouts` module is aliased in the `my_app_web.ex` file, so you can use it without needing to alias it again
-- Anytime you run into errors with no `current_scope` assign:
-  - You failed to follow the Authenticated Routes guidelines, or you failed to pass `current_scope` to `<Layouts.app>`
-  - **Always** fix the `current_scope` error by moving your routes to the proper `live_session` and ensure you pass `current_scope` as needed
 - Phoenix v1.8 moved the `<.flash_group>` component to the `Layouts` module. You are **forbidden** from calling `<.flash_group>` outside of the `layouts.ex` module
 - `core_components.ex` imports an `<.icon name="hero-x-mark" class="w-5 h-5"/>` component for hero icons. **Always** use the `<.icon>` component for icons, **never** use `Heroicons` modules or similar
 - **Build every screen from Joystick**, the app's component library, such as `<Joystick.field>` for a form input and `<Joystick.button>` for a button. See [Joystick](CODING_STANDARDS.md#joystick) before you add or change a component

@@ -35,7 +35,7 @@ defmodule MonkeyPilot.Browser.Chromium do
   @enforce_keys [:url, :supervisor, :browser, :context, :page, :events]
   defstruct @enforce_keys
 
-  # Headless Chromium, and FFmpeg to record videos.
+  # Headless Chromium, and FFmpeg, which a later step needs to record videos.
   @downloads ["chromium-headless-shell", "ffmpeg"]
   @download_folders ["chromium_headless_shell-", "ffmpeg-"]
 

@@ -2,7 +2,7 @@
 
 **Automated QA for teams without a tester.**
 
-MonkeyPilot is an open source QA tool: automated testers walk through your web or mobile app before each release, following test plans that live in your repo.
+MonkeyPilot is an open source QA tool: automated testers walk through your web or mobile app before each release, following test plans that you write in plain English. MonkeyPilot keeps the test plans for now, and moving them into your repo is a later goal.
 
 MonkeyPilot is in early development. From source, it can run a test plan against a web app on your computer, with your own Claude Code. [Check a real walk](docs/real-walk.md) shows how.
 
@@ -64,10 +64,16 @@ While it runs:
 - Server logs print in the terminal.
 - Quitting the app (`⌘Q`) stops the Phoenix server and ends `cargo tauri dev`.
 
-To run on a port other than 4140, for example beside another copy of MonkeyPilot, set `PORT`. The server and the window both use it:
+To run on a port other than 4140, set `PORT`. The server and the window both use it:
 
 ```sh
 PORT=4141 cargo tauri dev
+```
+
+A second copy from the same checkout needs its own [data folder](#where-the-data-is) too:
+
+```sh
+PORT=4141 MONKEY_PILOT_DATA_DIR=/path/to/another/folder cargo tauri dev
 ```
 
 ### Where the data is

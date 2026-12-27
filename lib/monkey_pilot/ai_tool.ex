@@ -3,8 +3,8 @@ defmodule MonkeyPilot.AiTool do
   The AI tool that does MonkeyPilot's thinking, and the only way to reach it.
 
   This module is both the public API and the behaviour that an AI tool
-  implements. The app uses the one in `lib/monkey_pilot/ai_tool/claude_code.ex`,
-  the only code that talks to Claude Code, as
+  implements. The app uses the one in `lib/monkey_pilot/ai_tool/claude_code.ex`.
+  Only the code in that folder talks to Claude Code, as
   [ADR 0002](https://github.com/zorn/monkey_pilot/blob/main/docs/adr/0002-claude-code-agent-loop.md)
   asks. Work that needs a session with the AI tool, such as walking a test plan,
   gets a callback of its own here.
@@ -61,8 +61,8 @@ defmodule MonkeyPilot.AiTool do
 
   @typedoc """
   What the AI tool suggests for a target app. A setting is `nil` when the code did not
-  show it. `:separate_data` says whether the reset leaves the data alone that the
-  developer uses in development.
+  show it. `:separate_data` says whether the reset leaves the developer's own
+  development data alone.
   """
   @type settings() :: %{
           url: String.t() | nil,

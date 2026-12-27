@@ -19,7 +19,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PreparationSteps do
     `MonkeyPilot.TestRuns.Step` name them
     """
 
-  attr :progress_display, :string, default: nil, doc: "How far the step that is now has come"
+  attr :progress_display, :string, default: nil, doc: "How far the current step has come"
 
   @spec preparation_steps(Socket.assigns()) :: Rendered.t()
   def preparation_steps(assigns) do

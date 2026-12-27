@@ -1,7 +1,7 @@
 defmodule MonkeyPilotWeb.Joystick.Layouts.Window do
   @moduledoc """
   Everything inside the app's window: the sidebar on the left, the content on the
-  right, and an optional column between them. The title bar is not part of it, because macOS draws that.
+  right, and an optional column between them. macOS draws the title bar.
 
   It fills its parent, and each column scrolls on its own. Next to a middle column,
   the content has no padding and does not scroll as a whole, so that it can keep

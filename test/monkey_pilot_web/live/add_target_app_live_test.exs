@@ -36,7 +36,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
       |> assert_has("nav a[aria-current=page]", text: "New test plan")
     end
 
-    test "lists it in the sidebar, also after a restart", ~M{conn, repo, data_folder} do
+    test "lists it in the sidebar, even after a restart", ~M{conn, repo, data_folder} do
       conn
       |> add_target_app(repo)
       |> click_link("nav a", "flick")

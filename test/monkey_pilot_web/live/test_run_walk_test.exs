@@ -105,7 +105,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     |> assert_has("nav a", text: "Add a to-do 1 of 3 not met, 1 of 3 not reached, 2 bugs")
   end
 
-  test "a bug has the screenshots of the view that shows it, also when it is reported late",
+  test "a bug has the screenshots of the view that shows it, even when it is reported late",
        ~M{conn, test_plan} do
     test = self()
     answer = fn call -> send(test, {:answer, call.("click", %{ref: "e3"})}) end

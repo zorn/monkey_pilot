@@ -1,8 +1,10 @@
 //! The native desktop shell for MonkeyPilot.
 //!
 //! Tauri starts the Phoenix app as a child process and opens a WebView window
-//! on it once Phoenix reports that it is ready. All UI is Phoenix LiveView. See
-//! `.claude/rules/rust-tauri.md` and `docs/adr/0001-desktop-first-tauri-shell.md`.
+//! on it once Phoenix reports that it is ready. The UI is Phoenix LiveView, except
+//! for two native dialogs: the folder picker, and the reason why the app can't
+//! start. See `.claude/rules/rust-tauri.md` and
+//! `docs/adr/0001-desktop-first-tauri-shell.md`.
 
 use std::sync::{Arc, Mutex};
 
