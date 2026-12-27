@@ -2,25 +2,23 @@ defmodule MonkeyPilot.AiTool.Command do
   @moduledoc false
   # Runs one program and returns what it printed, or stops it at the time limit.
   #
-  # The program, and everything it started, never outlives the process that called
-  # `run/3`. To stop a program early, end that process. This also holds when
+  # Everything that the program started stops when it ends. The program never outlives
+  # the process that called `run/3`. To stop a program early, end that process. This also holds when
   # MonkeyPilot crashes, because the program's shell watches the connection to it.
   #
   # This keeps nothing the program printed, and logs none of it.
 
   # Erlang starts each program in a process group of its own, with the id `$$`. The
-  # first part waits for the port to close, and then stops the whole group. The rest
-  # runs the program with its input closed, so that it can't wait for an answer, and
-  # drops its warnings.
+  # part in parentheses waits for the port to close, and then stops the whole group.
+  # The program runs with its input closed, so that it can't wait for an answer, and
+  # its warnings are dropped. The last line stops what it left running, and this shell
+  # too, so the exit status says nothing about the program.
   @script """
   exec 2>/dev/null
   exec 3<&0
   (while read -r _; do :; done <&3; kill -9 -$$) >/dev/null &
-  watcher=$!
   "$@" </dev/null 3<&-
-  status=$?
-  kill -9 $watcher
-  exit $status
+  kill -9 -$$
   """
 
   # MonkeyPilot's own secrets, which no other program needs.
@@ -40,8 +38,8 @@ defmodule MonkeyPilot.AiTool.Command do
           {:folders, [Path.t()]} | {:time_limit_ms, pos_integer()} | {:cd, Path.t()}
 
   @doc """
-  Runs `executable` and returns everything it wrote to standard output, whatever its
-  exit status, or `:timed_out`.
+  Runs `executable` and returns everything it wrote to standard output, also when it
+  failed, or `:timed_out`.
   """
   @spec run(Path.t(), [String.t()], [option()]) :: {:ok, String.t()} | :timed_out
   def run(executable, args, options) do

@@ -224,6 +224,17 @@ defmodule MonkeyPilot.AiToolTest do
       assert_all_stopped(pids)
     end
 
+    test "stops what Claude Code left running when it ended", ~M{bin, folder, tmp_dir} do
+      executable(bin, "claude", """
+      sleep 60 >/dev/null &
+      echo "$!" > "#{tmp_dir}/pids"
+      echo '{"is_error": true, "subtype": "error_max_budget_usd"}'
+      """)
+
+      assert AiTool.suggest_settings(folder) == {:error, :usage_limit}
+      assert_all_stopped(Path.join(tmp_dir, "pids"))
+    end
+
     test "logs nothing of what Claude Code said", ~M{bin, folder} do
       for output <- ["s3cret", ~s({"is_error": false, "structured_output": "s3cret"})] do
         executable(bin, "claude", "echo '#{output}'")
