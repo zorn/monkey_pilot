@@ -4,7 +4,7 @@
 
 MonkeyPilot is an open source QA tool: automated testers walk through your web or mobile app before each release, following test plans that live in your repo.
 
-MonkeyPilot is in early development. The repo holds the project skeleton, a Phoenix LiveView app in a Tauri desktop shell, and it cannot run tests yet.
+MonkeyPilot is in early development. From source, it can run a test plan against a web app on your computer, with your own Claude Code. [Check a real walk](docs/real-walk.md) shows how.
 
 ## Run MonkeyPilot locally on macOS
 

@@ -62,6 +62,8 @@ Joystick is the component library in `lib/monkey_pilot_web/joystick/`. Phoenix S
 
 - **The real browser has its own suite,** `mix test --only browser`, which `mix precommit` and CI leave out. Run it after a change to `MonkeyPilot.Browser` or an upgrade of `playwright_ex`. Every other test gets a fake browser. See [`docs/browser-tests.md`](docs/browser-tests.md).
 
+- **A change to what the persona is told, or to its tools, needs a real walk.** The tests use a fake AI tool, so they can't judge it. See [`docs/real-walk.md`](docs/real-walk.md).
+
 - **Coverage is a local tool, not a gate.** See [`docs/testing-coverage.md`](docs/testing-coverage.md).
 
 ## Architecture
