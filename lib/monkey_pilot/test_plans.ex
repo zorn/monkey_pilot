@@ -67,6 +67,12 @@ defmodule MonkeyPilot.TestPlans do
     test_plan
   end
 
+  @spec delete_test_plan(TestPlan.t()) :: :ok
+  def delete_test_plan(%TestPlan{} = test_plan) do
+    _ = Repo.delete!(test_plan)
+    broadcast()
+  end
+
   @doc "Returns the title of a test plan, which is the first `#` heading in its text."
   @spec title(TestPlan.t()) :: String.t()
   def title(%TestPlan{text: text}) do

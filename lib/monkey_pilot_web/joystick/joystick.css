@@ -170,6 +170,11 @@
   .joystick-markdown-here { background: var(--color-line-now) }
   .joystick-markdown-changed::before { content: ""; position: absolute; left: -20px; top: 3px; bottom: 3px; width: 4px; background: var(--color-title) }
 
+  /* Dialogs */
+  .joystick-veil { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: var(--color-veil) }
+  .joystick-dialog { width: 520px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; background: var(--color-card); border: 3px solid var(--color-line); box-shadow: 9px 9px var(--color-dialog-shadow) }
+  .joystick-dialog h2 { font-size: 25px; line-height: 1.2; color: var(--color-title) }
+
   /* Options, where the user picks one. Neighbors share the line between them. */
   .joystick-option { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: var(--color-card); border: 3px solid var(--color-line) }
   .joystick-option + .joystick-option { margin-top: -3px }

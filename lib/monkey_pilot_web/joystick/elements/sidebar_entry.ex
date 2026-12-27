@@ -12,6 +12,7 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
 
   use Phoenix.Component
 
+  alias Phoenix.LiveView.JS
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -23,6 +24,13 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
     values: [:title, :test_plan],
     doc: "`:test_plan` is smaller and indented, for the entries below a target app"
 
+  attr :ask_first, :boolean,
+    default: false,
+    doc: """
+    Sends the event `leave` with the path as `to`, instead of opening the screen. Use
+    it while the user has something unsaved
+    """
+
   attr :rest, :global
 
   slot :inner_block, required: true, doc: "The label"
@@ -33,6 +41,19 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
     <a role="link" aria-disabled="true" class={entry_class(@variant)} {@rest}>
       {render_slot(@inner_block)}
     </a>
+    """
+  end
+
+  def sidebar_entry(%{ask_first: true} = assigns) do
+    ~H"""
+    <.link
+      phx-click={JS.push_focus() |> JS.push("leave", value: %{to: @navigate})}
+      aria-current={@current && "page"}
+      class={entry_class(@variant)}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </.link>
     """
   end
 

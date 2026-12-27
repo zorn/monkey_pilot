@@ -17,6 +17,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     {:ok,
      socket
      |> assign(:target_app, TargetApps.get_target_app!(test_plan.target_app_id))
+     |> assign(leaving_to: nil, deleting: false)
      |> assign_saved(test_plan)}
   end
 
@@ -30,9 +31,10 @@ defmodule MonkeyPilotWeb.TestPlanLive do
       flash={@flash}
       target_apps={@target_apps}
       current={{:test_plan, @test_plan.id}}
+      ask_first={@unsaved}
     >
       <:column>
-        <Joystick.plan_column test_plan_path={~p"/test-plans/#{@test_plan}"} />
+        <Joystick.plan_column test_plan_path={~p"/test-plans/#{@test_plan}"} ask_first={@unsaved} />
       </:column>
       <div class="flex flex-none items-start justify-between gap-6 border-b-3 border-line px-7 py-4.5">
         <div>
@@ -44,6 +46,9 @@ defmodule MonkeyPilotWeb.TestPlanLive do
             )}
           </p>
         </div>
+        <Joystick.button phx-click={JS.push_focus() |> JS.push("ask_delete")}>
+          {gettext("Delete test plan")}
+        </Joystick.button>
       </div>
       <Joystick.markdown_editor
         id="test-plan-editor"
@@ -63,6 +68,32 @@ defmodule MonkeyPilotWeb.TestPlanLive do
           {gettext("Save")}
         </Joystick.button>
       </Joystick.markdown_editor>
+      <Joystick.dialog
+        :if={@leaving_to}
+        id="unsaved-edit"
+        title={gettext("Save your edit to this test plan?")}
+        on_cancel={JS.push("keep_editing")}
+      >
+        <p>{gettext("If you discard it, the plan goes back to the last saved version.")}</p>
+        <:actions>
+          <Joystick.button phx-click="keep_editing">{gettext("Keep editing")}</Joystick.button>
+          <Joystick.button phx-click="discard_and_leave">{gettext("Discard")}</Joystick.button>
+          <Joystick.button variant={:main} phx-click="save_and_leave">{gettext("Save")}</Joystick.button>
+        </:actions>
+      </Joystick.dialog>
+      <Joystick.dialog
+        :if={@deleting}
+        id="delete-test-plan"
+        title={gettext("Delete this test plan?")}
+        on_cancel={JS.push("keep_test_plan")}
+        alert
+      >
+        <p class="text-text-quiet">{gettext("You can't undo it.")}</p>
+        <:actions>
+          <Joystick.button phx-click="keep_test_plan">{gettext("Cancel")}</Joystick.button>
+          <Joystick.button variant={:stop} phx-click="delete">{gettext("Delete test plan")}</Joystick.button>
+        </:actions>
+      </Joystick.dialog>
     </Layouts.app>
     """
   end
@@ -75,6 +106,33 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   def handle_event("cancel", _params, socket) do
     {:noreply, assign(socket, :text, socket.assigns.test_plan.text)}
   end
+
+  def handle_event("leave", %{"to" => path}, socket) do
+    {:noreply, assign(socket, :leaving_to, path)}
+  end
+
+  def handle_event("keep_editing", _params, socket) do
+    {:noreply, assign(socket, :leaving_to, nil)}
+  end
+
+  def handle_event("discard_and_leave", _params, socket), do: {:noreply, leave(socket)}
+
+  def handle_event("save_and_leave", _params, socket) do
+    {:noreply, socket |> save(socket.assigns.text) |> leave()}
+  end
+
+  def handle_event("ask_delete", _params, socket), do: {:noreply, assign(socket, :deleting, true)}
+
+  def handle_event("keep_test_plan", _params, socket) do
+    {:noreply, assign(socket, :deleting, false)}
+  end
+
+  def handle_event("delete", _params, socket) do
+    :ok = TestPlans.delete_test_plan(socket.assigns.test_plan)
+    {:noreply, push_navigate(socket, to: ~p"/target-apps/#{socket.assigns.target_app}")}
+  end
+
+  defp leave(socket), do: push_navigate(socket, to: socket.assigns.leaving_to)
 
   defp save(socket, text) do
     assign_saved(socket, TestPlans.update_text(socket.assigns.test_plan, text))

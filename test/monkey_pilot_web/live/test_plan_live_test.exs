@@ -55,4 +55,92 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
       |> assert_has("textarea", text: "# Untitled test plan")
     end
   end
+
+  describe "leaving an unsaved edit" do
+    setup ~M{session} do
+      session =
+        session
+        |> fill_in(@editor, with: "# Vote on a ballot")
+        |> assert_has("[role=status]", text: "Unsaved changes")
+
+      {:ok, session: session}
+    end
+
+    test "asks for every entry in the sidebar and the plan column", ~M{session} do
+      for entry <- [
+            "Flick",
+            "Untitled test plan",
+            "New test plan",
+            "Add target app",
+            "Settings",
+            "Test plan"
+          ] do
+        session
+        |> click_link("nav a", entry)
+        |> assert_has("[role=dialog] h2", text: "Save your edit to this test plan?")
+        |> click_button("Keep editing")
+        |> refute_has("[role=dialog]")
+        |> assert_has("textarea", text: "# Vote on a ballot")
+      end
+    end
+
+    test "Save keeps the edit, then opens the other screen", ~M{session} do
+      session
+      |> click_link("nav a", "Settings")
+      |> click_button("[role=dialog] button", "Save")
+      |> assert_has("h1", text: "Settings")
+      |> click_link("nav a", "Vote on a ballot")
+      |> assert_has("textarea", text: "# Vote on a ballot")
+    end
+
+    test "Discard drops the edit, then opens the other screen", ~M{session} do
+      session
+      |> click_link("nav a", "Settings")
+      |> click_button("Discard")
+      |> assert_has("h1", text: "Settings")
+      |> click_link("nav a", "Untitled test plan")
+      |> assert_has("textarea", text: "# Untitled test plan")
+    end
+
+    test "does not ask once the edit is saved", ~M{session} do
+      session
+      |> click_button("Save")
+      |> click_link("nav a", "Settings")
+      |> assert_has("h1", text: "Settings")
+    end
+  end
+
+  describe "Delete test plan" do
+    test "asks first, and Cancel changes nothing", ~M{session} do
+      session
+      |> click_button("Delete test plan")
+      |> assert_has("[role=alertdialog] h2", text: "Delete this test plan?")
+      |> assert_has("[role=alertdialog] p", text: "You can't undo it.")
+      |> click_button("[role=alertdialog] button", "Cancel")
+      |> refute_has("[role=alertdialog]")
+      |> assert_has("nav a[aria-current=page]", text: "Untitled test plan")
+    end
+
+    test "removes it, even with an unsaved edit", ~M{session} do
+      session
+      |> fill_in(@editor, with: "# Vote on a ballot")
+      |> click_button("Delete test plan")
+      |> click_button("[role=alertdialog] button", "Delete test plan")
+      |> assert_has("h1", text: "Flick")
+      |> assert_has("nav a", text: "New test plan")
+      |> refute_has("nav a", text: "Untitled test plan")
+    end
+  end
+
+  test "a target app that is gone takes its test plans with it",
+       ~M{conn, session, target_app} do
+    session |> click_link("nav a", "Flick") |> assert_has("h1", text: "Flick")
+    path = ~p"/test-plans/1"
+    conn |> visit(path) |> assert_has("h1", text: "Test plan")
+
+    # No screen removes a target app yet.
+    MonkeyPilot.Repo.delete!(target_app)
+
+    assert_raise Ecto.NoResultsError, fn -> visit(conn, path) end
+  end
 end

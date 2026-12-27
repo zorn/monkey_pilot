@@ -35,6 +35,13 @@ defmodule MonkeyPilotWeb.Layouts do
     default: nil,
     doc: "the sidebar entry of this screen, as `Joystick.sidebar` takes it"
 
+  attr :ask_first, :boolean,
+    default: false,
+    doc: """
+    whether the sidebar sends the event `leave` with a path as `to`, instead of
+    opening the screen. Use it while the user has something unsaved
+    """
+
   slot :column, doc: "a second column, between the sidebar and the content"
   slot :inner_block, required: true
 
@@ -51,6 +58,7 @@ defmodule MonkeyPilotWeb.Layouts do
           add_target_app_path={~p"/target-apps/new"}
           settings_path={~p"/settings"}
           current={@current}
+          ask_first={@ask_first}
         />
       </:sidebar>
       <:column :if={@column != []}>{render_slot(@column)}</:column>

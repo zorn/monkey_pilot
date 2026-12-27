@@ -14,11 +14,15 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PlanColumn do
 
   attr :test_plan_path, :string, required: true
 
+  attr :ask_first, :boolean,
+    default: false,
+    doc: "Whether its entries ask before they leave the screen, as in `Joystick.sidebar_entry`"
+
   @spec plan_column(Socket.assigns()) :: Rendered.t()
   def plan_column(assigns) do
     ~H"""
     <nav aria-label={gettext("Test plan and runs")} class="joystick-column">
-      <Joystick.sidebar_entry navigate={@test_plan_path} current>
+      <Joystick.sidebar_entry navigate={@test_plan_path} ask_first={@ask_first} current>
         <svg
           aria-hidden="true"
           width="16"
