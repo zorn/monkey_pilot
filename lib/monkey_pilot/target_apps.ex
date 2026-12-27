@@ -21,7 +21,6 @@ defmodule MonkeyPilot.TargetApps do
 
   alias Ecto.Changeset
   alias MonkeyPilot.DataFolder
-  alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.Repo
   alias MonkeyPilot.TargetApps.Draft
   alias MonkeyPilot.TargetApps.Folder
@@ -32,9 +31,6 @@ defmodule MonkeyPilot.TargetApps do
 
   @topic "target_apps"
   @draft_id 1
-
-  # A first start can compile the whole app.
-  @start_limit_ms 120_000
 
   @doc """
   The process that starts and stops target apps, for a supervisor. The argument is a
@@ -154,8 +150,7 @@ defmodule MonkeyPilot.TargetApps do
 
   defp prepare(target_app, after_start) do
     [] = missing_to_run(target_app)
-    limit = ProcessConfig.get(:start_limit_ms, @start_limit_ms)
-    Lifecycle.prepare(target_app, after_start: after_start, start_limit_ms: limit)
+    Lifecycle.prepare(target_app, after_start)
   end
 
   @doc """

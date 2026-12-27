@@ -7,7 +7,6 @@ defmodule MonkeyPilot.TargetApps.Processes do
   still match.
   """
 
-  @grace_ms 8_000
   @kill_ms 2_000
   @poll_ms 100
 
@@ -48,11 +47,11 @@ defmodule MonkeyPilot.TargetApps.Processes do
   @doc """
   Stops the `known` processes and everything they started.
 
-  It asks each one to stop, waits up to 8 seconds, and then forces the rest.
+  It asks each one to stop, waits up to `grace_ms`, and then forces the rest.
   """
-  @spec stop([identity()]) :: :ok
-  def stop([]), do: :ok
-  def stop(known), do: ask_to_stop(known, MapSet.new(), now() + @grace_ms)
+  @spec stop([identity()], non_neg_integer()) :: :ok
+  def stop([], _grace_ms), do: :ok
+  def stop(known, grace_ms), do: ask_to_stop(known, MapSet.new(), now() + grace_ms)
 
   defp ask_to_stop(known, asked, deadline) do
     family = family(known, running())

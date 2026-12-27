@@ -1,6 +1,8 @@
 defmodule MonkeyPilot.TargetApps.LifecycleTest do
   use MonkeyPilot.DataCase, async: true
 
+  alias MonkeyPilot.ProcessConfig
+  alias MonkeyPilot.Repo
   alias MonkeyPilot.StandInApp
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.Preparation
@@ -45,5 +47,232 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
 
     assert List.last(reports).result == :ready
     assert StandInApp.read_page(stand_in.port) == {:ok, "fresh"}
+  end
+
+  describe "the commands" do
+    test "run in the target app's folder, without MonkeyPilot's own variables", ~M{stand_in} do
+      # Erlang sets this one for MonkeyPilot itself.
+      assert System.get_env("BINDIR")
+
+      report = stand_in |> target_app(%{"reset_command" => "pwd; env; exit 1"}) |> prepare()
+
+      names = ~r/^([A-Z_]+)=/m |> Regex.scan(report.output) |> Enum.map(&List.last/1)
+      assert report.output =~ stand_in.folder
+      assert "HOME" in names
+      assert names -- ~w(HOME USER LOGNAME LANG TMPDIR SSH_AUTH_SOCK PATH SHELL TERM
+                         PWD OLDPWD SHLVL _ __CF_USER_TEXT_ENCODING) == []
+    end
+
+    test "run through the chosen shell", ~M{stand_in} do
+      command = ~S(echo "version: ${BASH_VERSION:-none}"; exit 1)
+
+      for {shell, expected} <- [{"bash", ~r/version: \d/}, {"/bin/bash", ~r/version: \d/}] do
+        report =
+          stand_in |> target_app(%{"shell" => shell, "reset_command" => command}) |> prepare()
+
+        assert report.output =~ expected
+      end
+    end
+
+    test "do not run when the shell is not on this computer", ~M{stand_in} do
+      report = stand_in |> target_app(%{"shell" => "no-such-shell"}) |> prepare()
+
+      assert report.result == {:failed, :shell_not_found}
+      assert report.steps == [stop: :not_reached, reset: :not_reached, start: :not_reached]
+    end
+
+    test "do not run when the folder is gone", ~M{stand_in} do
+      target_app = target_app(stand_in)
+      File.rename!(stand_in.folder, stand_in.folder <> "-moved")
+      on_exit(fn -> File.rename!(stand_in.folder <> "-moved", stand_in.folder) end)
+
+      assert prepare(target_app).result == {:failed, :folder_missing}
+    end
+  end
+
+  describe "a command that fails" do
+    test "ends the preparation with what the reset said", ~M{stand_in} do
+      command = ~S(printf '\033[31mNo database\033[0m\n'; echo "Try again" >&2; exit 3)
+      report = stand_in |> target_app(%{"reset_command" => command}) |> prepare()
+
+      assert report.result == {:failed, {:command_failed, :reset, 3}}
+      assert report.steps == [stop: :done, reset: :failed, start: :not_reached]
+      assert report.command == command
+      assert report.output == "No database\nTry again"
+    end
+
+    test "keeps the end of a long output", ~M{stand_in} do
+      command = "seq 1 20000; echo the end; exit 1"
+      report = stand_in |> target_app(%{"reset_command" => command}) |> prepare()
+
+      assert String.ends_with?(report.output, "\n19999\n20000\nthe end")
+      assert byte_size(report.output) <= 64_000
+    end
+
+    test "gets no answer to a question, instead of waiting for one", ~M{stand_in} do
+      command = "printf 'Erase everything? '; read answer || exit 4"
+      report = stand_in |> target_app(%{"reset_command" => command}) |> prepare()
+
+      assert report.result == {:failed, {:command_failed, :reset, 4}}
+      assert report.output == "Erase everything?"
+    end
+
+    test "is a start command that ends before the app answers", ~M{stand_in} do
+      report =
+        stand_in |> target_app(%{"start_command" => "echo Bad config; exit 1"}) |> prepare()
+
+      assert report.result == {:failed, {:command_failed, :start, 1}}
+      assert report.steps == [stop: :done, reset: :done, start: :failed]
+      assert report.output == "Bad config"
+    end
+
+    test "is a start command whose app does not answer in time", ~M{stand_in} do
+      ProcessConfig.put(:start_limit_ms, 1_000)
+      command = "SILENT=1 " <> stand_in.attrs["start_command"]
+      report = stand_in |> target_app(%{"start_command" => command}) |> prepare()
+
+      assert report.result == {:failed, {:no_answer, 1_000}}
+      assert report.output == "Serving"
+      assert StandInApp.running(stand_in.folder) == []
+    end
+  end
+
+  describe "when something already answers at the URL" do
+    test "nothing runs, and the other program keeps running", ~M{stand_in} do
+      :ok = StandInApp.start_by_hand!(stand_in)
+      report = stand_in |> target_app() |> prepare()
+
+      assert report.result == {:failed, :already_answers}
+      assert report.steps == [stop: :not_reached, reset: :not_reached, start: :not_reached]
+      assert StandInApp.read_page(stand_in.port) == {:ok, "old"}
+    end
+
+    test "the target app that already runs keeps running", ~M{stand_in, tmp_dir} do
+      other = StandInApp.create!(Path.join(tmp_dir, "other"))
+      :ok = StandInApp.start_by_hand!(other)
+
+      assert prepare(target_app(stand_in)).result == :ready
+      assert prepare(target_app(other)).result == {:failed, :already_answers}
+      assert StandInApp.read_page(stand_in.port) == {:ok, "fresh"}
+    end
+  end
+
+  describe "the target app from the last preparation" do
+    test "is stopped before the next one, with everything it started", ~M{stand_in} do
+      target_app = target_app(stand_in)
+      assert prepare(target_app).result == :ready
+      first = StandInApp.running(stand_in.folder)
+      File.write!(Path.join(stand_in.folder, "data"), "changed by a test run")
+
+      assert prepare(target_app).result == :ready
+      assert StandInApp.read_page(stand_in.port) == {:ok, "fresh"}
+
+      second = StandInApp.running(stand_in.folder)
+      assert [length(first), length(second)] == [2, 2]
+      assert first -- second == first
+    end
+
+    test "is stopped when MonkeyPilot quits, even when it refuses", ~M{stand_in} do
+      ProcessConfig.put(:stop_grace_ms, 500)
+      command = "STUBBORN=1 " <> stand_in.attrs["start_command"]
+      assert prepare(target_app(stand_in, %{"start_command" => command})).result == :ready
+      assert length(StandInApp.running(stand_in.folder)) == 2
+
+      :ok = stop_supervised!(TargetApps)
+      assert StandInApp.running(stand_in.folder) == []
+    end
+
+    test "is stopped by the next launch after a crash", ~M{stand_in} = context do
+      assert prepare(target_app(stand_in)).result == :ready
+      assert length(StandInApp.running(stand_in.folder)) == 2
+
+      crash_and_relaunch(context)
+      assert StandInApp.running(stand_in.folder) == []
+    end
+
+    test "is stopped after a crash even when only its helper is left", ~M{stand_in} = context do
+      assert prepare(target_app(stand_in)).result == :ready
+      [server, helper] = StandInApp.running(stand_in.folder)
+
+      crash_and_relaunch(context, fn ->
+        StandInApp.kill([server])
+        assert StandInApp.running(stand_in.folder) == [helper]
+      end)
+
+      assert StandInApp.running(stand_in.folder) == []
+    end
+  end
+
+  test "a process that got the id of a recorded one is left alone", ~M{stand_in} = context do
+    :ok = StandInApp.start_by_hand!(stand_in)
+    [pid | _helper] = StandInApp.running(stand_in.folder)
+
+    # The record of a process with the same id that ended long ago.
+    crash_and_relaunch(context, fn ->
+      Repo.insert_all("started_processes", [
+        [pid: String.to_integer(pid), started_at: "Thu Jan 1 00:00:00 2026"]
+      ])
+    end)
+
+    assert length(StandInApp.running(stand_in.folder)) == 2
+  end
+
+  # Ends the lifecycle with no chance to clean up, and calls `meanwhile`. Then starts
+  # it again, and returns once it has dealt with what it found.
+  defp crash_and_relaunch(context, meanwhile \\ fn -> :ok end) do
+    monitor = Process.monitor(context.lifecycle)
+    Process.exit(context.lifecycle, :kill)
+    assert_receive {:DOWN, ^monitor, :process, _pid, :killed}
+    meanwhile.()
+    _ = :sys.get_state(start_supervised!({TargetApps, [context.data_folder]}))
+  end
+
+  describe "stop_preparing/1" do
+    test "stops a command that runs, and everything it started", ~M{stand_in} do
+      # The reset itself starts the app, and then waits.
+      command = "PORT=#{stand_in.port} SILENT=1 ./serve"
+
+      {:ok, preparation} =
+        stand_in |> target_app(%{"reset_command" => command}) |> TargetApps.prepare()
+
+      StandInApp.wait_until(fn -> length(StandInApp.running(stand_in.folder)) == 2 end)
+
+      :ok = TargetApps.stop_preparing(preparation)
+      [report | _earlier] = reports(preparation)
+
+      assert report.result == :stopped
+      assert report.steps == [stop: :done, reset: :stopped, start: :not_reached]
+      assert StandInApp.running(stand_in.folder) == []
+    end
+
+    test "erases nothing when the reset did not start yet", ~M{stand_in} do
+      {:ok, preparation} = stand_in |> target_app() |> TargetApps.prepare()
+      :ok = TargetApps.stop_preparing(preparation)
+
+      assert hd(reports(preparation)).result == :stopped
+      assert File.read!(Path.join(stand_in.folder, "data")) == "old"
+    end
+  end
+
+  test "only one preparation happens at a time", ~M{stand_in} do
+    target_app = target_app(stand_in, %{"reset_command" => "sleep 30"})
+    {:ok, preparation} = TargetApps.prepare(target_app)
+
+    assert TargetApps.prepare(target_app) == {:error, :busy}
+    :ok = TargetApps.stop_preparing(preparation)
+    assert hd(reports(preparation)).result == :stopped
+  end
+
+  test "a preparation stops when the process that asked for it ends", ~M{stand_in} do
+    target_app = target_app(stand_in, %{"start_command" => "SILENT=1 ./serve"})
+
+    caller =
+      start_supervised!(
+        {Task, fn -> TargetApps.prepare(target_app) && Process.sleep(:infinity) end}
+      )
+
+    StandInApp.wait_until(fn -> length(StandInApp.running(stand_in.folder)) == 2 end)
+    Process.exit(caller, :kill)
+    StandInApp.wait_until(fn -> StandInApp.running(stand_in.folder) == [] end)
   end
 end

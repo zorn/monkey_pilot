@@ -14,6 +14,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   use GenServer
 
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.Address
   alias MonkeyPilot.TargetApps.Preparation
@@ -28,6 +29,12 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   # How often to look for processes that the target app started.
   @refresh_ms 5_000
 
+  # A first start can compile the whole app.
+  @start_limit_ms 120_000
+
+  # How long a target app gets to stop by itself.
+  @stop_grace_ms 8_000
+
   # Long enough to stop a target app that does not want to stop.
   @shutdown_ms 20_000
 
@@ -39,6 +46,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
             shell: nil,
             after_start: nil,
             start_limit_ms: nil,
+            stop_grace_ms: @stop_grace_ms,
             caller: nil,
             monitor: nil,
             answer: nil
@@ -53,12 +61,18 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
     GenServer.start_link(__MODULE__, folder, name: DataFolder.via(folder, __MODULE__))
   end
 
-  @type options() :: [after_start: :keep_running | :stop, start_limit_ms: pos_integer()]
+  @spec prepare(TargetApp.t(), :keep_running | :stop) ::
+          {:ok, Preparation.t()} | {:error, :busy}
+  def prepare(target_app, after_start) do
+    # Read here, because only the caller can have limits of its own, in a test.
+    options = %{
+      after_start: after_start,
+      start_limit_ms: ProcessConfig.get(:start_limit_ms, @start_limit_ms),
+      stop_grace_ms: ProcessConfig.get(:stop_grace_ms, @stop_grace_ms)
+    }
 
-  @spec prepare(TargetApp.t(), options()) :: {:ok, Preparation.t()} | {:error, :busy}
-  def prepare(target_app, options) do
     # It may still be stopping what the last launch left.
-    GenServer.call(server(), {:prepare, target_app, Map.new(options)}, @shutdown_ms)
+    GenServer.call(server(), {:prepare, target_app, options}, @shutdown_ms)
   end
 
   @spec cancel(Preparation.t()) :: :ok
@@ -86,10 +100,8 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
     send(self(), {:check, preparation.id})
 
     state = %{
-      state
+      Map.merge(state, options)
       | preparation: preparation,
-        after_start: options.after_start,
-        start_limit_ms: options.start_limit_ms,
         caller: caller,
         monitor: Process.monitor(caller)
     }
@@ -245,9 +257,12 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
         else: preparation
 
     state =
-      if result == :ready and state.after_start == :keep_running,
-        do: refresh(state),
-        else: stop_processes(state)
+      cond do
+        # Nothing ran yet, so what runs is the target app from before.
+        state.preparation.steps[:stop] == :waiting -> state
+        result == :ready and state.after_start == :keep_running -> refresh(state)
+        true -> stop_processes(state)
+      end
 
     # Last, so that everything is stopped when the caller hears that it ended.
     report(state, preparation)
@@ -260,7 +275,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   end
 
   defp stop_processes(state) do
-    :ok = Processes.stop(state.processes)
+    :ok = Processes.stop(state.processes, state.stop_grace_ms)
     if state.port && Port.info(state.port), do: Port.close(state.port)
     record(%{state | port: nil}, [])
   end
