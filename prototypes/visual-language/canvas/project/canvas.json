@@ -7,7 +7,7 @@
  "title": "MonkeyPilot visual language",
  "launch": {
   "view": "canvas",
-  "page": "texture"
+  "page": "third"
  },
  "pages": [
   {
@@ -77,7 +77,7 @@
    "y": 0,
    "w": 1360,
    "h": 880,
-   "title": "4. Dusk dither",
+   "title": "4. Dusk dither (chosen)",
    "page": "texture"
   },
   "TexEmptyCanvas.dc.html": {
@@ -133,7 +133,7 @@
    "y": 1320,
    "w": 1360,
    "h": 880,
-   "title": "4. Dusk dither",
+   "title": "4. Dusk dither (chosen)",
    "page": "texture"
   },
   "TexEditCanvas.dc.html": {

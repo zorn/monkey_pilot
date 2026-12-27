@@ -14,7 +14,7 @@ def rows(keys,pg,y=0):
     return y
 R2=[('sky1','SkyA'),('sky2','SkyB'),('sky3','SkyC'),('sky4','SkyD')]
 def B(f,**k):add(f+'.dc.html',**k)
-TX=(('Plain','Plain, as it is now'),('Rivets','1. Riveted panels'),('Clouds','2. Night clouds'),('Chart','3. Flight chart'),('Dusk','4. Dusk dither'),('Canvas','5. Wing canvas'),('Leaves','6. Jungle leaves'))
+TX=(('Plain','Plain, as it is now'),('Rivets','1. Riveted panels'),('Clouds','2. Night clouds'),('Chart','3. Flight chart'),('Dusk','4. Dusk dither (chosen)'),('Canvas','5. Wing canvas'),('Leaves','6. Jungle leaves'))
 title('t8-empty',0,'Six quiet textures, where there is the most room','texture')
 for i,(f,n) in enumerate(TX):B('TexEmpty'+f,x=i*1440,y=0,w=1360,h=880,title=n,page='texture')
 title('t8-edit',1320,'The same six behind a lot of text','texture')
@@ -51,4 +51,4 @@ title('t-side',0,'Live runs side by side','live')
 for i,(t,k) in enumerate(order+R2[2:3]):
     f=f'Compare{k}.dc.html';shutil.copy(P+k+'Live.dc.html',P+f)
     add(f,x=i%3*1440,y=i//3*1000,w=1360,h=H[k+'Live'],title=NAMES[t],page='live')
-json.dump(dict(v=3,createdOnFiles=dict(v=1,at=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')),title='MonkeyPilot visual language',launch=dict(view='canvas',page='texture'),pages=[dict(id='texture',name='Texture'),dict(id='forms',name='Forms and editor'),dict(id='sheets',name='Monkey, plane, and places'),dict(id='third',name='Flying, third round'),dict(id='flying',name='Flying, type styles'),dict(id='directions',name='First five directions'),dict(id='live',name='Live runs side by side')],boards=b,order=o,notes=notes,designSystems=[]),open(P+'canvas.json','w'),indent=1)
+json.dump(dict(v=3,createdOnFiles=dict(v=1,at='2026-12-26T17:36:27Z'),title='MonkeyPilot visual language',launch=dict(view='canvas',page='third'),pages=[dict(id='texture',name='Texture'),dict(id='forms',name='Forms and editor'),dict(id='sheets',name='Monkey, plane, and places'),dict(id='third',name='Flying, third round'),dict(id='flying',name='Flying, type styles'),dict(id='directions',name='First five directions'),dict(id='live',name='Live runs side by side')],boards=b,order=o,notes=notes,designSystems=[]),open(P+'canvas.json','w'),indent=1)

@@ -21,3 +21,9 @@ def swatch(n,f,ti):
     return f'<h2 style="font-size:25px;color:#ffd94a;margin:0;align-self:center">{ti[3:]}</h2>{cells}'
 link=f'<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={r3.FONT}&amp;display=swap">'
 w('TexStrength',wrap('Three strengths',link,BASE+css3(),'<div class="app0" style="display:grid;grid-template-columns:170px repeat(3,minmax(0,1fr));gap:22px;padding:34px 36px;width:1500px;min-height:0;align-content:start">'+''.join(swatch(*x) for x in tx.ALL)+'</div>',1978,1500))
+# decided: dusk on every current screen. The editor text gets half strength, and cards, fields, and buttons stay plain
+CURRENT='FlyPlan FlyLive FlyReport FocusMain3 EmptyFirst EmptyDemo EmptyPlans EmptyRuns EmptyNone Editor1 EditorLeave FormAddApp FormAddError FormStartRun FormStartBlocked FormAiTool FormSettings FormCleanUp'.split()
+DUSK=tx.css('Dusk',tx.dusk)+f'.app0 .md{{background:{tx.dusk(.5)} 0 100% repeat-x #1d2851}}'
+for n in CURRENT:
+    p=open(f'{r3.out}/{n}.{r3.ext}').read();assert p.count('</style>')==1,n
+    w(n,p.replace('</style>',DUSK+'</style>'))
