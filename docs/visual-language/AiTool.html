@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Set up your AI tool</title>
+<link rel="stylesheet" href="look.css">
+<script src="flight.js"></script>
+<script src="runtime.js"></script>
+</head>
+<body>
+<div class="desk"><div class="win">
+<div class="tb"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>MonkeyPilot</span></div>
+<div id="screen"></div>
+</div></div>
+<template>
+<div class="app two"><nav class="side" aria-label="Sidebar"><div class="gs on"><a href="#" aria-current="page">Getting started</a><a class="cls" href="AddTargetAppNoAi.html" aria-label="Dismiss Getting started">&times;</a></div><div class="group"><a class="target" href="Demo.html">Remember the Bananas</a>
+<a class="plan" href="DemoPlan.html">Add and finish a to-do<span class="st">1 of 3 not met, 2 bugs</span></a>
+<a class="plan" href="DemoLists.html">Organize to-dos into lists<span class="st">All met</span></a>
+<a class="plan" href="DemoDate.html">Finish a to-do on a specific date<span class="st">Never run</span></a></div><a class="low" href="AddTargetAppNoAi.html">Add target app</a><div class="foot"><a class="low" href="Settings.html">Settings</a></div></nav><main class="main"><div class="stack page tight">
+<a href="Main.html">Back to Getting started</a>
+<h1>Set up your AI tool</h1>
+<p>Choose what MonkeyPilot uses to walk your app and write reports. You can change it later in Settings.</p>
+<div class="option"><input type="radio" name="ai" id="ai-claude" checked><label for="ai-claude"><b>Claude Code</b><span>Installed on this computer and signed in.</span></label></div>
+<div class="option"><input type="radio" name="ai" id="ai-openai" disabled><label for="ai-openai"><b>OpenAI</b><span>Not available yet.</span></label></div>
+<div class="option"><input type="radio" name="ai" id="ai-local" disabled><label for="ai-local"><b>Local model</b><span>Not available yet.</span></label></div>
+<div class="acts"><button class="btn pri" type="button">Use Claude Code</button><button class="btn" type="button">Check again</button></div>
+</div></main></div>
+</template>
+<script type="text/plain" data-logic>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Visual language
+
+Every screen of the agreed wireframes, drawn in MonkeyPilot's visual language: 16-bit pixel art, with the monkey flying a yellow racer. Open [`index.html`](index.html) in a browser to see them all. No server is needed.
+
+The screens click through like the wireframes and keep their words. All data is made up. Links marked "prototype only" stand in for waiting.
+
+**This is a reference, not app code.** Take the look from here, and build it in the app as components.
+
+## What is here
+
+| File | What it holds |
+|---|---|
+| `*.html` | One screen each, with its markup and its made-up data |
+| `look.css` | The whole look. Its colors are named by their job |
+| `runtime.js` | Clicks, status marks, the colored editor, and focus |
+| `flight.js` | The plane: takeoff, flight, and landing |
+| `art/` | Pixel art and background textures |
+| `shots/` | Screenshots of the apps under test |
+| `fonts/` | The fonts, with their licenses |
+
+## Rules that are easy to miss
+
+- **Dark only.** There is no light version yet.
+- **Selected and focused differ.** Every column keeps its selection in gray-blue corner brackets. Only the column with the keyboard focus turns yellow.
+- **Yellow marks the main action.** Red marks a button that stops or erases something.
+- **A status is always written out.** Its mark and color only repeat the words.
+- **A lit lighthouse means a finished step,** not that its expected results were met.
+- **The plane celebrates a finished run, whatever the report says.** It lands once, when a report opens straight from a live run. A stopped run lands without confetti.
+- **With reduced motion, nothing moves.**
+
+## Where the screenshots come from
+
+The Flick screenshots are from a real copy of [Flick](https://github.com/zorn/flick), cropped to fit. Remember the Bananas does not exist yet, so its screenshots are drawings of it.
+
+## Licenses
+
+[Jersey 20](https://fonts.google.com/specimen/Jersey+20) and [B612](https://fonts.google.com/specimen/B612) are under the SIL Open Font License 1.1. Their license files are in `fonts/`. The art is original.
