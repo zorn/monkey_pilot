@@ -47,7 +47,7 @@ defmodule MonkeyPilotWeb.AiToolLive do
             description={AiToolReadiness.summary(@state)}
             checked
           >
-            <:more :if={@state not in [:checking, :ready]}><.next_step state={@state} /></:more>
+            <:more :if={AiToolReadiness.needs_setup?(@state)}><.next_step state={@state} /></:more>
           </Joystick.option>
           <Joystick.option
             id="ai-tool-openai"
@@ -72,7 +72,7 @@ defmodule MonkeyPilotWeb.AiToolLive do
           </Joystick.button>
           <Joystick.button
             id="check-again"
-            variant={if @state in [:checking, :ready], do: :plain, else: :main}
+            variant={if AiToolReadiness.needs_setup?(@state), do: :main, else: :plain}
             disabled={@state == :checking}
             phx-click="check_again"
           >

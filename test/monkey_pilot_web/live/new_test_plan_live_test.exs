@@ -50,6 +50,7 @@ defmodule MonkeyPilotWeb.NewTestPlanLiveTest do
   test "with an AI tool, it asks for no setup", ~M{conn, target_app} do
     conn
     |> visit(~p"/target-apps/#{target_app}/test-plans/new")
+    |> unwrap(&Phoenix.LiveViewTest.render_async(&1, 5_000))
     |> refute_has("a", text: "Set up AI tool")
   end
 

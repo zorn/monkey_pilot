@@ -38,7 +38,7 @@ defmodule MonkeyPilot.TargetApps.SettingsSuggester do
   @spec stop() :: :ok
   def stop, do: GenServer.call(server(), :stop)
 
-  @doc "Stops without a word in the draft, because the draft is about something else now."
+  @doc "Stops without a word in the draft, because the draft has another folder now or is gone."
   @spec discard() :: :ok
   def discard, do: GenServer.call(server(), :discard)
 
@@ -80,7 +80,11 @@ defmodule MonkeyPilot.TargetApps.SettingsSuggester do
     {:reply, :ok, state}
   end
 
-  def handle_call(:discard, _from, state), do: {:reply, :ok, end_task(state)}
+  def handle_call(:discard, _from, state) do
+    state = end_task(state)
+    broadcast()
+    {:reply, :ok, state}
+  end
 
   @impl GenServer
   def handle_info({ref, answer}, %{task: %Task{ref: ref}} = state) do

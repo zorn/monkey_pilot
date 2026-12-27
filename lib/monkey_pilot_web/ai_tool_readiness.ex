@@ -34,6 +34,10 @@ defmodule MonkeyPilotWeb.AiToolReadiness do
   def state(%AsyncResult{failed: nil}), do: :checking
   def state(%AsyncResult{}), do: :could_not_check
 
+  @doc "Whether the user has something to do before the AI tool works."
+  @spec needs_setup?(state()) :: boolean()
+  def needs_setup?(state), do: state not in [:checking, :ready]
+
   @doc "Says in one sentence how the AI tool is doing."
   @spec summary(state()) :: String.t()
   def summary(:checking), do: gettext("Checking whether it is installed and signed in.")

@@ -187,6 +187,21 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       assert_ended(ai_tool)
     end
 
+    test "another window hears that it stopped", ~M{conn, repo} do
+      other = visit(conn, ~p"/target-apps/new")
+      window = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
+      ai_tool = assert_reading("flick")
+      other = assert_has(other, "h2", text: "Claude Code is reading the repo")
+
+      window
+      |> fill_in("URL", with: "http://localhost:4000")
+      |> click_button("Create target app")
+      |> assert_has("h1", text: "New test plan")
+
+      assert_ended(ai_tool)
+      refute_has(other, "h2", text: "Claude Code is reading the repo")
+    end
+
     test "another folder stops it, and is read instead", ~M{conn, repo, tmp_dir} do
       bananas = GitRepo.create!(Path.join(tmp_dir, "bananas"))
       session = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
@@ -244,6 +259,40 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       |> choose_folder(repo)
       |> assert_has("input", label: "Reset command", value: "mix ecto.reset")
       |> refute_has("h2", text: "A reset erases your own local data")
+    end
+
+    test "does not say so when it has no reset command", ~M{conn, repo} do
+      settings = %{@settings | reset_command: nil, separate_data: false}
+      FakeAiTool.use_with(readiness: :ready, settings: {:ok, settings})
+
+      conn
+      |> visit(~p"/target-apps/new")
+      |> choose_folder(repo)
+      |> assert_has("input", label: "Start command", value: "PORT=4010 mix phx.server")
+      |> refute_has("h2", text: "A reset erases your own local data")
+    end
+
+    test "that finds every setting filled in says that it changed nothing", ~M{conn, repo} do
+      answer_later()
+      session = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
+      ai_tool = assert_reading("flick")
+
+      session =
+        session
+        |> fill_in("URL", with: "http://localhost:4000")
+        |> fill_in("Shell", with: "zsh")
+        |> fill_in("Start command", with: "bin/dev")
+        |> fill_in("Reset command", with: "bin/reset")
+        |> fill_in("Starting state", with: "Empty")
+
+      answer(ai_tool, {:ok, @settings})
+
+      session
+      |> assert_has("p",
+        text: "Claude Code read the repo, but you filled in every setting that it suggests."
+      )
+      |> refute_has("p", text: "suggested the values below")
+      |> assert_has("input", label: "Shell", value: "zsh")
     end
 
     test "leaves out a URL that is not on this computer, and a command with hidden parts",
@@ -309,6 +358,7 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       conn
       |> visit(~p"/target-apps/new")
       |> assert_has("h2", text: "Set up your AI tool first, and it can fill this in.")
+      |> refute_has("p", text: "Your AI tool then reads the repo")
       |> choose_folder(repo)
       |> assert_has("input", label: "Name", value: "flick")
       |> assert_has("h2", text: "Set up your AI tool first, and it can fill this in.")
@@ -316,12 +366,19 @@ defmodule MonkeyPilotWeb.SettingsSuggestionTest do
       refute_receive {:reading, _name, _ai_tool}, 50
     end
 
-    test "that is ready shows no message before there is a folder", ~M{conn} do
+    test "that is ready shows no message before there is a folder, only what comes next",
+         ~M{conn} do
       FakeAiTool.use_with(readiness: :ready)
 
       conn
       |> visit(~p"/target-apps/new")
+      |> unwrap(&Phoenix.LiveViewTest.render_async(&1, 5_000))
       |> refute_has("h2", text: "Set up your AI tool first")
+      |> assert_has("p",
+        text:
+          "Pick the folder of an app in a Git repo on this computer. " <>
+            "Your AI tool then reads the repo and suggests the rest."
+      )
     end
 
     test "reads the folder once the user comes back from setting it up", ~M{conn, repo} do

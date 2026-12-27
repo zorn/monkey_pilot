@@ -2,9 +2,8 @@ defmodule Storybook.Tokens.Colors do
   use MonkeyPilotWeb.Storybook.Story, :page
 
   @groups [
-    {"Surfaces",
-     ~w(content sidebar column card card-chosen step-now field field-edge field-shade line
-        veil dialog-shadow)},
+    {"Surfaces", ~w(content sidebar column card card-chosen screenshot step-now field field-edge
+        field-shade line veil dialog-shadow)},
     {"Text", ~w(text text-strong text-quiet title met met-selected problem problem-selected)},
     {"Selected and focused", ~w(selected selected-edge focused focused-edge)},
     {"Editor", ~w(markdown-mark markdown-expect markdown-code text-selection line-now)},

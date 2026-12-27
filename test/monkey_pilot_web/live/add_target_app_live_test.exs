@@ -4,6 +4,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.GitRepo
+  alias MonkeyPilot.TargetApps
 
   setup ~M{tmp_dir} do
     # The screen that opens after a target app is created asks for it.
@@ -122,6 +123,73 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
       |> assert_has("nav a", text: "Bananas", at: 1)
       |> assert_has("nav a", text: "flick", at: 3)
       |> assert_has("nav a", text: "Add target app", at: 5)
+    end
+  end
+
+  describe "in two windows" do
+    @changed "This form changed in another window"
+
+    setup ~M{conn, repo, tmp_dir} do
+      window = conn |> visit(~p"/target-apps/new") |> choose_folder(repo)
+      other = conn |> visit(~p"/target-apps/new") |> assert_has("b", text: "flick")
+      {:ok, window: window, other: other, bananas: GitRepo.create!(Path.join(tmp_dir, "bananas"))}
+    end
+
+    test "a folder picked in one shows in the other, which says why",
+         ~M{window, other, bananas} do
+      window = choose_folder(window, bananas, "Choose another folder")
+
+      other
+      |> assert_has("[role=alert] h2", text: @changed)
+      |> assert_has("b", text: "bananas")
+      |> assert_has("input", label: "Name", value: "bananas")
+      |> fill_in("URL", with: "http://localhost:4010")
+      |> refute_has("h2", text: @changed)
+
+      refute_has(window, "h2", text: @changed)
+    end
+
+    test "Create never uses a folder that the browser did not show yet",
+         ~M{conn, window, other, repo, bananas} do
+      _other = choose_folder(other, bananas, "Choose another folder")
+
+      window
+      |> assert_has("b", text: "bananas")
+      |> unwrap(fn view ->
+        view
+        |> Phoenix.LiveViewTest.element("#target-app-form")
+        |> Phoenix.LiveViewTest.render_submit(%{
+          "target_app" => %{"folder" => repo, "url" => "http://localhost:4010"}
+        })
+      end)
+      |> assert_has("h1", text: "Add target app")
+      |> assert_has("[role=alert] h2", text: @changed)
+      |> assert_has("b", text: "bananas")
+
+      assert TargetApps.list_target_apps() == []
+      conn |> visit(~p"/") |> refute_has("nav a", text: "flick")
+    end
+
+    test "a target app created in one empties the other, which says why", ~M{window, other} do
+      window
+      |> fill_in("URL", with: "http://localhost:4010")
+      |> click_button("Create target app")
+      |> assert_has("h1", text: "New test plan")
+
+      other
+      |> assert_has("[role=alert] h2", text: @changed)
+      |> assert_has("b", text: "No folder picked")
+      |> assert_has("button[disabled]", text: "Create target app")
+    end
+
+    test "a folder picked in one keeps the name typed in the other",
+         ~M{window, other, bananas} do
+      _other = fill_in(other, "Name", with: "Ballots")
+
+      window
+      |> choose_folder(bananas, "Choose another folder")
+      |> assert_has("b", text: "bananas")
+      |> assert_has("input", label: "Name", value: "Ballots")
     end
   end
 

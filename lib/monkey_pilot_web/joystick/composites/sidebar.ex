@@ -61,7 +61,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.Sidebar do
         <Joystick.sidebar_entry
           :for={%{status: {kind, words}} = test_plan <- target_app.test_plans}
           ask_first={@ask_first}
-          variant={:test_plan}
+          variant={:small}
           navigate={@test_plan_path && @test_plan_path.(test_plan)}
           current={@current == {:test_plan, test_plan.id}}
         >
@@ -70,7 +70,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.Sidebar do
         </Joystick.sidebar_entry>
         <Joystick.sidebar_entry
           ask_first={@ask_first}
-          variant={:test_plan}
+          variant={:small}
           navigate={@new_test_plan_path && @new_test_plan_path.(target_app)}
           current={@current == {:new_test_plan, target_app.id}}
         >

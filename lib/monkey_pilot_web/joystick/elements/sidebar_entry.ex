@@ -1,6 +1,6 @@
 defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
   @moduledoc """
-  One entry in the sidebar or in the plan column, which opens a screen.
+  One entry in a list of screens at the side of the window, which opens its screen.
 
   Without `navigate`, the entry stays in its place but is dimmed and does nothing.
   Use that for a screen that does not exist yet.
@@ -21,10 +21,10 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
 
   attr :variant, :atom,
     default: :title,
-    values: [:title, :test_plan, :run],
+    values: [:title, :small, :lines],
     doc: """
-    `:test_plan` is smaller and indented, for the entries below a target app. `:run` has
-    several lines, for a test run in the plan column
+    `:small` is smaller and indented, for an entry below another one. `:lines` has several
+    lines, one below the other
     """
 
   attr :ask_first, :boolean,
@@ -74,6 +74,6 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
   end
 
   defp entry_class(:title), do: "joystick-entry"
-  defp entry_class(:test_plan), do: ["joystick-entry", "joystick-entry-test-plan"]
-  defp entry_class(:run), do: ["joystick-entry", "joystick-entry-run"]
+  defp entry_class(:small), do: ["joystick-entry", "joystick-entry-small"]
+  defp entry_class(:lines), do: ["joystick-entry", "joystick-entry-lines"]
 end

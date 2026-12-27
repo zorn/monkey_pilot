@@ -86,12 +86,31 @@ defmodule MonkeyPilot.TargetApps do
   returns the problem in the changeset.
   """
   @spec create_target_app(map()) :: {:ok, TargetApp.t()} | {:error, Changeset.t()}
-  def create_target_app(attrs) do
+  def create_target_app(attrs), do: create_target_app(attrs, fn -> :ok end)
+
+  @doc """
+  Like `create_target_app/1`, for the form that shows the draft. `attrs` has what the form
+  shows, with its `"folder"`.
+
+  It returns `{:error, :draft_changed}` when the draft has another folder, or is gone. Then
+  another window changed it, and this one did not show that yet. The reset command would run
+  in the wrong folder.
+  """
+  @spec create_from_draft(Draft.attrs()) ::
+          {:ok, TargetApp.t()} | {:error, Changeset.t() | :draft_changed}
+  def create_from_draft(%{"folder" => folder} = attrs) do
+    create_target_app(attrs, fn ->
+      if Draft.get().attrs["folder"] == folder, do: :ok, else: {:error, :draft_changed}
+    end)
+  end
+
+  defp create_target_app(attrs, check_draft) do
     changeset = %TargetApp{} |> TargetApp.changeset(attrs) |> check_folder()
 
     result =
       Repo.transact(fn ->
-        with {:ok, target_app} <- Repo.insert(changeset) do
+        with :ok <- check_draft.(),
+             {:ok, target_app} <- Repo.insert(changeset) do
           _ = Repo.delete_all(Draft)
           {:ok, target_app}
         end
@@ -198,17 +217,49 @@ defmodule MonkeyPilot.TargetApps do
 
   @doc """
   Keeps changes to the form for a new target app, mistakes included, and returns all of
-  its values. Fields that `changes` leaves out stay as they are.
+  its values. Fields that `changes` leaves out stay as they are. The folder has
+  `choose_draft_folder/1`.
+  """
+  @spec change_draft(Draft.attrs()) :: Draft.attrs()
+  def change_draft(changes), do: Draft.update(&Draft.change(&1, changes)).attrs
+
+  @doc """
+  Puts a folder that `inspect_folder/1` accepted in the draft. The name and the expected
+  branch that it suggests replace those of the earlier folder, but not what the user typed.
 
   Another folder takes back what the AI tool suggested for the earlier one, and stops it
   when it still reads that one.
   """
-  @spec change_draft(Draft.attrs()) :: Draft.attrs()
-  def change_draft(changes) do
+  @spec choose_draft_folder(Folder.t()) :: :ok
+  def choose_draft_folder(chosen) do
     earlier = Draft.get().attrs["folder"]
-    draft = Draft.update(&Draft.change(&1, changes))
-    if draft.attrs["folder"] != earlier, do: SettingsSuggester.discard()
-    draft.attrs
+    # This asks Git, which is too slow for a transaction.
+    suggested = suggested_by(earlier)
+
+    draft =
+      Draft.update(fn draft ->
+        if draft.attrs["folder"] == earlier,
+          do: Draft.choose_folder(draft, chosen, suggested),
+          else: draft
+      end)
+
+    cond do
+      # Another window picked a folder in between.
+      draft.attrs["folder"] != chosen.folder -> choose_draft_folder(chosen)
+      chosen.folder != earlier -> SettingsSuggester.discard()
+      true -> :ok
+    end
+  end
+
+  # What the form has before there is a folder.
+  defp suggested_by(nil), do: %{name: "", expected_branch: "main"}
+
+  defp suggested_by(path) do
+    case inspect_folder(path) do
+      {:ok, folder} -> folder
+      # The folder is gone, but its name is still known.
+      {:error, _problem} -> %{name: Path.basename(path), expected_branch: "main"}
+    end
   end
 
   @doc """
@@ -227,8 +278,9 @@ defmodule MonkeyPilot.TargetApps do
   defdelegate stop_suggesting_settings, to: SettingsSuggester, as: :stop
 
   @doc """
-  Sends the caller the message `{MonkeyPilot.TargetApps, :draft_changed}` whenever the AI
-  tool starts or stops working on the draft. What the user types is not announced.
+  Sends the caller the message `{MonkeyPilot.TargetApps, :draft_changed}` whenever the
+  draft gets another folder, the AI tool starts or stops working on it, or a target app is
+  created. What the user types is not announced.
   """
   @spec subscribe_to_draft() :: :ok
   defdelegate subscribe_to_draft, to: SettingsSuggester, as: :subscribe

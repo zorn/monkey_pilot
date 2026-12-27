@@ -7,7 +7,7 @@ defmodule MonkeyPilotWeb.TestRunBlock do
 
   alias MonkeyPilot.TargetApps.TargetApp
   alias MonkeyPilotWeb.AiToolReadiness
-  alias MonkeyPilotWeb.TargetAppLive
+  alias MonkeyPilotWeb.TargetAppText
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -58,7 +58,7 @@ defmodule MonkeyPilotWeb.TestRunBlock do
   defp explain({:missing, settings}, target_app) do
     {gettext("MonkeyPilot can't run %{name} yet", name: target_app.name),
      gettext("Still missing: %{settings}.",
-       settings: Enum.map_join(settings, ", ", &TargetAppLive.setting_name/1)
+       settings: Enum.map_join(settings, ", ", &TargetAppText.setting_name/1)
      )}
   end
 
