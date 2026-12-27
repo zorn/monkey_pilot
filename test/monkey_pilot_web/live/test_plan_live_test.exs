@@ -56,6 +56,29 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
     end
   end
 
+  describe "the bar below the editor" do
+    test "counts steps and expected results as a run does, while the user types", ~M{session} do
+      session
+      |> assert_has("#test-plan-editor-outline", text: "1 step, 1 expected result")
+      |> fill_in(@editor,
+        with: """
+        # Vote on a ballot
+
+        ## 1. Rank the answers
+
+        - Open the ballot.
+        - Rank two answers.
+          - **Expect:** both have a rank.
+
+        ## 2. Send the vote
+
+        Expected: the vote is recorded.
+        """
+      )
+      |> assert_has("#test-plan-editor-outline", text: "2 steps, 2 expected results")
+    end
+  end
+
   describe "leaving an unsaved edit" do
     setup ~M{session} do
       session =
@@ -100,6 +123,19 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
       |> assert_has("h1", text: "Settings")
       |> click_link("nav a", "Untitled test plan")
       |> assert_has("textarea", text: "# Untitled test plan")
+    end
+
+    test "asks for the link to the AI tool's setup too", ~M{conn, session} do
+      FakeAiTool.use_with(readiness: :not_installed)
+
+      conn
+      |> visit(PhoenixTest.Driver.current_path(session))
+      |> fill_in(@editor, with: "# Vote on a ballot")
+      |> click_link("Set up your AI tool")
+      |> assert_has("[role=dialog] h2", text: "Save your edit to this test plan?")
+      |> click_button("[role=dialog] button", "Save")
+      |> assert_has("h1", text: "Set up your AI tool")
+      |> assert_has("nav a", text: "Vote on a ballot")
     end
 
     test "does not ask once the edit is saved", ~M{session} do
@@ -189,6 +225,106 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
       |> assert_has("h2", text: "Flick was removed in another window")
       |> refute_has("[role=dialog]")
       |> assert_has("textarea", text: "# Vote on a ballot")
+    end
+  end
+
+  describe "saved in another window" do
+    @theirs "# Count the votes"
+    @mine "# Vote on a ballot"
+    @conflict "This test plan changed in another window"
+
+    test "a window without an edit shows the new text, and can edit it", ~M{conn, session} do
+      save_in_another_window(conn, session)
+
+      session
+      |> assert_has("textarea", text: @theirs)
+      |> assert_has("textarea[phx-patch-focused]")
+      |> assert_has("title", text: "Count the votes")
+      |> assert_has("[role=status]", text: "No unsaved changes")
+      |> refute_has("h2", text: @conflict)
+      |> fill_in(@editor, with: @theirs <> " again")
+      |> refute_has("textarea[phx-patch-focused]")
+      |> click_button("Save")
+      |> assert_has("nav a", text: "Count the votes again")
+    end
+
+    test "a window with an edit keeps it, and can save it over the other text",
+         ~M{conn, session} do
+      session = fill_in(session, @editor, with: @mine)
+      save_in_another_window(conn, session)
+
+      session
+      |> assert_has("[role=alert] h2", text: @conflict)
+      |> assert_has("[role=alert] pre", text: @theirs)
+      |> assert_has("textarea", text: @mine)
+      |> assert_has("button[disabled]", text: "Save")
+      |> assert_has("button[disabled]", text: "Cancel")
+      |> assert_has("nav a", text: "Count the votes")
+      |> click_button("Keep my edit")
+      |> refute_has("h2", text: @conflict)
+      |> assert_has("[role=status]", text: "Unsaved changes")
+      |> click_button("Save")
+      |> assert_has("nav a", text: "Vote on a ballot")
+    end
+
+    test "a window with an edit can take the other text instead", ~M{conn, session} do
+      session = fill_in(session, @editor, with: @mine)
+      save_in_another_window(conn, session)
+
+      session
+      |> click_button("Use the other version")
+      |> refute_has("h2", text: @conflict)
+      |> assert_has("textarea", text: @theirs)
+      |> assert_has("[role=status]", text: "No unsaved changes")
+    end
+
+    test "leaving before the user chose offers no Save", ~M{conn, session} do
+      session = fill_in(session, @editor, with: @mine)
+      save_in_another_window(conn, session)
+
+      session
+      |> assert_has("h2", text: @conflict)
+      |> click_link("nav a", "Settings")
+      |> assert_has("[role=dialog] h2", text: "Leave without your edit?")
+      |> refute_has("[role=dialog] button", text: "Save")
+      |> click_button("Discard")
+      |> assert_has("h1", text: "Settings")
+      |> click_link("nav a", "Count the votes")
+      |> assert_has("textarea", text: @theirs)
+    end
+
+    test "an edit that the browser sent before it heard of the new text is not lost",
+         ~M{conn, session} do
+      version = version(session)
+      save_in_another_window(conn, session, "# Count some votes")
+      save_in_another_window(conn, session)
+
+      session
+      |> assert_has("textarea", text: @theirs)
+      |> unwrap(fn view ->
+        view
+        |> Phoenix.LiveViewTest.element("#test-plan-editor")
+        |> Phoenix.LiveViewTest.render_change(%{"text" => @mine, "version" => version})
+      end)
+      |> assert_has("h2", text: @conflict)
+      |> assert_has("textarea", text: @mine)
+    end
+
+    defp version(session) do
+      session.view
+      |> Phoenix.LiveViewTest.render()
+      |> LazyHTML.from_fragment()
+      |> LazyHTML.query("#test-plan-editor input[name=version]")
+      |> LazyHTML.attribute("value")
+      |> hd()
+    end
+
+    defp save_in_another_window(conn, session, text \\ @theirs) do
+      conn
+      |> visit(PhoenixTest.Driver.current_path(session))
+      |> fill_in(@editor, with: text)
+      |> click_button("Save")
+      |> assert_has("[role=status]", text: "No unsaved changes")
     end
   end
 

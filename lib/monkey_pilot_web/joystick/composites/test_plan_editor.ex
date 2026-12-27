@@ -1,17 +1,17 @@
-defmodule MonkeyPilotWeb.Joystick.Elements.MarkdownEditor do
+defmodule MonkeyPilotWeb.Joystick.Composites.TestPlanEditor do
   @moduledoc """
-  A form with one large field for Markdown, and a bar below it with the buttons.
+  A form with one large field for a test plan in Markdown, and a bar below it with the
+  buttons.
 
   The field colors headings, `**Expect:**`, and code. It marks each line that
-  differs from the saved text, and Enter carries a list on. The bar counts the
-  steps and the expected results, and says whether there are unsaved changes. The
-  browser asks before it closes or reloads the page with unsaved changes.
+  differs from the saved text, and Enter carries a list on. The bar says what the plan
+  has, and whether there are unsaved changes. The browser asks before it closes or
+  reloads the page with unsaved changes.
 
   It fills the rest of a content column that does not scroll. See
   `MonkeyPilotWeb.Joystick.Layouts.Window`.
 
-  The colors, the marks, and the counts come from a hook, so Storybook shows the
-  text without them.
+  The colors and the marks come from a hook, so Storybook shows the text without them.
   """
 
   use Phoenix.Component
@@ -22,24 +22,36 @@ defmodule MonkeyPilotWeb.Joystick.Elements.MarkdownEditor do
   alias Phoenix.LiveView.Socket
 
   attr :id, :string, required: true
-  attr :name, :string, required: true
+  attr :form, Phoenix.HTML.Form, required: true, doc: "Has the plan as `text`"
   attr :label, :string, required: true, doc: "Names the field for a screen reader"
-  attr :value, :string, required: true
   attr :saved, :string, required: true, doc: "The last saved text"
+
+  attr :version, :string,
+    required: true,
+    doc: """
+    Names the saved text. The form's events send it back as `version`, so it tells which
+    saved text the browser had when the user typed
+    """
+
+  attr :outline_display, :string, required: true, doc: "What the plan has, such as `2 steps`"
   attr :rest, :global, doc: "The form's events, `phx-change` and `phx-submit`"
 
   slot :inner_block, required: true, doc: "The buttons"
 
-  @spec markdown_editor(Socket.assigns()) :: Rendered.t()
-  def markdown_editor(assigns) do
+  @spec test_plan_editor(Socket.assigns()) :: Rendered.t()
+  def test_plan_editor(assigns) do
+    assigns = assign(assigns, :unsaved, assigns.form[:text].value != assigns.saved)
+
     ~H"""
-    <form
+    <.form
+      for={@form}
       id={@id}
-      phx-hook=".MarkdownEditor"
+      phx-hook=".TestPlanEditor"
       autocomplete="off"
       class="flex min-h-0 flex-1 flex-col"
       {@rest}
     >
+      <input type="hidden" name="version" value={@version} />
       <div class="joystick-editor">
         <div class="joystick-editor-scroll">
           <div class="joystick-editor-sheet">
@@ -50,45 +62,42 @@ defmodule MonkeyPilotWeb.Joystick.Elements.MarkdownEditor do
               phx-update="ignore"
             >
             </div>
+            <%!-- LiveView leaves a field with the focus alone. Without an unsaved edit, it
+            must still show a text that another window saved. --%>
             <textarea
               id={"#{@id}-field"}
-              name={@name}
+              name={@form[:text].name}
+              phx-patch-focused={!@unsaved}
               aria-label={@label}
               spellcheck="false"
               data-saved={@saved}
-            >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
+            >{Phoenix.HTML.Form.normalize_value("textarea", @form[:text].value)}</textarea>
           </div>
         </div>
       </div>
       <div class="flex flex-none items-center gap-2.5 px-7 py-3 text-text-quiet">
-        <span role="status" class={@value != @saved && "font-bold text-title"}>
-          {if @value == @saved, do: gettext("No unsaved changes"), else: gettext("Unsaved changes")}
+        <span role="status" class={@unsaved && "font-bold text-title"}>
+          {if @unsaved, do: gettext("Unsaved changes"), else: gettext("No unsaved changes")}
         </span>
-        <span id={"#{@id}-count"} class="flex-1 text-center" phx-update="ignore"></span>
+        <span id={"#{@id}-outline"} class="flex-1 text-center">{@outline_display}</span>
         {render_slot(@inner_block)}
       </div>
-    </form>
-    <script :type={ColocatedHook} name=".MarkdownEditor">
+    </.form>
+    <script :type={ColocatedHook} name=".TestPlanEditor">
       const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      const some = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`
 
-      // Returns the text as HTML with one element for each line, and the counts.
+      // Returns the text as HTML, with one element for each line.
       const color = (text, saved, here) => {
         const old = new Set(saved.split("\n"))
-        let numbered = false, steps = 0, expected = 0
-        const html = text.split("\n").map((line, index) => {
+        return text.split("\n").map((line, index) => {
           const names = ["joystick-markdown-line"]
           let out = escape(line)
           if (/^#{1,6} /.test(line)) {
             names.push("joystick-markdown-heading")
-            // Steps count only in a numbered section, and in the headings below it.
-            numbered = /^## \d+\./.test(line) || (numbered && !/^##? /.test(line))
             out = out.replace(/^(#+)/, "<i>$1</i>")
-          } else if (/^\s+- \*\*Expect:\*\*/.test(line)) {
-            if (numbered) expected++
-            out = out.replace("**Expect:**", "<i>**</i><b>Expect:</b><i>**</i>").replace(/^(\s+)-/, "$1<i>-</i>")
+          } else if (/^\s*- \*\*Expect:\*\*/.test(line)) {
+            out = out.replace("**Expect:**", "<i>**</i><b>Expect:</b><i>**</i>").replace(/^(\s*)-/, "$1<i>-</i>")
           } else if (/^- /.test(line)) {
-            if (numbered) steps++
             out = out.replace(/^-/, "<i>-</i>")
           }
           out = out.replace(/`([^`]+)`/g, "<i>`</i><code>$1</code><i>`</i>")
@@ -96,7 +105,6 @@ defmodule MonkeyPilotWeb.Joystick.Elements.MarkdownEditor do
           if (index === here) names.push("joystick-markdown-here")
           return `<div class="${names.join(" ")}">${out || " "}</div>`
         }).join("")
-        return {html, count: `${some(steps, "step")}, ${some(expected, "expected result")}`}
       }
 
       // Enter carries a list on. Enter on an empty bullet ends it. `execCommand` is
@@ -135,9 +143,7 @@ defmodule MonkeyPilotWeb.Joystick.Elements.MarkdownEditor do
           const {value, dataset, selectionStart} = this.field
           const focused = document.activeElement === this.field
           const here = focused ? value.slice(0, selectionStart).split("\n").length - 1 : -1
-          const {html, count} = color(value, dataset.saved, here)
-          this.el.querySelector(".joystick-markdown").innerHTML = html
-          this.el.querySelector(`#${this.el.id}-count`).textContent = count
+          this.el.querySelector(".joystick-markdown").innerHTML = color(value, dataset.saved, here)
         },
       }
     </script>

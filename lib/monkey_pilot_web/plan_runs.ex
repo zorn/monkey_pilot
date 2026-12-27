@@ -35,7 +35,7 @@ defmodule MonkeyPilotWeb.PlanRuns do
 
   @spec plan_column(Socket.assigns()) :: Rendered.t()
   def plan_column(assigns) do
-    ai_tool_missing? = AiToolReadiness.state(assigns.readiness) not in [:checking, :ready]
+    ai_tool_missing? = AiToolReadiness.needs_setup?(AiToolReadiness.state(assigns.readiness))
 
     assigns =
       assign(assigns,
@@ -66,13 +66,20 @@ defmodule MonkeyPilotWeb.PlanRuns do
         )}
       </:note>
       <:note :if={@ai_tool_missing? and !@deleted}>
-        <.link navigate={~p"/settings/ai-tool"} class="underline underline-offset-3">{gettext(
+        <.link {setup_link(@unsaved)} class="underline underline-offset-3">{gettext(
           "Set up your AI tool"
         )}</.link> {gettext("to run this plan.")}
       </:note>
     </Joystick.plan_column>
     """
   end
+
+  # As the entries of the column, it asks first while there is an unsaved edit.
+  defp setup_link(true) do
+    %{"phx-click": JS.push(JS.push_focus(), "leave", value: %{to: ~p"/settings/ai-tool"})}
+  end
+
+  defp setup_link(false), do: %{navigate: ~p"/settings/ai-tool"}
 
   defp edited?(%{runs: [last | _], unsaved: false}),
     do: last.ended_at != nil and last.plan_changed

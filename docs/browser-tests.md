@@ -1,6 +1,6 @@
 # Browser Tests
 
-One test suite drives the real browser. It checks that MonkeyPilot can install Chromium, act on a small LiveView app, and save what it saw. It is not part of `mix precommit` or CI, because it needs a large download and takes about a minute. Every other test uses `MonkeyPilot.FakeBrowser`.
+One test suite drives the real browser. It checks that MonkeyPilot can install Chromium, act on a small LiveView app, and save what it saw. It also checks what the test plan editor does in the browser itself, which the other tests can't see. It is not part of `mix precommit` or CI, because it needs a large download and takes about a minute. Every other test uses `MonkeyPilot.FakeBrowser`.
 
 ## Run the suite
 
@@ -8,9 +8,9 @@ One test suite drives the real browser. It checks that MonkeyPilot can install C
 mix test --only browser
 ```
 
-The first run downloads about 370 MB, and later runs use the same files. Run the suite after a change to `MonkeyPilot.Browser` or its modules, and after an upgrade of `playwright_ex`.
+The first run downloads about 370 MB, and later runs use the same files. Run the suite after a change to `MonkeyPilot.Browser` or its modules, after a change to the JavaScript of the test plan editor, and after an upgrade of `playwright_ex`.
 
-The tests are in `test/monkey_pilot/browser/chromium_test.exs`. The app that they test is `MonkeyPilot.TestTargetApp`, in `test/support/`, and it runs on a free port of its own.
+The tests of the browser are in `test/monkey_pilot/browser/chromium_test.exs`. The app that they test is `MonkeyPilot.TestTargetApp`. The tests of the editor are in `test/monkey_pilot_web/browser/`, and `MonkeyPilot.AppServer` serves MonkeyPilot's own screens to them. Both servers are in `test/support/`, and each runs on a free port of its own.
 
 ## Where the browser lives
 

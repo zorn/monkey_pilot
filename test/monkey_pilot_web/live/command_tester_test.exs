@@ -163,6 +163,54 @@ defmodule MonkeyPilotWeb.CommandTesterTest do
     assert StandInApp.running(stand_in.folder) == []
   end
 
+  @tag :capture_log
+  test "says so when the process that runs the commands crashes",
+       ~M{conn, stand_in, lifecycle, data_folder} do
+    session =
+      conn
+      |> fill_in_form(stand_in, %{"start_command" => "SILENT=1 ./serve"})
+      |> click_button("Test commands")
+      |> click_button("Reset and test")
+
+    StandInApp.wait_until(fn -> length(StandInApp.running(stand_in.folder)) == 2 end)
+    Process.exit(lifecycle, :kill)
+
+    session =
+      session
+      |> assert_has("h2", [text: "The test broke off"] ++ @wait)
+      |> refute_has("button", text: "Stop")
+      |> assert_has("button:not([disabled])", text: "Test commands")
+
+    # As the app's supervisor does. It stops what the crash left running.
+    start_supervised!({TargetApps, [data_folder]}, id: :relaunched)
+    StandInApp.wait_until(fn -> StandInApp.running(stand_in.folder) == [] end)
+
+    session
+    |> fill_in("Start command", with: stand_in.attrs["start_command"])
+    |> click_button("Test commands")
+    |> click_button("Reset and test")
+    |> assert_has("h2", [text: "The commands work"] ++ @wait)
+    |> refute_has("h2", text: "The test broke off")
+  end
+
+  test "a finished test shows its result, even when that process crashes later",
+       ~M{conn, stand_in, lifecycle} do
+    session =
+      conn
+      |> fill_in_form(stand_in)
+      |> click_button("Test commands")
+      |> click_button("Reset and test")
+      |> assert_has("h2", [text: "The commands work"] ++ @wait)
+
+    monitor = Process.monitor(lifecycle)
+    Process.exit(lifecycle, :kill)
+    assert_receive {:DOWN, ^monitor, :process, _pid, :killed}, 1_000
+
+    session
+    |> assert_has("h2", text: "The commands work")
+    |> refute_has("h2", text: "The test broke off")
+  end
+
   test "stops when the user leaves the screen", ~M{conn, stand_in} do
     attrs = %{stand_in.attrs | "start_command" => "SILENT=1 ./serve"}
     {:ok, target_app} = TargetApps.create_target_app(attrs)

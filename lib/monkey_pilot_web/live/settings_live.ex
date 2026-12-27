@@ -34,9 +34,9 @@ defmodule MonkeyPilotWeb.SettingsLive do
               <p aria-live="polite">{AiToolReadiness.summary(@state)}</p>
             </div>
             <Joystick.button navigate={~p"/settings/ai-tool"}>
-              {if @state in [:checking, :ready],
-                do: gettext("Change AI tool"),
-                else: gettext("Set up AI tool")}
+              {if AiToolReadiness.needs_setup?(@state),
+                do: gettext("Set up AI tool"),
+                else: gettext("Change AI tool")}
             </Joystick.button>
           </div>
         </section>

@@ -26,6 +26,7 @@
   --color-content: #223059;
   --color-card: #374a85;
   --color-card-chosen: #465a9c;      /* a checked or chosen row on a card */
+  --color-screenshot: #ffffff;       /* behind a screenshot of a page */
   --color-step-now: #34457a;         /* what the persona is at during a walk */
   --color-field: #121a3a;
   --color-field-edge: #7488c0;       /* the light edge below a field */
@@ -109,11 +110,11 @@
      turns yellow only while it has the focus. Until something has the focus, that
      is the last column before the content. */
   .joystick-entry { display: block; padding: 8px 10px; font: 400 20px/1.25 var(--font-heading); color: var(--color-text) }
-  .joystick-entry-test-plan { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px 7px 14px; font: 13.5px/1.3 var(--font-body) }
+  .joystick-entry-small { display: flex; flex-direction: column; gap: 2px; padding: 7px 10px 7px 14px; font: 13.5px/1.3 var(--font-body) }
   .joystick-column .joystick-entry { display: flex; align-items: center; gap: 9px; padding: 9px 10px; color: var(--color-text-strong) }
-  .joystick-column .joystick-entry-run { flex-direction: column; align-items: flex-start; gap: 2px; font: 13.5px/1.45 var(--font-body); color: var(--color-text) }
-  .joystick-entry-run > span:last-child:not(.joystick-status) { font-size: 12.5px; color: var(--color-text-quiet) }
-  .joystick-entry-run[aria-current] > span:last-child:not(.joystick-status) { color: var(--color-text-strong) }
+  .joystick-column .joystick-entry-lines { flex-direction: column; align-items: flex-start; gap: 2px; font: 13.5px/1.45 var(--font-body); color: var(--color-text) }
+  .joystick-entry-lines > span:last-child:not(.joystick-status) { font-size: 12.5px; color: var(--color-text-quiet) }
+  .joystick-entry-lines[aria-current] > span:last-child:not(.joystick-status) { color: var(--color-text-strong) }
   .joystick-entry[aria-disabled] { color: var(--color-text-quiet); cursor: default }
   .joystick-entry[aria-current] { background: var(--brackets-selected), var(--color-selected) }
   .joystick-window:not(:has(> .joystick-column, > .joystick-content :focus)) > .joystick-sidebar .joystick-entry[aria-current],

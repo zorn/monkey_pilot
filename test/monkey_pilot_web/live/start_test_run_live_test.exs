@@ -124,6 +124,82 @@ defmodule MonkeyPilotWeb.StartTestRunLiveTest do
       |> assert_has("h1", text: "bananas")
     end
 
+    test "when its folder is gone", ~M{session, stand_in} do
+      File.rename!(stand_in.folder, stand_in.folder <> "-moved")
+
+      session
+      |> click_link("Run")
+      |> assert_has("[role=alert] h2", text: "The folder of bananas is gone")
+      |> assert_has("p", text: "MonkeyPilot can't read which release this is.")
+      |> assert_has("button[disabled]", text: "Reset and run")
+      |> click_link("[role=alert] a", "Change target app")
+      |> assert_has("h1", text: "bananas")
+
+      File.rename!(stand_in.folder <> "-moved", stand_in.folder)
+    end
+
+    test "when its shell is not on this computer", ~M{session, target_app} do
+      {:ok, _target_app} =
+        TargetApps.update_target_app(target_app, %{"shell" => "no-such-shell"})
+
+      session
+      |> click_link("Run")
+      |> assert_has("[role=alert] h2", text: "MonkeyPilot can't find the shell no-such-shell")
+      |> click_link("[role=alert] a", "Change target app")
+      |> assert_has("h1", text: "bananas")
+    end
+
+    test "when Git can't read the repo", ~M{session, stand_in} do
+      # A repo without any commit.
+      File.rename!(Path.join(stand_in.folder, ".git"), stand_in.folder <> "-git")
+      GitRepo.git!(stand_in.folder, ["init", "--quiet"])
+
+      session =
+        session
+        |> click_link("Run")
+        |> assert_has("[role=alert] h2", text: "Git can't say which release this is")
+        |> assert_has("[role=alert] p", text: "HEAD")
+
+      File.rm_rf!(Path.join(stand_in.folder, ".git"))
+      File.rename!(stand_in.folder <> "-git", Path.join(stand_in.folder, ".git"))
+
+      session
+      |> click_button("Check again")
+      |> assert_has("button:not([disabled])", text: "Reset and run")
+    end
+
+    test "with the reason it found, even when the settings change meanwhile",
+         ~M{session, target_app, stand_in, lifecycle} do
+      session =
+        session |> click_link("Run") |> unwrap(&Phoenix.LiveViewTest.render_async(&1, 5_000))
+
+      test = self()
+
+      FakeAiTool.use_with(
+        readiness: fn ->
+          send(test, {:checking, self()})
+          receive do: (:answer -> :not_signed_in)
+        end
+      )
+
+      session = click_button(session, "Reset and run")
+      assert_receive {:checking, ai_tool}, 5_000
+
+      # A check of the new settings could not end before the start failed.
+      :ok = :sys.suspend(lifecycle)
+      {:ok, _target_app} = TargetApps.update_target_app(target_app, %{"starting_state" => "New"})
+      send(ai_tool, :answer)
+      session = assert_has(session, "[role=alert] h2", text: "Your AI tool isn't ready")
+      :ok = :sys.resume(lifecycle)
+
+      session
+      |> unwrap(&Phoenix.LiveViewTest.render_async(&1, 5_000))
+      |> assert_has("[role=alert] h2", text: "Your AI tool isn't ready")
+      |> assert_has("button[disabled]", text: "Reset and run")
+
+      assert_nothing_ran(stand_in)
+    end
+
     test "while the AI tool is not ready", ~M{conn, test_plan, stand_in} do
       FakeAiTool.use_with(readiness: :not_signed_in)
 

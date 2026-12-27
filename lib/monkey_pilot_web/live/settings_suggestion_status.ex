@@ -27,7 +27,7 @@ defmodule MonkeyPilotWeb.SettingsSuggestionStatus do
     <div id="settings-suggestion" aria-live="polite" class="flex flex-col gap-3 empty:hidden">
       <.text state={state(assigns)} />
       <Joystick.message
-        :if={match?(%{separate_data: false}, @suggestion)}
+        :if={erases_data?(@suggestion)}
         kind={:warn}
         title={gettext("A reset erases your own local data")}
       >
@@ -39,7 +39,15 @@ defmodule MonkeyPilotWeb.SettingsSuggestionStatus do
     """
   end
 
+  # It knows only what its own reset command does.
+  defp erases_data?(%{separate_data: false, settings: %{"reset_command" => _command}}), do: true
+  defp erases_data?(_suggestion), do: false
+
   defp state(%{suggestion: :reading}), do: :reading
+
+  defp state(%{suggestion: %{outcome: :suggested, settings: settings}}) when settings == %{},
+    do: :nothing_to_fill
+
   defp state(%{suggestion: %{outcome: :suggested}}), do: :suggested
   defp state(%{readiness: :checking, folder: nil}), do: :nothing_to_say
   defp state(%{readiness: :checking}), do: :checking
@@ -61,6 +69,14 @@ defmodule MonkeyPilotWeb.SettingsSuggestionStatus do
     ~H"""
     <p class="text-text-quiet">
       {gettext("Claude Code read the repo and suggested the values below. Change any of them.")}
+    </p>
+    """
+  end
+
+  defp text(%{state: :nothing_to_fill} = assigns) do
+    ~H"""
+    <p class="text-text-quiet">
+      {gettext("Claude Code read the repo, but you filled in every setting that it suggests.")}
     </p>
     """
   end
