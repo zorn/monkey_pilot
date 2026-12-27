@@ -8,12 +8,13 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   #
   # Tests put stand-ins in place with `MonkeyPilot.ProcessConfig.put/2`, under the
   # key `:claude_code`, as a keyword list with any of `:shell`, `:install_folders`,
-  # and `:time_limit_ms`.
+  # `:time_limit_ms`, and `:session_time_limit_ms`.
 
   @behaviour MonkeyPilot.AiTool
 
   alias MonkeyPilot.AiTool
   alias MonkeyPilot.AiTool.Command
+  alias MonkeyPilot.AiTool.SettingsSession
   alias MonkeyPilot.ProcessConfig
 
   # A folder that does not exist on this system is skipped.
@@ -35,12 +36,29 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   # answer within a second.
   @time_limit_ms 10_000
 
+  # For a session that suggests something.
+  @session_time_limit_ms :timer.minutes(5)
+
   @impl AiTool
   def check_readiness do
     case find() do
       {:ok, executable, folders} -> sign_in_status(executable, folders)
       :error -> :could_not_check
       :not_found -> :not_installed
+    end
+  end
+
+  @impl AiTool
+  def suggest_settings(folder) do
+    options = [cd: folder, time_limit_ms: setting(:session_time_limit_ms, @session_time_limit_ms)]
+
+    with {:ok, executable, folders} <- find(),
+         arguments = SettingsSession.arguments(login_shell()),
+         {:ok, output} <- Command.run(executable, arguments, [{:folders, folders} | options]) do
+      SettingsSession.read(output)
+    else
+      :timed_out -> {:error, :time_limit}
+      _not_found -> {:error, :failed}
     end
   end
 
@@ -85,9 +103,8 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   # in fish as well as in zsh and bash.
   defp login_shell_folders do
     command = "echo MONKEY_PILOT_PATH; printenv PATH; echo MONKEY_PILOT_END"
-    shell = setting(:shell, System.get_env("SHELL", "/bin/sh"))
 
-    with {:ok, output} <- run(shell, ["-l", "-i", "-c", command], own_folders()),
+    with {:ok, output} <- run(login_shell(), ["-l", "-i", "-c", command], own_folders()),
          [_, path] <- Regex.run(~r/MONKEY_PILOT_PATH\r?\n(.+?)\r?\nMONKEY_PILOT_END/, output) do
       {:ok, String.split(path, ":", trim: true)}
     else
@@ -95,10 +112,13 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
     end
   end
 
+  defp login_shell, do: setting(:shell, System.get_env("SHELL", "/bin/sh"))
+
   defp own_folders, do: "PATH" |> System.get_env("") |> String.split(":", trim: true)
 
   defp run(executable, args, folders) do
-    Command.run(executable, args, folders, setting(:time_limit_ms, @time_limit_ms))
+    limit = setting(:time_limit_ms, @time_limit_ms)
+    Command.run(executable, args, folders: folders, time_limit_ms: limit)
   end
 
   defp setting(key, default),
