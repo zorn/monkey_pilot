@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const TIMEOUT_MS = 30_000;
+const QUIT_MS = 3_000;
 
 const [url, output, width = "1200", height = "900"] = process.argv.slice(2);
 
@@ -49,12 +50,24 @@ const browser = spawn(
   { stdio: ["ignore", "ignore", "pipe"] },
 );
 
-async function finish(code, message) {
+// Only the first call counts. Quitting the browser makes other steps fail, and
+// their errors would hide the real reason.
+let finishing;
+function finish(code, message) {
+  finishing ??= quit(code, message);
+  return finishing;
+}
+
+async function quit(code, message) {
   if (message) console.error(message);
-  if (browser.exitCode === null && browser.pid) {
+  // A browser that a signal ended has a `signalCode` and no `exitCode`.
+  const running = browser.exitCode === null && browser.signalCode === null;
+  if (browser.pid && running) {
     const exited = new Promise((resolve) => browser.once("exit", resolve));
     browser.kill();
+    const force = setTimeout(() => browser.kill("SIGKILL"), QUIT_MS);
     await exited;
+    clearTimeout(force);
   }
   rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   process.exit(code);
@@ -64,6 +77,8 @@ setTimeout(
   () => finish(1, `Timed out after ${TIMEOUT_MS / 1000} seconds.`),
   TIMEOUT_MS,
 );
+process.once("SIGINT", () => finish(130));
+process.once("SIGTERM", () => finish(143));
 
 // The browser prints its debugging address to stderr once it is ready.
 function debuggingAddress() {
@@ -90,6 +105,8 @@ async function connect(address) {
     socket.onerror = () => reject(new Error("Could not reach the browser."));
   });
 
+  socket.onclose = () => finish(1, "The browser quit early.");
+
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (!message.id) {
@@ -113,22 +130,28 @@ async function connect(address) {
   };
 }
 
-// Waits for the fonts, and for LiveView to connect on a page that uses it.
+// Waits for every LiveView on the page to connect, then for the fonts, because
+// the connected page can use fonts that the first render did not.
 const SETTLED = `(async () => {
-  await document.fonts.ready;
   const deadline = Date.now() + 5000;
   const waiting = () =>
-    document.querySelector("[data-phx-main]:not(.phx-connected)");
+    document.querySelector("[data-phx-session]:not(.phx-connected)");
   while (waiting() && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+  // Two frames, so that the page has laid out and asked for its fonts.
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  await frame();
+  await frame();
+  await document.fonts.ready;
   return !waiting();
 })()`;
 
 async function screenshot() {
   const { listen, send } = await connect(await debuggingAddress());
-  const { targetInfos } = await send("Target.getTargets");
-  const { targetId } = targetInfos.find(({ type }) => type === "page");
+  const { targetId } = await send("Target.createTarget", {
+    url: "about:blank",
+  });
   const { sessionId } = await send("Target.attachToTarget", {
     targetId,
     flatten: true,
@@ -138,18 +161,26 @@ async function screenshot() {
   // Keyed by request, because a stylesheet that answers with 404 also fails.
   const problems = new Map();
   const stylesheets = new Map();
-  let loaded;
-  const load = new Promise((resolve) => (loaded = resolve));
+  // Keyed by loader, because the blank page that the tab starts on loads too.
+  const loads = new Map();
+  const load = (loaderId) => {
+    if (!loads.has(loaderId)) loads.set(loaderId, Promise.withResolvers());
+    return loads.get(loaderId);
+  };
 
   listen(({ method, params }) => {
-    if (method === "Page.loadEventFired") loaded();
+    if (method === "Page.lifecycleEvent" && params.name === "load") {
+      load(params.loaderId).resolve();
+    }
     if (method === "Network.requestWillBeSent" && params.type === "Stylesheet") {
       stylesheets.set(params.requestId, params.request.url);
     }
     if (method === "Network.responseReceived") {
-      const { status, url: from } = params.response;
+      const { status, mimeType, url: from } = params.response;
       if (["Document", "Stylesheet"].includes(params.type) && status >= 400) {
         problems.set(params.requestId, `${from} answered with ${status}.`);
+      } else if (params.type === "Stylesheet" && mimeType !== "text/css") {
+        problems.set(params.requestId, `${from} is ${mimeType}, not text/css.`);
       }
     }
     if (
@@ -164,6 +195,7 @@ async function screenshot() {
   });
 
   await page("Page.enable");
+  await page("Page.setLifecycleEventsEnabled", { enabled: true });
   await page("Network.enable");
   await page("Emulation.setDeviceMetricsOverride", {
     width: Number(width),
@@ -172,9 +204,9 @@ async function screenshot() {
     mobile: false,
   });
 
-  const { errorText } = await page("Page.navigate", { url });
+  const { errorText, loaderId } = await page("Page.navigate", { url });
   if (errorText) throw new Error(`${url} did not load: ${errorText}.`);
-  await load;
+  await load(loaderId).promise;
 
   const { result } = await page("Runtime.evaluate", {
     expression: SETTLED,
