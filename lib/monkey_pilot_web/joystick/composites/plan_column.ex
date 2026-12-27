@@ -71,7 +71,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PlanColumn do
         </Joystick.button>
       </div>
       <p :for={note <- @note} class="px-3 text-[12.5px] text-text-quiet">{render_slot(note)}</p>
-      <div :if={@current == :new_run} class="joystick-entry joystick-entry-run" aria-current="page">
+      <div :if={@current == :new_run} class="joystick-entry joystick-entry-lines" aria-current="page">
         <b>{gettext("New run")}</b>
         <Joystick.status kind={:never}>{gettext("Not started")}</Joystick.status>
       </div>
@@ -80,7 +80,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PlanColumn do
       </p>
       <Joystick.sidebar_entry
         :for={%{status: {kind, words}} = run <- @runs}
-        variant={:run}
+        variant={:lines}
         navigate={run.path}
         ask_first={@ask_first}
         current={@current == {:run, run.id}}
