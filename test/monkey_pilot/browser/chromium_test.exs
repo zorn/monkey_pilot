@@ -94,7 +94,8 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
 
     test "waiting shows what the server sent later", ~M{browser, action} do
       refute action.page.snapshot =~ "Late news"
-      assert {:ok, action} = Browser.wait(browser, 1.5)
+      :ok = TestTargetApp.send_news()
+      assert {:ok, action} = Browser.wait(browser, 0.5)
       assert action.page.snapshot =~ "Late news"
     end
   end
@@ -267,9 +268,9 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
       {:ok, action} = Browser.navigate(browser, "/plain")
       processes = browser_processes()
       ref = ref(action, ~s(button "Hang"))
+      :ok = TestTargetApp.subscribe()
       clicking = Task.async(fn -> Browser.click(browser, ref) end)
-      # Long enough for the page to hang, and far less than the limit of the action.
-      Process.sleep(1_000)
+      assert_receive :hanging, 15_000
 
       {time, :ok} = :timer.tc(fn -> Browser.close(browser) end, :millisecond)
 
