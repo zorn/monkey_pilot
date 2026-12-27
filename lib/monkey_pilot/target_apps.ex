@@ -1,3 +1,5 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# The context's front door names each module behind it.
 defmodule MonkeyPilot.TargetApps do
   @moduledoc """
   The apps that MonkeyPilot tests.
@@ -24,9 +26,9 @@ defmodule MonkeyPilot.TargetApps do
   alias MonkeyPilot.Repo
   alias MonkeyPilot.TargetApps.Draft
   alias MonkeyPilot.TargetApps.Folder
+  alias MonkeyPilot.TargetApps.Git
   alias MonkeyPilot.TargetApps.Lifecycle
   alias MonkeyPilot.TargetApps.LocalURL
-  alias MonkeyPilot.TargetApps.Git
   alias MonkeyPilot.TargetApps.Preparation
   alias MonkeyPilot.TargetApps.Release
   alias MonkeyPilot.TargetApps.TargetApp
@@ -109,6 +111,9 @@ defmodule MonkeyPilot.TargetApps do
   @doc """
   Removes a target app with everything that MonkeyPilot keeps about it, and stops it
   when MonkeyPilot started it. Its folder and its repo stay as they are.
+
+  A screen uses `remove_target_app/1` of `MonkeyPilot.TestRuns` instead, which also
+  deletes what its test runs captured.
   """
   @spec remove_target_app(TargetApp.t()) :: :ok
   def remove_target_app(%TargetApp{} = target_app) do

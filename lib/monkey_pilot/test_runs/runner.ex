@@ -8,9 +8,8 @@ defmodule MonkeyPilot.TestRuns.Runner do
   `walk/1`. It saves the test run after each change, so a screen needs only the
   database. It owns the browser and the preparation, so both end with it.
 
-  Only one runner exists in each data folder, so a test run that is in progress when it
-  starts was cut off. Its supervisor starts it again after a crash, so that it finds the
-  test run and marks it as failed.
+  Only one runner exists in each data folder. Its supervisor starts it again after a
+  crash, but then it only marks the test run that was cut off as failed.
   """
 
   use GenServer
@@ -41,7 +40,8 @@ defmodule MonkeyPilot.TestRuns.Runner do
           target_app: TargetApp.t(),
           release: Release.t(),
           label: String.t(),
-          report_to: {pid(), reference()}
+          report_to: {pid(), reference()},
+          starts: :atomics.atomics_ref()
         }
 
   @doc """
@@ -68,17 +68,17 @@ defmodule MonkeyPilot.TestRuns.Runner do
 
   defp server, do: DataFolder.via(DataFolder.current(), __MODULE__)
 
-  @doc "Marks a test run that was cut off as failed, and returns how many there were."
-  @spec fail_cut_off() :: non_neg_integer()
+  @doc "Marks a test run that was cut off as failed."
+  @spec fail_cut_off() :: :ok
   def fail_cut_off do
     now = DateTime.utc_now(:second)
 
-    {count, _rows} =
+    _ =
       Repo.update_all(from(run in TestRun, where: is_nil(run.ended_at)),
         set: [state: :failed, cause: :crashed, ended_at: now, updated_at: now]
       )
 
-    count
+    :ok
   end
 
   @impl GenServer
@@ -87,11 +87,14 @@ defmodule MonkeyPilot.TestRuns.Runner do
     _ = Process.flag(:trap_exit, true)
     :ok = DataFolder.adopt(options.folder)
 
-    if fail_cut_off() > 0 do
+    # Only the first start may begin a test run, because that erases data. A later one
+    # follows a crash.
+    if :atomics.add_get(options.starts, 1, 1) == 1 do
+      insert(options)
+    else
+      :ok = fail_cut_off()
       :ok = TestRuns.broadcast()
       :ignore
-    else
-      insert(options)
     end
   end
 
@@ -219,39 +222,36 @@ defmodule MonkeyPilot.TestRuns.Runner do
   end
 
   def handle_info({TargetApps, %{id: id} = preparation}, %{preparation: %{id: id}} = state) do
-    steps = Step.update(state.run.steps, preparation.steps)
+    state = save_steps(state, Step.update(state.run.steps, preparation.steps))
 
-    case preparation.result do
-      nil ->
-        {:noreply, save_steps(state, steps)}
-
-      # The request to stop came too late for the preparation.
-      :ready when state.stopping? ->
-        finish(%{state | preparation: nil}, :stopped, %{cause: :user, steps: steps})
-
-      :ready ->
-        send(self(), :open_browser)
-        state = %{state | preparation: nil}
-        {:noreply, save_steps(state, Step.update(steps, open_browser: :now))}
-
-      :stopped ->
-        finish(%{state | preparation: nil}, :stopped, %{cause: :user, steps: steps})
-
-      {:failed, failure} ->
-        {cause, detail} = cause(failure)
-
-        finish(%{state | preparation: nil}, :failed, %{
-          cause: cause,
-          cause_detail: detail,
-          command: preparation.command,
-          output: preparation.output,
-          steps: steps
-        })
-    end
+    if preparation.result,
+      do: end_preparation(%{state | preparation: nil}, preparation),
+      else: {:noreply, state}
   end
 
   # From a task that already ended.
   def handle_info(_message, state), do: {:noreply, state}
+
+  # The request to stop can come too late for the preparation.
+  defp end_preparation(state, %{result: result})
+       when result == :stopped or (result == :ready and state.stopping?),
+       do: finish(state, :stopped, %{cause: :user})
+
+  defp end_preparation(state, %{result: :ready}) do
+    send(self(), :open_browser)
+    {:noreply, save_steps(state, Step.update(state.run.steps, open_browser: :now))}
+  end
+
+  defp end_preparation(state, %{result: {:failed, failure}} = preparation) do
+    {cause, detail} = cause(failure)
+
+    finish(state, :failed, %{
+      cause: cause,
+      cause_detail: detail,
+      command: preparation.command,
+      output: preparation.output
+    })
+  end
 
   @impl GenServer
   def terminate(:shutdown, %{run: %{ended_at: nil}} = state) do
@@ -279,7 +279,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
   defp finish(state, outcome, changes) do
     # First, so that nothing is left running when a screen says that the run ended.
     state = release(state)
-    steps = Step.finish(Map.get(changes, :steps, state.run.steps), outcome)
+    steps = Step.finish(state.run.steps, outcome)
 
     release_at_end =
       case TargetApps.read_release(state.target_app) do

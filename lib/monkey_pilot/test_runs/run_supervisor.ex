@@ -33,7 +33,7 @@ defmodule MonkeyPilot.TestRuns.RunSupervisor do
   @impl DynamicSupervisor
   def init(folder) do
     :ok = DataFolder.adopt(folder)
-    _ = Runner.fail_cut_off()
+    :ok = Runner.fail_cut_off()
     DynamicSupervisor.init(strategy: :one_for_one)
   end
 

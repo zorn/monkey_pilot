@@ -114,7 +114,10 @@ defmodule MonkeyPilot.TestRuns do
   def last_test_runs do
     newest = from run in TestRun, group_by: run.test_plan_id, select: max(run.id)
 
-    from(run in TestRun, where: run.id in subquery(newest), select: struct(run, ^@listed))
+    query =
+      from run in TestRun, where: run.id in subquery(newest), select: struct(run, ^@listed)
+
+    query
     |> Repo.all()
     |> Map.new(&{&1.test_plan_id, &1})
   end
@@ -188,7 +191,8 @@ defmodule MonkeyPilot.TestRuns do
         target_app: target_app,
         release: release,
         label: label,
-        report_to: {self(), make_ref()}
+        report_to: {self(), make_ref()},
+        starts: :atomics.new(1, [])
       })
     end
   end
