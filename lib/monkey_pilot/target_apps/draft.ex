@@ -10,6 +10,7 @@ defmodule MonkeyPilot.TargetApps.Draft do
   use Ecto.Schema
 
   alias MonkeyPilot.Repo
+  alias MonkeyPilot.TargetApps.Folder
   alias MonkeyPilot.TargetApps.SettingsSuggestion
 
   @type attrs() :: %{String.t() => String.t()}
@@ -53,16 +54,38 @@ defmodule MonkeyPilot.TargetApps.Draft do
     draft
   end
 
-  @doc "Changes the given fields. Another folder makes the earlier suggestion useless."
+  @doc "Changes the given fields. The folder has `choose_folder/3`."
   @spec change(t(), attrs()) :: t()
-  def change(draft, %{"folder" => folder} = changes) do
-    draft = if folder == draft.attrs["folder"], do: draft, else: forget_suggestion(draft)
-    merge(draft, changes)
+  def change(draft, changes), do: %{draft | attrs: Map.merge(draft.attrs, changes)}
+
+  @doc """
+  Changes the folder to `chosen`, and takes over the name and the expected branch that it
+  suggests. `earlier` is what the draft's folder suggested, so anything else in those two
+  fields is what the user typed, and stays.
+
+  Another folder makes the AI tool's earlier suggestion useless.
+  """
+  @spec choose_folder(
+          t(),
+          Folder.t(),
+          earlier :: %{name: String.t(), expected_branch: String.t()}
+        ) ::
+          t()
+  def choose_folder(draft, chosen, earlier) do
+    draft = if chosen.folder == draft.attrs["folder"], do: draft, else: forget_suggestion(draft)
+
+    attrs =
+      draft.attrs
+      |> Map.put("folder", chosen.folder)
+      |> replace("name", earlier.name, chosen.name)
+      |> replace("expected_branch", earlier.expected_branch, chosen.expected_branch)
+
+    %{draft | attrs: attrs}
   end
 
-  def change(draft, changes), do: merge(draft, changes)
-
-  defp merge(draft, changes), do: %{draft | attrs: Map.merge(draft.attrs, changes)}
+  defp replace(attrs, field, earlier, value) do
+    if attrs[field] in [nil, "", earlier], do: Map.put(attrs, field, value), else: attrs
+  end
 
   # Keeps what the user typed over a suggested value.
   defp forget_suggestion(%{suggestion: nil} = draft), do: draft
@@ -76,7 +99,7 @@ defmodule MonkeyPilot.TargetApps.Draft do
   @spec suggest(t(), SettingsSuggestion.t()) :: t()
   def suggest(draft, suggestion) do
     values = Map.filter(suggestion.settings, fn {field, _value} -> empty?(draft, field) end)
-    %{merge(draft, values) | suggestion: %{suggestion | settings: values}}
+    %{change(draft, values) | suggestion: %{suggestion | settings: values}}
   end
 
   @doc "Whether a suggestion could fill at least one field."

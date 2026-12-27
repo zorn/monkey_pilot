@@ -11,6 +11,7 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   alias MonkeyPilotWeb.CommandTester
   alias MonkeyPilotWeb.FolderChooser
   alias MonkeyPilotWeb.Frame
+  alias MonkeyPilotWeb.TargetAppText
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -48,7 +49,7 @@ defmodule MonkeyPilotWeb.TargetAppLive do
           title={gettext("MonkeyPilot can't run this target app yet")}
         >
           {gettext("Still missing: %{settings}.",
-            settings: Enum.map_join(@missing, ", ", &setting_name/1)
+            settings: Enum.map_join(@missing, ", ", &TargetAppText.setting_name/1)
           )}
         </Joystick.message>
         <.live_component
@@ -136,8 +137,10 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   end
 
   @impl Phoenix.LiveView
-  @spec handle_info({FolderChooser, map()} | {TargetApps, Preparation.t()}, Socket.t()) ::
-          {:noreply, Socket.t()}
+  @spec handle_info(
+          {FolderChooser, map()} | {TargetApps, Preparation.t()} | CommandTester.down(),
+          Socket.t()
+        ) :: {:noreply, Socket.t()}
   def handle_info({FolderChooser, %{folder: folder}}, socket) do
     case TargetApps.update_target_app(socket.assigns.target_app, %{"folder" => folder}) do
       {:ok, target_app} ->
@@ -150,6 +153,10 @@ defmodule MonkeyPilotWeb.TargetAppLive do
 
   def handle_info({TargetApps, preparation}, socket) do
     {:noreply, CommandTester.report(socket, "command-tester", preparation)}
+  end
+
+  def handle_info({:DOWN, _monitor, :process, _pid, _reason} = down, socket) do
+    {:noreply, CommandTester.report(socket, "command-tester", down)}
   end
 
   defp refresh(%{assigns: %{target_app: before}} = socket) do
@@ -212,10 +219,4 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   defp test_plan_count(%{target_apps: target_apps, target_app: %{id: id}}) do
     Enum.find_value(target_apps, 0, &(&1.id == id && length(&1.test_plans)))
   end
-
-  @doc "Names a setting that `MonkeyPilot.TargetApps.missing_to_run/1` returns."
-  @spec setting_name(:shell | :start_command | :reset_command) :: String.t()
-  def setting_name(:shell), do: gettext("shell")
-  def setting_name(:start_command), do: gettext("start command")
-  def setting_name(:reset_command), do: gettext("reset command")
 end

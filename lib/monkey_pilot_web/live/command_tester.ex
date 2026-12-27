@@ -9,10 +9,15 @@ defmodule MonkeyPilotWeb.CommandTester do
   It puts its button in the row around it, and everything else on a row below. The
   target app need not be saved.
 
-  The screen hears how the test goes, so it passes that on:
+  The screen hears how the test goes, and when the process that runs it crashes, so it
+  passes both on:
 
       def handle_info({TargetApps, preparation}, socket) do
         {:noreply, CommandTester.report(socket, "command-tester", preparation)}
+      end
+
+      def handle_info({:DOWN, _monitor, :process, _pid, _reason} = down, socket) do
+        {:noreply, CommandTester.report(socket, "command-tester", down)}
       end
   """
 
@@ -24,16 +29,44 @@ defmodule MonkeyPilotWeb.CommandTester do
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
+  @typedoc "The message of a monitor."
+  @type down() :: {:DOWN, reference(), :process, pid(), term()}
+
   @doc "Shows the latest news about the test in the component `id`."
-  @spec report(Socket.t(), String.t(), Preparation.t()) :: Socket.t()
+  @spec report(Socket.t(), String.t(), Preparation.t() | down()) :: Socket.t()
   def report(socket, id, %Preparation{} = preparation) do
     send_update(__MODULE__, id: id, preparation: preparation)
     socket
   end
 
+  def report(socket, id, {:DOWN, monitor, :process, _pid, _reason}) do
+    send_update(__MODULE__, id: id, down: monitor)
+    socket
+  end
+
   @impl Phoenix.LiveComponent
   @spec mount(Socket.t()) :: {:ok, Socket.t()}
-  def mount(socket), do: {:ok, assign(socket, asking: false, busy: false, preparation: nil)}
+  def mount(socket) do
+    {:ok,
+     assign(socket, asking: false, busy: false, crashed: false, preparation: nil, monitor: nil)}
+  end
+
+  @impl Phoenix.LiveComponent
+  @spec update(map(), Socket.t()) :: {:ok, Socket.t()}
+  def update(%{down: monitor}, %{assigns: %{monitor: monitor}} = socket) do
+    {:ok, assign(socket, crashed: true, preparation: nil, monitor: nil)}
+  end
+
+  # Of a test that ended.
+  def update(%{down: _monitor}, socket), do: {:ok, socket}
+
+  def update(%{preparation: %{result: nil}} = assigns, socket),
+    do: {:ok, assign(socket, assigns)}
+
+  def update(%{preparation: _ended} = assigns, socket),
+    do: {:ok, socket |> assign(assigns) |> stop_watching()}
+
+  def update(assigns, socket), do: {:ok, assign(socket, assigns)}
 
   @impl Phoenix.LiveComponent
   @spec render(Socket.assigns()) :: Rendered.t()
@@ -73,7 +106,7 @@ defmodule MonkeyPilotWeb.CommandTester do
       </Joystick.dialog>
 
       <div
-        :if={@busy or @preparation}
+        :if={@busy or @crashed or @preparation}
         id={"#{@id}-progress"}
         aria-live="polite"
         class="order-last mt-1 flex basis-full flex-col gap-3"
@@ -84,6 +117,9 @@ defmodule MonkeyPilotWeb.CommandTester do
           title={gettext("MonkeyPilot is already starting a target app")}
         >
           {gettext("It starts one at a time. Try again when it is done.")}
+        </Joystick.message>
+        <Joystick.message :if={@crashed} kind={:error} title={gettext("The test broke off")}>
+          {gettext("Something went wrong in MonkeyPilot. Test the commands again.")}
         </Joystick.message>
         <.progress :if={@preparation} preparation={@preparation} myself={@myself} />
       </div>
@@ -196,7 +232,8 @@ defmodule MonkeyPilotWeb.CommandTester do
 
   # A second click can arrive after the dialog closed.
   def handle_event("test", _params, %{assigns: %{asking: true}} = socket) do
-    socket = assign(socket, :asking, false)
+    # From before the test starts, so that no crash falls in between.
+    socket = assign(socket, asking: false, crashed: false, monitor: TargetApps.monitor())
 
     # A test run needs its target app for as long as it goes on.
     result =
@@ -205,8 +242,11 @@ defmodule MonkeyPilotWeb.CommandTester do
         else: TargetApps.test_commands(socket.assigns.target_app)
 
     case result do
-      {:ok, preparation} -> {:noreply, assign(socket, preparation: preparation, busy: false)}
-      {:error, :busy} -> {:noreply, assign(socket, preparation: nil, busy: true)}
+      {:ok, preparation} ->
+        {:noreply, assign(socket, preparation: preparation, busy: false)}
+
+      {:error, :busy} ->
+        {:noreply, socket |> assign(preparation: nil, busy: true) |> stop_watching()}
     end
   end
 
@@ -215,6 +255,13 @@ defmodule MonkeyPilotWeb.CommandTester do
   def handle_event("stop", _params, socket) do
     :ok = TargetApps.stop_preparing(socket.assigns.preparation)
     {:noreply, socket}
+  end
+
+  defp stop_watching(%{assigns: %{monitor: nil}} = socket), do: socket
+
+  defp stop_watching(%{assigns: %{monitor: monitor}} = socket) do
+    _ = Process.demonitor(monitor, [:flush])
+    assign(socket, :monitor, nil)
   end
 
   defp running?(preparation), do: preparation != nil and preparation.result == nil
