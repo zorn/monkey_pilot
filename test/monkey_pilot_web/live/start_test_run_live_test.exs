@@ -99,7 +99,10 @@ defmodule MonkeyPilotWeb.StartTestRunLiveTest do
     end
 
     test "when something began to answer after the screen opened", ~M{session, stand_in} do
-      session = click_link(session, "Run")
+      # The screen looks for the app when it opens, and nothing on it shows when that is done.
+      session =
+        session |> click_link("Run") |> unwrap(&Phoenix.LiveViewTest.render_async(&1, 5_000))
+
       :ok = StandInApp.start_by_hand!(stand_in)
 
       session
