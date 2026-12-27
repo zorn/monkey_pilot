@@ -123,7 +123,7 @@ defmodule MonkeyPilot.AiToolTest do
 
   # A stopped process takes a moment to disappear.
   defp stopped?(pid, tries \\ 50) do
-    case System.cmd("/bin/sh", ["-c", "kill -0 #{pid}"], stderr_to_stdout: true) do
+    case System.cmd("/bin/sh", ["-c", "kill -0 #{pid}"], env: [], stderr_to_stdout: true) do
       {_, 0} when tries > 0 ->
         Process.sleep(20)
         stopped?(pid, tries - 1)

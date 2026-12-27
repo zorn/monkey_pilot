@@ -27,7 +27,7 @@ defmodule MonkeyPilotWeb.AiToolReadiness do
     )
   end
 
-  @spec state(AsyncResult.t()) :: state()
+  @spec state(%AsyncResult{}) :: state()
   def state(%AsyncResult{ok?: true, result: readiness}), do: readiness
   def state(%AsyncResult{failed: nil}), do: :checking
   def state(%AsyncResult{}), do: :could_not_check

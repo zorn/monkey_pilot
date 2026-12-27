@@ -9,6 +9,9 @@ defmodule MonkeyPilot.AiTool.Command do
   # its warnings.
   @quiet ~s(exec "$@" </dev/null 2>/dev/null)
 
+  # MonkeyPilot's own secrets, which no other program needs.
+  @secrets ["SECRET_KEY_BASE", "RELEASE_COOKIE"]
+
   @doc """
   Runs `executable` with `folders` as its `PATH`.
 
@@ -48,10 +51,15 @@ defmodule MonkeyPilot.AiTool.Command do
         # Claude Code reads the settings of the folder it starts in, so this is one
         # outside any repo.
         cd: System.tmp_dir!(),
-        env: [{~c"PATH", folders |> Enum.join(":") |> String.to_charlist()}]
+        env: environment(folders)
       ])
 
     collect(port, [], System.monotonic_time(:millisecond) + time_limit_ms)
+  end
+
+  defp environment(folders) do
+    path = folders |> Enum.join(":") |> String.to_charlist()
+    [{~c"PATH", path} | Enum.map(@secrets, &{String.to_charlist(&1), false})]
   end
 
   defp collect(port, output, deadline) do
@@ -70,7 +78,12 @@ defmodule MonkeyPilot.AiTool.Command do
   defp stop(port) do
     case Port.info(port, :os_pid) do
       {:os_pid, pid} ->
-        _ = System.cmd("/bin/sh", ["-c", "kill -9 -#{pid}"], stderr_to_stdout: true)
+        _ =
+          System.cmd("/bin/sh", ["-c", "kill -9 -#{pid}"],
+            env: Enum.map(@secrets, &{&1, nil}),
+            stderr_to_stdout: true
+          )
+
         :ok
 
       nil ->

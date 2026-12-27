@@ -3,8 +3,8 @@ defmodule MonkeyPilot.AiTool do
   The AI tool that does MonkeyPilot's thinking, and the only way to reach it.
 
   This module is both the public API and the behaviour that an AI tool
-  implements. The app uses `MonkeyPilot.AiTool.ClaudeCode`, the only code that
-  talks to Claude Code, as
+  implements. The app uses the one in `lib/monkey_pilot/ai_tool/claude_code.ex`,
+  the only code that talks to Claude Code, as
   [ADR 0002](https://github.com/zorn/monkey_pilot/blob/main/docs/adr/0002-claude-code-agent-loop.md)
   asks. Work that needs a session with the AI tool, such as walking a test plan,
   gets a callback of its own here.
