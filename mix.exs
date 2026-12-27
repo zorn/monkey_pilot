@@ -15,8 +15,9 @@ defmodule MonkeyPilot.MixProject do
       # sees every cross-module call. See docs/module-boundaries.md.
       compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
       # Checks modules named as plain values too, such as a Gettext backend
-      # passed to `use Gettext`, not only function calls and structs.
-      boundary: [default: [check: [aliases: true]]],
+      # passed to `use Gettext`, not only function calls and structs. Playwright is
+      # checked so that only `MonkeyPilot.Browser` can call it.
+      boundary: [default: [check: [aliases: true, apps: [:playwright]]]],
       listeners: [Phoenix.CodeReloader],
 
       # Routes `mix test --cover` and the `mix coveralls.*` tasks through
@@ -56,6 +57,7 @@ defmodule MonkeyPilot.MixProject do
       "docs/ubiquitous_language.md",
       "docs/module-boundaries.md",
       "docs/testing-coverage.md",
+      "docs/browser-tests.md",
       "docs/command-line-history.md",
       "docs/adr/about.md"
     ] ++ Enum.sort(Path.wildcard("docs/adr/0*.md"))
@@ -181,6 +183,10 @@ defmodule MonkeyPilot.MixProject do
       # Lets a test own what is global in the running app, such as the data
       # folder. See `MonkeyPilot.ProcessConfig`.
       {:process_tree, "~> 0.3.0"},
+
+      # Drives the real browser. Only `MonkeyPilot.Browser.Chromium` calls it. The
+      # Hex package named `playwright` is a different library.
+      {:playwright, "~> 1.66.0", hex: :playwright_ex},
 
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
