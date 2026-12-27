@@ -15,8 +15,9 @@ defmodule MonkeyPilot.MixProject do
       # sees every cross-module call. See docs/module-boundaries.md.
       compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
       # Checks modules named as plain values too, such as a Gettext backend
-      # passed to `use Gettext`, not only function calls and structs.
-      boundary: [default: [check: [aliases: true]]],
+      # passed to `use Gettext`, not only function calls and structs. Playwright is
+      # checked so that only `MonkeyPilot.Browser` can call it.
+      boundary: [default: [check: [aliases: true, apps: [:playwright]]]],
       listeners: [Phoenix.CodeReloader],
 
       # Routes `mix test --cover` and the `mix coveralls.*` tasks through
@@ -56,6 +57,7 @@ defmodule MonkeyPilot.MixProject do
       "docs/ubiquitous_language.md",
       "docs/module-boundaries.md",
       "docs/testing-coverage.md",
+      "docs/browser-tests.md",
       "docs/command-line-history.md",
       "docs/adr/about.md"
     ] ++ Enum.sort(Path.wildcard("docs/adr/0*.md"))

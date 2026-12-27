@@ -15,6 +15,9 @@ config :monkey_pilot, MonkeyPilot.ProcessConfig, search_process_tree: true
 # A test runs few processes at once, and many tests run at the same time.
 config :monkey_pilot, MonkeyPilot.Repo, pool_size: 2
 
+# The real browser needs a large download. See docs/browser-tests.md.
+config :monkey_pilot, browser: MonkeyPilot.Browser.Fake
+
 # In test we don't send emails
 config :monkey_pilot, MonkeyPilot.Mailer, adapter: Swoosh.Adapters.Test
 

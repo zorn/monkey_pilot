@@ -86,6 +86,12 @@ _A code generation and project patching framework_
 
 [igniter usage rules](deps/igniter/usage-rules.md)
 <!-- igniter-end -->
+<!-- mdex-start -->
+## mdex usage
+_Fast and extensible Markdown for Elixir_
+
+[mdex usage rules](deps/mdex/usage-rules.md)
+<!-- mdex-end -->
 <!-- phoenix:ecto-start -->
 ## phoenix:ecto usage
 [phoenix:ecto usage rules](deps/phoenix/usage-rules/ecto.md)
@@ -106,6 +112,12 @@ _A code generation and project patching framework_
 ## phoenix:phoenix usage
 [phoenix:phoenix usage rules](deps/phoenix/usage-rules/phoenix.md)
 <!-- phoenix:phoenix-end -->
+<!-- playwright-start -->
+## playwright usage
+_Elixir client for Playwright: a port of the official JavaScript client._
+
+[playwright usage rules](deps/playwright/usage-rules.md)
+<!-- playwright-end -->
 <!-- sobelow-start -->
 ## sobelow usage
 _Security-focused static analysis for Elixir & the Phoenix framework_
