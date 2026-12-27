@@ -4,15 +4,17 @@
 //
 //   bin/screenshot <url> <output.png> [width] [height]
 //
-// It exits with 1 and saves nothing when the page or one of its stylesheets
-// does not load, because a picture of an unstyled page looks like a bug in the
-// page itself.
+// It exits with 1 and saves nothing when the page, a frame in it, or a
+// stylesheet does not load, or when a LiveView does not connect. A picture of a
+// half-loaded page looks like a bug in the page itself. It does not look inside
+// frames from another site.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const TIMEOUT_MS = 30_000;
+const QUIT_MS = 3_000;
 
 const [url, output, width = "1200", height = "900"] = process.argv.slice(2);
 
@@ -49,12 +51,24 @@ const browser = spawn(
   { stdio: ["ignore", "ignore", "pipe"] },
 );
 
-async function finish(code, message) {
+// Only the first call counts. Quitting the browser makes other steps fail, and
+// their errors would hide the real reason.
+let finishing;
+function finish(code, message) {
+  finishing ??= quit(code, message);
+  return finishing;
+}
+
+async function quit(code, message) {
   if (message) console.error(message);
-  if (browser.exitCode === null && browser.pid) {
+  // A browser that a signal ended has a `signalCode` and no `exitCode`.
+  const running = browser.exitCode === null && browser.signalCode === null;
+  if (browser.pid && running) {
     const exited = new Promise((resolve) => browser.once("exit", resolve));
     browser.kill();
+    const force = setTimeout(() => browser.kill("SIGKILL"), QUIT_MS);
     await exited;
+    clearTimeout(force);
   }
   rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
   process.exit(code);
@@ -64,6 +78,8 @@ setTimeout(
   () => finish(1, `Timed out after ${TIMEOUT_MS / 1000} seconds.`),
   TIMEOUT_MS,
 );
+process.once("SIGINT", () => finish(130));
+process.once("SIGTERM", () => finish(143));
 
 // The browser prints its debugging address to stderr once it is ready.
 function debuggingAddress() {
@@ -90,6 +106,8 @@ async function connect(address) {
     socket.onerror = () => reject(new Error("Could not reach the browser."));
   });
 
+  socket.onclose = () => finish(1, "The browser quit early.");
+
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (!message.id) {
@@ -113,57 +131,135 @@ async function connect(address) {
   };
 }
 
-// Waits for the fonts, and for LiveView to connect on a page that uses it.
+// Waits for every LiveView on the page to connect, then for the fonts, because
+// the connected page can use fonts that the first render did not. It checks the
+// views again after the fonts, because a view can add another one meanwhile.
 const SETTLED = `(async () => {
-  await document.fonts.ready;
   const deadline = Date.now() + 5000;
-  const waiting = () =>
-    document.querySelector("[data-phx-main]:not(.phx-connected)");
-  while (waiting() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  return !waiting();
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  // A nested view loses its class when its parent renders again, so ask
+  // LiveView itself whether the view has joined and still has its connection. A
+  // view in trouble says so in its classes, unless its parent cleared those too.
+  const trouble =
+    ".phx-loading, .phx-error, .phx-client-error, .phx-server-error";
+  const documents = (root) => [
+    root,
+    ...[...root.querySelectorAll("iframe, frame")]
+      .map((element) => element.contentDocument)
+      .filter(Boolean)
+      .flatMap(documents),
+  ];
+  const joined = (view) =>
+    view?.joinCount > 0 && !view.isJoinPending() && view.isConnected();
+  const connected = (element) =>
+    element.classList.contains("phx-connected") ||
+    (!element.matches(trouble) &&
+      joined(
+        element.ownerDocument.defaultView?.liveSocket?.getViewByEl?.(element),
+      ));
+  const settled = () =>
+    documents(document).every((each) =>
+      [...each.querySelectorAll("[data-phx-session]")].every(connected),
+    );
+
+  do {
+    while (!settled() && Date.now() < deadline) await frame();
+    // Two frames, so that the page has laid out and asked for its fonts.
+    await frame();
+    await frame();
+    await Promise.all(documents(document).map((each) => each.fonts.ready));
+  } while (!settled() && Date.now() < deadline);
+  return settled();
 })()`;
 
 async function screenshot() {
   const { listen, send } = await connect(await debuggingAddress());
-  const { targetInfos } = await send("Target.getTargets");
-  const { targetId } = targetInfos.find(({ type }) => type === "page");
+  const { targetId } = await send("Target.createTarget", {
+    url: "about:blank",
+  });
   const { sessionId } = await send("Target.attachToTarget", {
     targetId,
     flatten: true,
   });
   const page = (method, params) => send(method, params, sessionId);
 
-  // Keyed by request, because a stylesheet that answers with 404 also fails.
+  // The page can redirect itself while it loads, so follow the document that the
+  // tab shows now, and leave out the problems of the documents it replaced. The
+  // frames inside the page count too, and each one has a loader of its own.
+  let current;
+  let pageLoaded;
+  const load = new Promise((resolve) => (pageLoaded = resolve));
+  const loaded = new Set();
+  // The frame that each loader belongs to, and the loaders no longer shown.
+  const loaders = new Map();
+  const replaced = new Set();
+  const replace = (matches) =>
+    loaders.forEach((frameId, id) => matches(frameId, id) && replaced.add(id));
+  const requests = new Map();
+  // Keyed by request, because a stylesheet that answers with 404 also fails
+  // to load.
   const problems = new Map();
-  const stylesheets = new Map();
-  let loaded;
-  const load = new Promise((resolve) => (loaded = resolve));
+  const report = (requestId, loaderId, text) => {
+    if (!problems.has(requestId)) problems.set(requestId, { loaderId, text });
+  };
 
   listen(({ method, params }) => {
-    if (method === "Page.loadEventFired") loaded();
-    if (method === "Network.requestWillBeSent" && params.type === "Stylesheet") {
-      stylesheets.set(params.requestId, params.request.url);
+    if (method === "Page.frameNavigated") {
+      const { id, parentId, url: from, loaderId } = params.frame;
+      if (!parentId && from === "about:blank") {
+        // The tab starts on a blank page, which is not the one to wait for.
+        if (!current) return;
+        // A later page can still replace this one, and its problem with it.
+        loaders.set(loaderId, id);
+        report(loaderId, loaderId, "The page went blank.");
+      }
+      if (!parentId) current = loaderId;
+      replaced.delete(loaderId);
+      // A new page replaces everything, and a new frame only its old document.
+      replace(
+        (frameId, other) =>
+          other !== loaderId && (!parentId || frameId === id),
+      );
+    }
+    if (method === "Page.frameDetached" && params.reason === "remove") {
+      replace((frameId) => frameId === params.frameId);
+    }
+    if (method === "Page.lifecycleEvent" && params.name === "load") {
+      loaded.add(params.loaderId);
+    }
+    if (loaded.has(current)) pageLoaded();
+
+    // Only documents and stylesheets matter below. A missing image or script
+    // shows in the picture, or does not change it.
+    if (!["Document", "Stylesheet"].includes(params.type)) return;
+
+    if (method === "Network.requestWillBeSent") {
+      const { requestId, loaderId, frameId, request } = params;
+      loaders.set(loaderId, frameId);
+      requests.set(requestId, { loaderId, from: request.url });
     }
     if (method === "Network.responseReceived") {
-      const { status, url: from } = params.response;
-      if (["Document", "Stylesheet"].includes(params.type) && status >= 400) {
-        problems.set(params.requestId, `${from} answered with ${status}.`);
+      const { requestId, loaderId, type, response } = params;
+      const { status, mimeType, url: from } = response;
+      if (status >= 400) {
+        report(requestId, loaderId, `${from} answered with ${status}.`);
+      } else if (type === "Stylesheet" && mimeType !== "text/css") {
+        report(requestId, loaderId, `${from} is ${mimeType}, not text/css.`);
       }
     }
-    if (
-      method === "Network.loadingFailed" &&
-      params.type === "Stylesheet" &&
-      !problems.has(params.requestId)
-    ) {
-      const from = stylesheets.get(params.requestId) ?? "A stylesheet";
+    // A download or an empty answer cancels its navigation, and the document that
+    // was there stays.
+    const kept =
+      params.type === "Document" && params.errorText === "net::ERR_ABORTED";
+    if (method === "Network.loadingFailed" && !kept) {
+      const { loaderId, from } = requests.get(params.requestId) ?? {};
       const reason = params.blockedReason ?? params.errorText;
-      problems.set(params.requestId, `${from} did not load: ${reason}.`);
+      report(params.requestId, loaderId, `${from} did not load: ${reason}.`);
     }
   });
 
   await page("Page.enable");
+  await page("Page.setLifecycleEventsEnabled", { enabled: true });
   await page("Network.enable");
   await page("Emulation.setDeviceMetricsOverride", {
     width: Number(width),
@@ -181,10 +277,11 @@ async function screenshot() {
     awaitPromise: true,
     returnByValue: true,
   });
-  if (!result.value) {
-    problems.set("live", "LiveView did not connect in 5 seconds.");
-  }
-  if (problems.size > 0) throw new Error([...problems.values()].join("\n"));
+  const messages = [...problems.values()]
+    .filter(({ loaderId }) => !replaced.has(loaderId))
+    .map(({ text }) => text);
+  if (!result.value) messages.push("LiveView did not connect in 5 seconds.");
+  if (messages.length > 0) throw new Error(messages.join("\n"));
 
   const { data } = await page("Page.captureScreenshot", { format: "png" });
   writeFileSync(output, Buffer.from(data, "base64"));
