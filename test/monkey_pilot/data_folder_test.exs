@@ -121,7 +121,7 @@ defmodule MonkeyPilot.DataFolderTest do
       assert {:error, {reason, _child}} = start_supervised({DataFolder, new(tmp_dir)})
       assert reason =~ "Another copy of MonkeyPilot"
 
-      {_output, 0} = System.cmd("kill", ["-KILL", os_pid])
+      {_output, 0} = System.cmd("kill", ["-KILL", os_pid], env: [])
       assert_receive {^port, {:exit_status, _status}}, 5_000
 
       assert {:ok, _pid} = start_supervised({DataFolder, new(tmp_dir)})
@@ -250,8 +250,11 @@ defmodule MonkeyPilot.DataFolderTest do
     end
   end
 
+  # Without the app's own migrations, because opening two folders at the same time
+  # would load those twice.
   defp new(path, options \\ []) do
-    DataFolder.new(path, Keyword.put(options, :repo, TestDataFolder.unique_repo()))
+    options = Keyword.put_new(options, :migrations, Path.join(path, "no migrations"))
+    DataFolder.new(path, [repo: TestDataFolder.unique_repo()] ++ options)
   end
 
   defp open(path, migrations) do
@@ -260,7 +263,7 @@ defmodule MonkeyPilot.DataFolderTest do
     DataFolder.adopt(folder)
   end
 
-  defp notes, do: Repo.query!("select body from notes").rows |> List.flatten()
+  defp notes, do: List.flatten(Repo.query!("select body from notes").rows)
 
   defp backups(path), do: path |> Path.join("backups/*") |> Path.wildcard()
 

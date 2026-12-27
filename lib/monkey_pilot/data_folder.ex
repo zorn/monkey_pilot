@@ -49,6 +49,21 @@ defmodule MonkeyPilot.DataFolder do
   @official_release Application.compile_env(:monkey_pilot, :official_release, false)
 
   @doc """
+  Opens the data folder of this copy of MonkeyPilot, and makes it the one that
+  every process uses unless it has its own. Only the running app calls this, never
+  a test.
+  """
+  @spec open() :: Supervisor.on_start() | {:error, String.t()}
+  def open do
+    with {:ok, path} <- locate(),
+         folder = new(path),
+         {:ok, supervisor} <- start_link(folder) do
+      Application.put_env(:monkey_pilot, :data_folder, folder)
+      {:ok, supervisor}
+    end
+  end
+
+  @doc """
   Decides which data folder this copy of MonkeyPilot uses, or says why it can't
   use the one that `MONKEY_PILOT_DATA_DIR` names.
   """

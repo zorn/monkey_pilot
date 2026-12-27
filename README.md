@@ -70,6 +70,12 @@ To run on a port other than 4140, for example beside another copy of MonkeyPilot
 PORT=4141 cargo tauri dev
 ```
 
+### Where the data is
+
+A copy run from source keeps its database and files in `data/` in its checkout, which Git ignores. Delete that folder while the app is stopped to start over. Set `MONKEY_PILOT_DATA_DIR` to use another folder.
+
+Only one copy of MonkeyPilot can use a data folder at a time, and that includes `iex -S mix`. A second copy says so and does not start. A copy run from source never opens the installed app's folder.
+
 ### Run the checks
 
 Before you commit, run the same checks CI runs:
@@ -157,5 +163,7 @@ The app lands at `tauri/target/release/bundle/macos/MonkeyPilot.app`. To launch 
 ```sh
 open -W --stdout $(tty) --stderr $(tty) tauri/target/release/bundle/macos/MonkeyPilot.app
 ```
+
+It keeps its data in `~/Library/Application Support/MonkeyPilot Dev`, apart from an installed release.
 
 The bundle is not signed or notarized, so it is for trying a release build on your own Mac, not for sharing.

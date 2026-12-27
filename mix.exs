@@ -235,6 +235,13 @@ defmodule MonkeyPilot.MixProject do
     ]
   end
 
+  defp explain_migrations(_args) do
+    Mix.raise("""
+    MonkeyPilot migrates its own database when it starts, after it locks the data \
+    folder and makes a backup. Restart the app to run a new migration.\
+    """)
+  end
+
   # Aliases are shortcuts or tasks specific to the current project.
   # For example, to install project dependencies and perform other setup tasks, run:
   #
@@ -256,6 +263,7 @@ defmodule MonkeyPilot.MixProject do
         "esbuild monkey_pilot --minify",
         "phx.digest"
       ],
+      "ecto.migrate": &explain_migrations/1,
       # Mirrors every check CI runs, fastest first, except the pull request
       # title lint. The steps that call actionlint, Betterleaks, and cargo need
       # those tools installed (see the README).

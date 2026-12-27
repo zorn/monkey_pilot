@@ -46,18 +46,24 @@ defmodule MonkeyPilot.DataFolder.Lock do
   end
 
   defp lock(path) do
-    with {:ok, connection} <- Sqlite3.open(Path.join(path, "lock")) do
-      :ok = Sqlite3.set_busy_timeout(connection, @wait_ms)
+    path |> Path.join("lock") |> Sqlite3.open() |> begin() |> explain(path)
+  end
 
-      with {:error, reason} <- Sqlite3.execute(connection, "BEGIN EXCLUSIVE") do
+  defp begin({:ok, connection}) do
+    :ok = Sqlite3.set_busy_timeout(connection, @wait_ms)
+
+    # Nothing is ever written, so there is no need for a journal file.
+    with :ok <- Sqlite3.execute(connection, "PRAGMA journal_mode = MEMORY"),
+         :ok <- Sqlite3.execute(connection, "BEGIN EXCLUSIVE") do
+      {:ok, connection}
+    else
+      {:error, reason} ->
         _ = Sqlite3.close(connection)
         {:error, reason}
-      else
-        :ok -> {:ok, connection}
-      end
     end
-    |> explain(path)
   end
+
+  defp begin(error), do: error
 
   defp explain({:ok, connection}, _path), do: {:ok, connection}
 

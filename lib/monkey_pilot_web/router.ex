@@ -53,7 +53,10 @@ defmodule MonkeyPilotWeb.Router do
   scope "/", MonkeyPilotWeb do
     pipe_through :browser
 
-    live "/", HomeLive
+    # Every screen goes in here, because the frame needs its data.
+    live_session :default, on_mount: MonkeyPilotWeb.Frame do
+      live "/", HomeLive
+    end
   end
 
   storybook_routes()
