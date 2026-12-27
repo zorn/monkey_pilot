@@ -59,6 +59,14 @@ defmodule MonkeyPilot.TestPlans do
     test_plan
   end
 
+  @doc "Saves a new text for a test plan. Any text will do, even an empty one."
+  @spec update_text(TestPlan.t(), String.t()) :: TestPlan.t()
+  def update_text(%TestPlan{} = test_plan, text) do
+    test_plan = test_plan |> Ecto.Changeset.change(text: text) |> Repo.update!()
+    :ok = broadcast()
+    test_plan
+  end
+
   @doc "Returns the title of a test plan, which is the first `#` heading in its text."
   @spec title(TestPlan.t()) :: String.t()
   def title(%TestPlan{text: text}) do

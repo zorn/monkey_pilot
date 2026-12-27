@@ -15,16 +15,16 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     test_plan = TestPlans.get_test_plan!(id)
 
     {:ok,
-     assign(socket,
-       page_title: TestPlans.title(test_plan),
-       target_app: TargetApps.get_target_app!(test_plan.target_app_id),
-       test_plan: test_plan
-     )}
+     socket
+     |> assign(:target_app, TargetApps.get_target_app!(test_plan.target_app_id))
+     |> assign_saved(test_plan)}
   end
 
   @impl Phoenix.LiveView
   @spec render(Socket.assigns()) :: Rendered.t()
   def render(assigns) do
+    assigns = assign(assigns, :unsaved, assigns.text != assigns.test_plan.text)
+
     ~H"""
     <Layouts.app
       flash={@flash}
@@ -46,13 +46,45 @@ defmodule MonkeyPilotWeb.TestPlanLive do
         </div>
       </div>
       <Joystick.markdown_editor
-        id="test-plan-text"
+        id="test-plan-editor"
         name="text"
         label={gettext("Test plan, in Markdown")}
-        value={@test_plan.text}
+        value={@text}
         saved={@test_plan.text}
-      />
+        phx-change="edit"
+        phx-submit="save"
+      >
+        <Joystick.button disabled={!@unsaved} phx-click="cancel">{gettext("Cancel")}</Joystick.button>
+        <Joystick.button
+          type="submit"
+          variant={if @unsaved, do: :main, else: :plain}
+          disabled={!@unsaved}
+        >
+          {gettext("Save")}
+        </Joystick.button>
+      </Joystick.markdown_editor>
     </Layouts.app>
     """
+  end
+
+  @impl Phoenix.LiveView
+  @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
+  def handle_event("edit", %{"text" => text}, socket), do: {:noreply, assign(socket, :text, text)}
+  def handle_event("save", %{"text" => text}, socket), do: {:noreply, save(socket, text)}
+
+  def handle_event("cancel", _params, socket) do
+    {:noreply, assign(socket, :text, socket.assigns.test_plan.text)}
+  end
+
+  defp save(socket, text) do
+    assign_saved(socket, TestPlans.update_text(socket.assigns.test_plan, text))
+  end
+
+  defp assign_saved(socket, test_plan) do
+    assign(socket,
+      page_title: TestPlans.title(test_plan),
+      test_plan: test_plan,
+      text: test_plan.text
+    )
   end
 end
