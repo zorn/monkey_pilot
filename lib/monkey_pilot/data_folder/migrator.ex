@@ -3,13 +3,18 @@ defmodule MonkeyPilot.DataFolder.Migrator do
   Brings the database up to date before anything else opens it, and backs it up
   first.
 
-  A new database holds nothing to lose, so it gets no backup.
+  A new database holds nothing to lose, so it gets no backup. A database with a
+  migration that this build does not know belongs to a newer MonkeyPilot. This build
+  could misread it, so it leaves that database as it is and refuses to open it.
   """
 
   use GenServer
 
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.Repo
+
+  # What Ecto calls a migration that the database has and this build does not.
+  @unknown "** FILE NOT FOUND **"
 
   @spec start_link(DataFolder.t()) :: GenServer.on_start()
   def start_link(folder), do: GenServer.start_link(__MODULE__, folder)
@@ -31,11 +36,18 @@ defmodule MonkeyPilot.DataFolder.Migrator do
     migrations = Ecto.Migrator.migrations(Repo, folder.migrations)
     {done, waiting} = Enum.split_with(migrations, fn {status, _, _} -> status == :up end)
 
-    if done != [] and waiting != [],
-      do: back_up_and_migrate(folder, waiting),
-      else: migrate(folder)
+    cond do
+      List.keymember?(done, @unknown, 2) -> {:error, newer(folder)}
+      done != [] and waiting != [] -> back_up_and_migrate(folder, waiting)
+      true -> migrate(folder)
+    end
   rescue
     error -> {:error, "MonkeyPilot can't open its database: #{Exception.message(error)}"}
+  end
+
+  defp newer(folder) do
+    "A newer MonkeyPilot has used the data folder #{folder.path}, so this one can't open it. " <>
+      "Nothing in it was changed. Open it with the newer MonkeyPilot, or use another data folder."
   end
 
   defp back_up_and_migrate(folder, waiting) do
