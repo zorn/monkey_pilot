@@ -1,3 +1,5 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# Most of the modules it names are from OTP, and the rest are its own children.
 defmodule MonkeyPilot.DataFolder do
   @moduledoc """
   The one folder that holds everything MonkeyPilot keeps.

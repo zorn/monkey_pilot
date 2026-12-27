@@ -1,3 +1,6 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# One process has to run every step in order. Most of the modules it names are from
+# Elixir itself, and the work of each step is in a module of its own.
 defmodule MonkeyPilot.TargetApps.Lifecycle do
   @moduledoc """
   Stops, resets, starts, and watches target apps. See

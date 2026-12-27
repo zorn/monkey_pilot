@@ -10,6 +10,9 @@ defmodule MonkeyPilot.TargetApps.Shell do
   # Settings of the user's session, which no app owns.
   @kept ~w(HOME USER LOGNAME LANG TMPDIR SSH_AUTH_SOCK)
 
+  # `env -i` drops these too, but not for itself.
+  @secrets [{"SECRET_KEY_BASE", nil}, {"RELEASE_COOKIE", nil}]
+
   # What a login shell starts from, before its own setup adds more.
   @path "/usr/bin:/bin:/usr/sbin:/sbin"
 
@@ -23,12 +26,15 @@ defmodule MonkeyPilot.TargetApps.Shell do
   end
 
   # A desktop app does not get the user's own `PATH`, but their login shell does.
+  #
+  # The user's own session names the login shell.
+  # sobelow_skip ["CI.System"]
   defp ask_login_shell(shell) do
     login_shell = System.get_env("SHELL")
 
     if login_shell && shell =~ ~r/\A[\w.+-]+\z/ do
       [program | arguments] = arguments(login_shell, "command -v #{shell}", :no_input)
-      {output, _status} = System.cmd(program, arguments, stderr_to_stdout: true)
+      {output, _status} = System.cmd(program, arguments, env: @secrets, stderr_to_stdout: true)
 
       # The shell's own setup can print something first.
       path = output |> String.split("\n", trim: true) |> List.last("")

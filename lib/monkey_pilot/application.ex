@@ -1,3 +1,5 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# The supervision tree has to name everything that it starts.
 defmodule MonkeyPilot.Application do
   # See https://elixir.hexdocs.pm/Application.html
   # for more information on OTP Applications

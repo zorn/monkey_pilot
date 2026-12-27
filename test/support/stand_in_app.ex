@@ -47,6 +47,9 @@ defmodule MonkeyPilot.StandInApp do
   printf fresh > data
   """
 
+  # As in a terminal that MonkeyPilot did not start.
+  @env [{"MIX_ENV", nil}]
+
   @type t() :: %{folder: Path.t(), port: :inet.port_number(), attrs: %{String.t() => String.t()}}
 
   @doc "Creates a stand-in app in the folder `path`, with the `attrs` of its target app."
@@ -92,7 +95,7 @@ defmodule MonkeyPilot.StandInApp do
   @spec start_by_hand!(t()) :: :ok
   def start_by_hand!(%{folder: folder, port: port}) do
     command = "PORT=#{port} ./serve >/dev/null 2>&1 &"
-    {_output, 0} = System.cmd("/bin/sh", ["-c", command], cd: folder)
+    {_output, 0} = System.cmd("/bin/sh", ["-c", command], cd: folder, env: @env)
     ExUnit.Callbacks.on_exit(fn -> kill(running(folder)) end)
     wait_until(fn -> match?({:ok, _text}, read_page(port)) end)
   end
@@ -115,7 +118,7 @@ defmodule MonkeyPilot.StandInApp do
   @doc "Force-kills processes."
   @spec kill([String.t()]) :: :ok
   def kill(pids) do
-    Enum.each(pids, &System.cmd("kill", ["-KILL", &1], stderr_to_stdout: true))
+    Enum.each(pids, &System.cmd("kill", ["-KILL", &1], env: @env, stderr_to_stdout: true))
   end
 
   @doc "Waits up to 10 seconds for `fun` to return true."
@@ -135,7 +138,7 @@ defmodule MonkeyPilot.StandInApp do
   end
 
   defp alive?(pid) do
-    {state, _status} = System.cmd("ps", ["-o", "stat=", "-p", pid])
+    {state, _status} = System.cmd("ps", ["-o", "stat=", "-p", pid], env: @env)
     String.trim(state) != "" and not String.starts_with?(state, "Z")
   end
 

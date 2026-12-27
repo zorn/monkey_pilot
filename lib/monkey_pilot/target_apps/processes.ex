@@ -10,6 +10,9 @@ defmodule MonkeyPilot.TargetApps.Processes do
   @kill_ms 2_000
   @poll_ms 100
 
+  # The start time of a process must read the same in every session.
+  @env [{"LC_ALL", "C"}, {"TZ", "UTC"}]
+
   @typedoc "One process: its id, and when it started, as `ps` writes it."
   @type identity() :: {pos_integer(), String.t()}
 
@@ -51,11 +54,11 @@ defmodule MonkeyPilot.TargetApps.Processes do
   """
   @spec stop([identity()], non_neg_integer()) :: :ok
   def stop([], _grace_ms), do: :ok
-  def stop(known, grace_ms), do: ask_to_stop(known, MapSet.new(), now() + grace_ms)
+  def stop(known, grace_ms), do: ask_to_stop(known, [], now() + grace_ms)
 
   defp ask_to_stop(known, asked, deadline) do
     family = family(known, running())
-    pids = MapSet.new(family, & &1.pid)
+    pids = Enum.map(family, & &1.pid)
 
     cond do
       family == [] ->
@@ -65,9 +68,9 @@ defmodule MonkeyPilot.TargetApps.Processes do
         force(known, now() + @kill_ms)
 
       true ->
-        signal("TERM", MapSet.difference(pids, asked))
+        signal("TERM", pids -- asked)
         Process.sleep(@poll_ms)
-        ask_to_stop(merge(known, family), MapSet.union(asked, pids), deadline)
+        ask_to_stop(merge(known, family), pids ++ asked, deadline)
     end
   end
 
@@ -88,7 +91,7 @@ defmodule MonkeyPilot.TargetApps.Processes do
   defp signal(name, pids) do
     pids = Enum.map(pids, &Integer.to_string/1)
     # A process can end first, and then `kill` complains.
-    if pids != [], do: System.cmd("kill", ["-#{name}" | pids], stderr_to_stdout: true)
+    if pids != [], do: System.cmd("kill", ["-#{name}" | pids], env: @env, stderr_to_stdout: true)
     :ok
   end
 
@@ -124,10 +127,7 @@ defmodule MonkeyPilot.TargetApps.Processes do
   @spec running() :: [running()]
   defp running do
     {output, 0} =
-      System.cmd("ps", ["axo", "pid=,ppid=,pgid=,stat=,lstart="],
-        # The start time must read the same in every session.
-        env: [{"LC_ALL", "C"}, {"TZ", "UTC"}]
-      )
+      System.cmd("ps", ["axo", "pid=,ppid=,pgid=,stat=,lstart="], env: @env)
 
     for line <- String.split(output, "\n", trim: true),
         [pid, parent, group, state | started_at] = String.split(line),
