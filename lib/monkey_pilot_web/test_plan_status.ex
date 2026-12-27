@@ -1,14 +1,15 @@
 defmodule MonkeyPilotWeb.TestPlanStatus do
   @moduledoc """
-  The rule for the status line under a test plan in the sidebar.
+  The rule for the status line of a test plan in the sidebar, and of each of its runs in
+  the plan column.
 
-  It takes the facts of the last run as plain values, so it needs no database.
+  It takes the facts of a run as plain values, so it needs no database.
   """
 
   use Gettext, backend: MonkeyPilotWeb.Gettext
 
   @typedoc """
-  The last run of a test plan.
+  The last run of a test plan, or the run whose status line this is.
 
   `test_plan_text` is the run's own copy of the text. `seconds` is how long it has
   taken so far. The others count expected results and bugs.

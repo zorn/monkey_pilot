@@ -7,7 +7,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
 
   Once there is a folder, the AI tool reads the repo and suggests the settings. The
   screen first checks that it is ready, and says so when it is not. Its suggestion goes
-  into the draft, also when the user left the screen.
+  into the draft, even when the user left the screen.
 
   Every window shows the same draft. When another one changes the folder or creates the
   target app, the screen shows what is left and says why.
@@ -28,7 +28,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
   @impl Phoenix.LiveView
   @spec mount(map(), map(), Socket.t()) :: {:ok, Socket.t()}
   def mount(_params, _session, socket) do
-    if connected?(socket), do: TargetApps.subscribe_to_draft()
+    _ = if connected?(socket), do: TargetApps.subscribe_to_draft()
 
     {:ok,
      socket

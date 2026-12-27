@@ -8,8 +8,7 @@ defmodule MonkeyPilotWeb.Storybook.Routes do
   Serves Storybook at `/storybook`, through the app's own `:browser` pipeline and
   its strict Content-Security-Policy.
 
-  That policy blocks a story that sets `container: :iframe`, so give a story that
-  needs a certain size a styled `:div` container instead.
+  `CODING_STANDARDS.md` says what that policy means for a story.
   """
   defmacro storybook_routes do
     if Code.ensure_loaded?(PhoenixStorybook.Router) do

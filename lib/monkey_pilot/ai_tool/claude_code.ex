@@ -1,7 +1,7 @@
 defmodule MonkeyPilot.AiTool.ClaudeCode do
   @moduledoc false
-  # The only code that talks to Claude Code. It runs the user's own copy, and
-  # never signs in or out.
+  # Runs the user's own Claude Code, and never signs in or out. Only the code in this
+  # folder talks to Claude Code.
   #
   # A desktop app does not inherit the `PATH` of the user's shell, so this asks the
   # login shell for it, and then looks in the usual install folders.

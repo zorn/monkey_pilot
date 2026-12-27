@@ -3,7 +3,7 @@ defmodule MonkeyPilot.TestRuns.Step do
   One thing that MonkeyPilot does to get ready for a test run, and how it is going.
 
   The statuses are those of `t:MonkeyPilot.TargetApps.Preparation.status/0`. While
-  `:install_browser` is the step now, `item` and `percent` say how far its download is.
+  `:install_browser` is the current step, `item` and `percent` say how far its download is.
   """
 
   use Ecto.Schema

@@ -75,8 +75,10 @@ defmodule MonkeyPilot.AiTool.SettingsSession do
     prompt = "Suggest the settings. The developer's login shell is #{Path.basename(shell)}."
 
     # No `--allowedTools`, because allowing `Read` there also allows it outside the
-    # folder. Inside the folder, these three need no permission.
-    # Nothing of the user's or the repo's own setup, such as hooks and `CLAUDE.md`.
+    # folder. Inside the folder, `Read`, `Grep`, and `Glob` need no permission.
+    #
+    # `--safe-mode`, `--setting-sources`, and `--strict-mcp-config` leave out the user's
+    # and the repo's own setup, such as hooks and `CLAUDE.md`.
     ["-p", prompt, "--model", "sonnet", "--system-prompt", @instructions] ++
       ["--output-format", "json", "--json-schema", Jason.encode!(@schema)] ++
       ["--max-budget-usd", @usage_limit_usd, "--no-session-persistence"] ++

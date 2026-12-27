@@ -83,14 +83,14 @@ defmodule MonkeyPilot.Application do
     with {:error, reason} when is_binary(reason) <- open.() do
       # Tests run a bridge of their own. Without a shell, there is none.
       bridge = ProcessConfig.get(:shell_bridge, ElixirKit.PubSub)
-      if Process.whereis(bridge), do: tell_shell(bridge, reason)
+      _ = if Process.whereis(bridge), do: tell_shell(bridge, reason)
       {:error, reason}
     end
   end
 
   # Waits until the message is sent, because the app is about to stop.
   defp tell_shell(bridge, reason) do
-    ElixirKit.PubSub.broadcast(bridge, "messages", "refused:#{reason}")
+    _ = ElixirKit.PubSub.broadcast(bridge, "messages", "refused:#{reason}")
     _ = :sys.get_state(bridge)
     :ok
   end
@@ -105,7 +105,7 @@ defmodule MonkeyPilot.Application do
   # whenever the application is updated.
   @impl Application
   def config_change(changed, _new, removed) do
-    MonkeyPilotWeb.Endpoint.config_change(changed, removed)
+    _ = MonkeyPilotWeb.Endpoint.config_change(changed, removed)
     :ok
   end
 end

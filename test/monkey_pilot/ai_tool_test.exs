@@ -147,7 +147,10 @@ defmodule MonkeyPilot.AiToolTest do
                 }}
     end
 
-    # The real Claude Code was seen to keep to these. See the commit that added this.
+    # The real Claude Code kept to these when a session was told to break each limit. It had
+    # only Read, Grep, Glob, and the tool that returns the answer. It could not read a secret
+    # file or anything outside the folder, not even through a link. The repo's own hooks, MCP
+    # server, permissions, and `CLAUDE.md` had no effect.
     test "gives Claude Code the folder, but only to read", ~M{bin, folder, tmp_dir} do
       executable(bin, "claude", """
       pwd > "#{tmp_dir}/folder"

@@ -173,7 +173,7 @@ defmodule MonkeyPilotWeb.TestRunText do
         "#{bugs} " <> gettext("The test plan has no expected results.")
 
       {bugs, nil} ->
-        # Good news first, and a bug first of all.
+        # Bugs come first. Without any, the met results come before "No bugs."
         met =
           ngettext(
             "The expected result was met.",

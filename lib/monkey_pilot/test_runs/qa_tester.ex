@@ -3,7 +3,8 @@ defmodule MonkeyPilot.TestRuns.QaTester do
   The QA tester, which is the first persona: what the AI tool is told before a walk.
 
   The words started in [the spike](https://github.com/zorn/monkey_pilot/tree/zorn/agent-walk-spike/prototypes/agent_walk),
-  where they worked in 13 real walks. `docs/real-walk.md` says how to do one. Change them only together with real walks.
+  where they worked in 13 real walks. Change them only together with real walks.
+  `docs/real-walk.md` says how to do one.
   """
 
   alias MonkeyPilot.TestRuns.PlanOutline

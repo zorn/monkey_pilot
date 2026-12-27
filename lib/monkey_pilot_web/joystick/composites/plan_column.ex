@@ -18,7 +18,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PlanColumn do
 
   attr :run_path, :string,
     default: nil,
-    doc: "The path that starts a run. Without it, Run is disabled, and a note says why"
+    doc: "The path that starts a run. Without it, Run is disabled"
 
   attr :runs, :list,
     default: [],
@@ -36,7 +36,7 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PlanColumn do
     default: false,
     doc: "Whether its entries ask before they leave the screen, as in `Joystick.sidebar_entry`"
 
-  slot :note, doc: "Something to know about running the plan now"
+  slot :note, doc: "Something to know about running the plan now, such as why Run is disabled"
 
   @spec plan_column(Socket.assigns()) :: Rendered.t()
   def plan_column(assigns) do

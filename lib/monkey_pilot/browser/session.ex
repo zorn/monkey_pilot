@@ -46,8 +46,8 @@ defmodule MonkeyPilot.Browser.Session do
 
   @spec close(pid()) :: :ok
   def close(session) do
-    # An action can take as long as its limit, and nobody waits for this one any more.
-    send(session, :closing)
+    # An action can take as long as its limit, and nobody waits for this one anymore.
+    _ = send(session, :closing)
     GenServer.stop(session, :normal, :infinity)
   catch
     :exit, _reason -> :ok
@@ -55,7 +55,7 @@ defmodule MonkeyPilot.Browser.Session do
 
   @impl GenServer
   def init(options) do
-    # So that `terminate/2` always runs, and a lost browser is an error and no crash.
+    # So that `terminate/2` always runs, and a lost browser is an error, not a crash.
     _ = Process.flag(:trap_exit, true)
     _ = Process.monitor(options.opener)
     :ok = DataFolder.adopt(options.data_folder)
@@ -139,7 +139,7 @@ defmodule MonkeyPilot.Browser.Session do
     end
   end
 
-  # Unlike `Task.yield/2`, it also ends when nobody needs the action any more.
+  # Unlike `Task.yield/2`, it also ends when nobody needs the action anymore.
   defp await(%Task{ref: ref}, opener, limit) do
     receive do
       # The message that the task ended follows, and `handle_info/2` ignores it.
@@ -154,7 +154,7 @@ defmodule MonkeyPilot.Browser.Session do
 
       {:DOWN, _monitor, :process, ^opener, _reason} = message ->
         # For `handle_info/2`, which ends this process.
-        send(self(), message)
+        _ = send(self(), message)
         {:give_up, :closed, "The browser is closed."}
     after
       limit -> {:give_up, :timeout, "The page stopped responding."}

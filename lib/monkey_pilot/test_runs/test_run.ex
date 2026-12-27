@@ -6,15 +6,19 @@ defmodule MonkeyPilot.TestRuns.TestRun do
   until it has an `ended_at`. From then on, `cause` says why it ended, `cause_detail`
   completes some causes, and `command` and `output` belong to a command that failed.
 
-  The walk begins once the target app is ready. `walk_started_at` says when, and it is
-  `nil` when the run never got that far, so nothing was tested. `seconds` is how long the
-  walk took. While it goes on, `MonkeyPilot.TestRuns` sets it to the time so far. `usage_usd` is what it used so far at list price, which is an
-  estimate and no charge. `current_step` is the number of the plan's step that the persona
-  is at.
+  The walk begins once the target app is ready. These fields describe it:
 
-  Two fields are not stored, and only `MonkeyPilot.TestRuns` sets them. `counts` says how
-  the expected results turned out, where one without a record counts as not reached, and
-  how many bugs there are. `plan_changed` says whether the test plan has another text now.
+    * `walk_started_at` - when it began, or `nil` when nothing was tested
+    * `seconds` - how long it took. During the walk, `MonkeyPilot.TestRuns` sets it to
+      the time so far
+    * `usage_usd` - what it used so far at list price, which is an estimate, not a charge
+    * `current_step` - the number of the plan's step that the persona is at
+
+  Two fields are not stored, and only `MonkeyPilot.TestRuns` sets them:
+
+    * `counts` - how the expected results turned out, and how many bugs there are. An
+      expected result without a record counts as not reached
+    * `plan_changed` - whether the test plan has another text now
   """
 
   use Ecto.Schema

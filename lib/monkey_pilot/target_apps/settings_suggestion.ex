@@ -9,8 +9,8 @@ defmodule MonkeyPilot.TargetApps.SettingsSuggestion do
     * `:time_limit`, `:usage_limit` - it reached the limit of a session
     * `:failed` - something broke
 
-  `separate_data` says whether a reset with these settings leaves the data alone that
-  the developer uses in development.
+  `separate_data` says whether a reset with these settings leaves the developer's
+  own development data alone.
   """
 
   use Ecto.Schema

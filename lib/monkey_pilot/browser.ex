@@ -75,7 +75,6 @@ defmodule MonkeyPilot.Browser do
 
   @viewport %{width: 1280, height: 800}
 
-  # The longest that `wait/2` waits.
   @longest_wait_ms 10_000
 
   @doc "The size of the page area in every browser, in CSS pixels."

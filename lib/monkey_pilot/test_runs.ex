@@ -337,9 +337,10 @@ defmodule MonkeyPilot.TestRuns do
   @doc false
   @spec delete_captures([integer()]) :: :ok
   def delete_captures(ids) do
-    for id <- ids, {:error, message} <- [Captures.delete(capture_owner(id))] do
-      Logger.warning(message)
-    end
+    _ =
+      for id <- ids, {:error, message} <- [Captures.delete(capture_owner(id))] do
+        Logger.warning(message)
+      end
 
     :ok
   end

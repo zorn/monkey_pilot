@@ -66,7 +66,7 @@ defmodule MonkeyPilot.TargetApps.SettingsSuggester do
       state = end_task(state)
       _ = Draft.update(&%{&1 | suggestion: nil})
       task = Task.async(fn -> AiTool.suggest_settings(folder) end)
-      broadcast()
+      :ok = broadcast()
       {:reply, :ok, %{state | task: task, folder: folder}}
     end
   end
@@ -76,13 +76,13 @@ defmodule MonkeyPilot.TargetApps.SettingsSuggester do
   def handle_call(:stop, _from, state) do
     folder = state.folder
     state = end_task(state)
-    save(folder, %SettingsSuggestion{outcome: :stopped})
+    :ok = save(folder, %SettingsSuggestion{outcome: :stopped})
     {:reply, :ok, state}
   end
 
   def handle_call(:discard, _from, state) do
     state = end_task(state)
-    broadcast()
+    :ok = broadcast()
     {:reply, :ok, state}
   end
 
@@ -100,7 +100,7 @@ defmodule MonkeyPilot.TargetApps.SettingsSuggester do
   def handle_info(_message, state), do: {:noreply, state}
 
   defp finish(state, answer) do
-    save(state.folder, SettingsSuggestion.new(answer))
+    :ok = save(state.folder, SettingsSuggestion.new(answer))
     %{state | task: nil, folder: nil}
   end
 

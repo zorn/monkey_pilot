@@ -103,7 +103,7 @@ defmodule MonkeyPilotWeb.FolderChooser do
   defp use_folder(socket, path) do
     case TargetApps.inspect_folder(path) do
       {:ok, folder} ->
-        send(self(), {__MODULE__, folder})
+        _ = send(self(), {__MODULE__, folder})
         assign(socket, typing: false, refused: nil)
 
       {:error, problem} ->

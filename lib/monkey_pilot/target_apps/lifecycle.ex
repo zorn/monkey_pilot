@@ -114,7 +114,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   @impl GenServer
   def handle_call({:prepare, target_app, options}, {caller, _tag}, %{preparation: nil} = state) do
     preparation = Preparation.new(target_app)
-    send(self(), {:check, preparation.id})
+    _ = send(self(), {:check, preparation.id})
 
     state = %{
       Map.merge(state, options)
@@ -157,7 +157,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
       {:ok, shell} ->
         state = begin(%{state | shell: shell}, :stop)
         state = stop_processes(state)
-        send(self(), {:reset, id})
+        _ = send(self(), {:reset, id})
         {:noreply, state}
 
       {:error, failure} ->
@@ -202,7 +202,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
     case state.preparation do
       %{id: id, steps: [stop: :done, reset: :now, start: :waiting]} when status == 0 ->
-        send(self(), {:start, id})
+        _ = send(self(), {:start, id})
         {:noreply, state}
 
       %{steps: [stop: :done, reset: :now, start: :waiting]} ->
@@ -289,7 +289,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   defp begin(state, step), do: report(state, Preparation.begin(state.preparation, step))
 
   defp finish(state, result) do
-    if state.answer, do: Task.shutdown(state.answer, :brutal_kill)
+    _ = if state.answer, do: Task.shutdown(state.answer, :brutal_kill)
     _ = Process.demonitor(state.monitor, [:flush])
 
     preparation = Preparation.finish(state.preparation, result)
@@ -308,18 +308,18 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
       end
 
     # Last, so that everything is stopped when the caller hears that it ended.
-    report(state, preparation)
+    _ = report(state, preparation)
     %{state | preparation: nil, caller: nil, monitor: nil, answer: nil}
   end
 
   defp report(state, preparation) do
-    send(state.caller, {TargetApps, preparation})
+    _ = send(state.caller, {TargetApps, preparation})
     %{state | preparation: preparation}
   end
 
   defp stop_processes(state) do
     :ok = Processes.stop(state.processes, state.stop_grace_ms)
-    if state.port && Port.info(state.port), do: Port.close(state.port)
+    _ = if state.port && Port.info(state.port), do: Port.close(state.port)
     record(%{state | target_app: nil, port: nil}, [])
   end
 
@@ -327,9 +327,9 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   defp refresh(state), do: record(state, Processes.refresh(state.processes))
 
   defp record(state, processes) do
-    if Enum.sort(processes) != Enum.sort(state.processes) do
-      :ok = StartedProcess.replace(processes)
-    end
+    _ =
+      if Enum.sort(processes) != Enum.sort(state.processes),
+        do: :ok = StartedProcess.replace(processes)
 
     %{state | processes: processes}
   end

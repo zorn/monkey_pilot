@@ -13,7 +13,8 @@ defmodule MonkeyPilot.AiTool.WalkSession do
 
   @server "monkey_pilot"
 
-  # Claude Code loads a server of its own for these, whatever `--strict-mcp-config` says.
+  # For artifacts, Claude Code loads a server of its own, whatever `--strict-mcp-config`
+  # says.
   @settings %{enableArtifact: false}
 
   # US dollars per token of Claude Sonnet 5.6, from
@@ -39,7 +40,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
   def run(walk, executable, env) do
     {keeper, monitor, server, folder} = prepare(walk)
     config = Path.join(folder, "mcp.json")
-    write_private!(config, Jason.encode!(config(server)))
+    :ok = write_private!(config, Jason.encode!(config(server)))
 
     session =
       Command.reduce_lines(
@@ -50,7 +51,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
         &read/2
       )
 
-    send(keeper, :clean_up)
+    _ = send(keeper, :clean_up)
     receive do: ({:DOWN, ^monitor, :process, ^keeper, _reason} -> session.walk_end)
   end
 
@@ -73,7 +74,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
   end
 
   # Starts the process that keeps the MCP server and the folder. It is not linked, so it
-  # cleans up also after a caller that is killed, which is how a walk is stopped.
+  # cleans up even after a caller that is killed, which is how a walk is stopped.
   defp prepare(walk) do
     caller = self()
     {keeper, monitor} = spawn_monitor(fn -> keep(walk, caller) end)
@@ -89,12 +90,13 @@ defmodule MonkeyPilot.AiTool.WalkSession do
     monitor = Process.monitor(caller)
     server = McpServer.start_link(walk)
     folder = create_folder!()
-    send(caller, {self(), server, folder})
+    _ = send(caller, {self(), server, folder})
 
-    receive do
-      :clean_up -> :ok
-      {:DOWN, ^monitor, :process, _pid, _reason} -> :ok
-    end
+    :ok =
+      receive do
+        :clean_up -> :ok
+        {:DOWN, ^monitor, :process, _pid, _reason} -> :ok
+      end
 
     :ok = Supervisor.stop(server.process)
     _ = File.rm_rf(folder)
@@ -105,16 +107,16 @@ defmodule MonkeyPilot.AiTool.WalkSession do
   defp create_folder! do
     name = 16 |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
     folder = Path.join(System.tmp_dir!(), "monkey_pilot-#{name}")
-    File.mkdir!(folder)
-    File.chmod!(folder, 0o700)
-    File.mkdir!(Path.join(folder, "empty"))
+    :ok = File.mkdir!(folder)
+    :ok = File.chmod!(folder, 0o700)
+    :ok = File.mkdir!(Path.join(folder, "empty"))
     folder
   end
 
   # sobelow_skip ["Traversal.FileModule"]
   defp write_private!(path, contents) do
-    File.write!(path, "")
-    File.chmod!(path, 0o600)
+    :ok = File.write!(path, "")
+    :ok = File.chmod!(path, 0o600)
     File.write!(path, contents)
   end
 
@@ -130,7 +132,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
 
   defp read_event("system", %{"subtype" => "init", "model" => model}, session)
        when is_binary(model) do
-    session.report.({:model, model})
+    _ = session.report.({:model, model})
     session
   end
 
@@ -154,7 +156,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
     before = messages |> Map.values() |> Enum.map(&price/1) |> Enum.sum()
     messages = Map.update(messages, id, usage, &Map.merge(&1, usage))
     now = messages |> Map.values() |> Enum.map(&price/1) |> Enum.sum()
-    if now > before, do: session.report.({:usage_usd, now})
+    _ = if now > before, do: session.report.({:usage_usd, now})
     %{session | messages: messages}
   end
 
@@ -174,7 +176,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
 
   defp finish(result, session) do
     total = result["total_cost_usd"]
-    if is_number(total), do: session.report.({:usage_usd, total / 1})
+    _ = if is_number(total), do: session.report.({:usage_usd, total / 1})
     %{session | walk_end: walk_end(result)}
   end
 
