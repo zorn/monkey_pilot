@@ -32,7 +32,7 @@ defmodule MonkeyPilotWeb.SettingsSuggestionStatus do
         title={gettext("A reset erases your own local data")}
       >
         {gettext(
-          "Claude Code found no way to give MonkeyPilot a copy of the data. Each test run erases what you have in this app on this computer."
+          "Claude Code found no way to run this app with separate data. Each test run erases what you have in it on this computer."
         )}
       </Joystick.message>
     </div>

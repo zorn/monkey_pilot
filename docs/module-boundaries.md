@@ -20,7 +20,7 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot.ProcessConfig` | `lib/monkey_pilot/process_config.ex` | — | — |
 | `MonkeyPilot.Repo` | `lib/monkey_pilot/repo.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.DataFolder` | `lib/monkey_pilot/data_folder.ex` | — | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
-| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `Preparation`, `TargetApp` | `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
+| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `Preparation`, `SettingsSuggester`, `SettingsSuggestion`, `TargetApp` | `MonkeyPilot.AiTool`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
 | `MonkeyPilot.TestPlans` | `lib/monkey_pilot/test_plans.ex` | `TestPlan` | `MonkeyPilot.DataFolder`, `MonkeyPilot.Repo`, `MonkeyPilot.TargetApps` |
 | `MonkeyPilot.AiTool` | `lib/monkey_pilot/ai_tool.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.Captures` | `lib/monkey_pilot/captures.ex` | — | `MonkeyPilot.DataFolder` |
