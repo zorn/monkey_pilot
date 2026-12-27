@@ -131,6 +131,7 @@
   /* Messages */
   .joystick-message { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; padding: 13px 16px; background: var(--color-card); border: 3px solid var(--color-line) }
   .joystick-message::before { content: ""; align-self: start; width: 30px; height: 30px; margin-top: 1px; background: url("/images/joystick/info.svg") no-repeat }
+  .joystick-message-warn::before { background-image: url("/images/joystick/warn.svg") }
   .joystick-message-error { border-color: var(--color-problem) }
   .joystick-message-error::before { background-image: url("/images/joystick/stop.svg") }
   .joystick-close { align-self: start; padding: 5px 9px; font: 600 16px/1 system-ui, sans-serif; cursor: pointer }

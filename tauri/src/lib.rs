@@ -7,7 +7,7 @@
 use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
-use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, FilePath, MessageDialogKind};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -20,12 +20,15 @@ pub fn run() {
             let app_handle = app.handle().clone();
             let refusal = Arc::new(Mutex::new(None));
             let received_refusal = refusal.clone();
+            let answers = pubsub.clone();
 
             pubsub.subscribe("messages", move |msg| {
                 if let Some(port) = ready_port(msg) {
                     create_window(&app_handle, port);
                 } else if let Some(reason) = refusal_reason(msg) {
                     *received_refusal.lock().unwrap() = Some(reason);
+                } else if let Some(request) = pick_folder_request(msg) {
+                    pick_folder(&app_handle, answers.clone(), request);
                 } else {
                     println!("[rust] {}", String::from_utf8_lossy(msg));
                 }
@@ -71,6 +74,39 @@ fn ready_port(msg: &[u8]) -> Option<u16> {
 fn refusal_reason(msg: &[u8]) -> Option<String> {
     let reason = std::str::from_utf8(msg).ok()?.strip_prefix("refused:")?;
     Some(reason.to_owned())
+}
+
+/// The request in a `pick_folder:<request>` message, or `None` for any other message.
+fn pick_folder_request(msg: &[u8]) -> Option<String> {
+    let request = std::str::from_utf8(msg)
+        .ok()?
+        .strip_prefix("pick_folder:")?;
+    Some(request.to_owned())
+}
+
+/// Shows the system's folder picker over the main window, and answers on the
+/// `folder_picker` topic when the user is done.
+fn pick_folder(app_handle: &tauri::AppHandle, pubsub: elixirkit::PubSub, request: String) {
+    let mut dialog = app_handle.dialog().file();
+
+    if let Some(window) = app_handle.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+
+    dialog.pick_folder(move |folder| {
+        let answer = folder_answer(&request, folder);
+
+        if let Err(error) = pubsub.broadcast("folder_picker", answer.as_bytes()) {
+            eprintln!("[rust] could not send the picked folder: {error}");
+        }
+    });
+}
+
+/// `<request>:<path>`, with an empty path when the user picked no folder.
+fn folder_answer(request: &str, folder: Option<FilePath>) -> String {
+    let path = folder.and_then(|folder| folder.into_path().ok());
+    let path = path.unwrap_or_default();
+    format!("{request}:{}", path.display())
 }
 
 fn create_window(app_handle: &tauri::AppHandle, port: u16) {
@@ -133,6 +169,22 @@ mod tests {
             Some("In use: “data”".to_owned())
         );
         assert_eq!(refusal_reason(b"ready:14123"), None);
+    }
+
+    #[test]
+    fn the_pick_folder_message_carries_the_request() {
+        assert_eq!(
+            pick_folder_request(b"pick_folder:42"),
+            Some("42".to_owned())
+        );
+        assert_eq!(pick_folder_request(b"ready:14123"), None);
+    }
+
+    #[test]
+    fn the_answer_names_the_request_and_the_folder() {
+        let folder = FilePath::Path("/code/my: flick".into());
+        assert_eq!(folder_answer("42", Some(folder)), "42:/code/my: flick");
+        assert_eq!(folder_answer("42", None), "42:");
     }
 
     #[test]

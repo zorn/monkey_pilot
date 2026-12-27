@@ -21,7 +21,9 @@ defmodule MonkeyPilotWeb do
   call in `deps`. See `docs/module-boundaries.md`.
   """
 
-  use Boundary, deps: [MonkeyPilot.AiTool, MonkeyPilot.TargetApps], exports: [Endpoint, Telemetry]
+  use Boundary,
+    deps: [MonkeyPilot.AiTool, MonkeyPilot.ProcessConfig, MonkeyPilot.TargetApps],
+    exports: [Endpoint, Telemetry]
 
   @spec static_paths() :: [String.t()]
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)

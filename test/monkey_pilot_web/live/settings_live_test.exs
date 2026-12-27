@@ -10,6 +10,7 @@ defmodule MonkeyPilotWeb.SettingsLiveTest do
     |> visit(~p"/")
     |> click_link("nav a", "Settings")
     |> assert_has("h1", text: "Settings")
+    |> assert_has("title", text: "Settings")
     |> assert_has("nav a[aria-current=page]", text: "Settings")
     |> assert_has("main", text: "Installed on this computer and signed in.")
     |> click_link("Change AI tool")

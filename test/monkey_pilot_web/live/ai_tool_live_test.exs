@@ -77,6 +77,16 @@ defmodule MonkeyPilotWeb.AiToolLiveTest do
     |> assert_has("main", text: "Could not check whether it is installed and signed in.")
   end
 
+  test "a user who adds a target app can set up the AI tool first", ~M{conn} do
+    FakeAiTool.use_with(readiness: :not_installed)
+
+    conn
+    |> visit(~p"/target-apps/new")
+    |> click_link("Set up AI tool")
+    |> assert_path(~p"/settings/ai-tool")
+    |> assert_has("title", text: "Set up your AI tool")
+  end
+
   test "OpenAI and local models are not available yet", ~M{conn} do
     FakeAiTool.use_with(readiness: :ready)
 

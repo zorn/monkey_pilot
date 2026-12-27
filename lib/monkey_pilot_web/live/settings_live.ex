@@ -11,7 +11,7 @@ defmodule MonkeyPilotWeb.SettingsLive do
   @impl Phoenix.LiveView
   @spec mount(map(), map(), Socket.t()) :: {:ok, Socket.t()}
   def mount(_params, _session, socket) do
-    {:ok, AiToolReadiness.check(socket)}
+    {:ok, socket |> assign(:page_title, gettext("Settings")) |> AiToolReadiness.check()}
   end
 
   @impl Phoenix.LiveView
