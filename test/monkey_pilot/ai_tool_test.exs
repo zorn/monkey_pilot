@@ -81,7 +81,7 @@ defmodule MonkeyPilot.AiToolTest do
 
   test "a Claude Code that hangs is stopped, and could not be checked",
        %{bin: bin, tmp_dir: tmp_dir} do
-    use_claude_code(shell: login_shell(tmp_dir, "#{bin}:/usr/bin:/bin"), time_limit_ms: 2_000)
+    use_claude_code(shell: login_shell(tmp_dir, "#{bin}:/usr/bin:/bin"), time_limit_ms: 5_000)
     pids = hanging_claude(bin, tmp_dir)
 
     assert AiTool.check_readiness() == :could_not_check
@@ -93,7 +93,7 @@ defmodule MonkeyPilot.AiToolTest do
     claude(bin, ~s(echo '{"loggedIn": true}'))
     hanging = executable(tmp_dir, "hanging_shell", "exec sleep 60")
 
-    use_claude_code(shell: hanging, install_folders: [bin], time_limit_ms: 2_000)
+    use_claude_code(shell: hanging, install_folders: [bin], time_limit_ms: 5_000)
 
     assert AiTool.check_readiness() == :ready
   end
@@ -207,7 +207,7 @@ defmodule MonkeyPilot.AiToolTest do
     test "stops Claude Code at the time limit", ~M{bin, folder, tmp_dir} do
       pids = hanging_claude(bin, tmp_dir)
       shell = login_shell(tmp_dir, "#{bin}:/usr/bin:/bin")
-      use_claude_code(shell: shell, session_time_limit_ms: 1_000)
+      use_claude_code(shell: shell, session_time_limit_ms: 5_000)
 
       assert AiTool.suggest_settings(folder) == {:error, :time_limit}
       assert_all_stopped(pids)

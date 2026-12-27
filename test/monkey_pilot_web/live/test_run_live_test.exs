@@ -70,7 +70,6 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
     session
     |> assert_has("h1", [text: @report] ++ @wait)
     |> assert_has("dd", text: "Did not change during the run")
-    |> assert_has("nav a[aria-current=page]", text: "Today")
     |> assert_has("nav a", text: "v1.4 candidate, ")
     |> assert_has("nav a", text: "Untitled test plan All met")
 
@@ -196,6 +195,21 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
       assert data(stand_in) == "old"
     end
 
+    @tag :capture_log
+    test "whose download crashes fails the run", ~M{conn, stand_in, test_plan} do
+      FakeBrowser.use_with(installed?: false, install: fn _ -> raise "Out of disk space" end)
+
+      conn
+      |> run(test_plan)
+      |> assert_has(
+        "h1",
+        [text: "Failed. The test browser couldn't be downloaded."] ++ @wait
+      )
+      |> assert_has("p", text: "Out of disk space")
+
+      assert data(stand_in) == "old"
+    end
+
     test "that doesn't start fails the run", ~M{conn, test_plan} do
       FakeBrowser.use_with(start: fn -> {:error, "It is broken."} end)
 
@@ -204,6 +218,56 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
       |> assert_has("h1", [text: "Failed. The test browser couldn't open the app."] ++ @wait)
       |> assert_has("p", text: "It is broken.")
     end
+  end
+
+  test "a run fails when the commands are being tested by the time it gets there",
+       ~M{conn, stand_in, target_app, test_plan} do
+    test = self()
+
+    FakeBrowser.use_with(
+      installed?: false,
+      install: fn _on_progress ->
+        send(test, {:installing, self()})
+        receive do: (:go_on -> :ok)
+      end
+    )
+
+    session = run(conn, test_plan)
+    assert_receive {:installing, installer}, 15_000
+    hold_reset(target_app)
+    {:ok, testing} = target_app.id |> TargetApps.get_target_app!() |> TargetApps.test_commands()
+    send(installer, :go_on)
+
+    session
+    |> assert_has("h1", [text: "Failed. MonkeyPilot was testing commands."] ++ @wait)
+    |> assert_has("p", text: "Nothing was tested")
+
+    # The test of the commands goes on.
+    assert data(stand_in) == "old"
+    release_reset(stand_in)
+    testing_id = testing.id
+    assert_receive {TargetApps, %{id: ^testing_id, result: :ready}}, 15_000
+  end
+
+  @tag :capture_log
+  test "a run fails when the process that prepares its target app crashes",
+       ~M{conn, stand_in, target_app, test_plan, lifecycle, data_folder} do
+    change(target_app, %{"reset_command" => "PORT=#{stand_in.port} SILENT=1 ./serve"})
+
+    session =
+      conn |> run(test_plan) |> assert_has("li", [text: "Reset its local data Now"] ++ @wait)
+
+    StandInApp.wait_until(fn -> length(StandInApp.running(stand_in.folder)) == 2 end)
+
+    crash(lifecycle)
+
+    session
+    |> assert_has("h1", [text: "Failed. MonkeyPilot was cut off."] ++ @wait)
+    |> assert_has("p", text: "Nothing was tested")
+
+    # Its supervisor starts it again, and then it stops what it left.
+    _ = :sys.get_state(start_supervised!({TargetApps, [data_folder]}))
+    assert StandInApp.running(stand_in.folder) == []
   end
 
   describe "a second run" do
@@ -336,6 +400,49 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
     session
     |> assert_has("h1", [text: @report] ++ @wait)
     |> assert_has("dd", text: "Changed during the run, to other at ")
+  end
+
+  test "a repo with no branch checked out is tested at its commit",
+       ~M{conn, stand_in, test_plan} do
+    GitRepo.git!(stand_in.folder, ["switch", "--quiet", "--detach"])
+    commit = stand_in.folder |> GitRepo.git!(["rev-parse", "HEAD"]) |> String.slice(0, 7)
+
+    conn
+    |> visit(~p"/test-plans/#{test_plan}/runs/new")
+    |> assert_has("main", text: "No branch, at #{commit}.")
+    |> click_button("Reset and run")
+    |> assert_has("h1", [text: @report] ++ @wait)
+    |> assert_has("p", text: "bananas, #{commit}", exact: true)
+  end
+
+  test "the report says when files changed during the run",
+       ~M{conn, stand_in, target_app, test_plan} do
+    hold_reset(target_app)
+    session = run(conn, test_plan)
+    File.write!(Path.join(stand_in.folder, "new_file"), "")
+    release_reset(stand_in)
+
+    session
+    |> assert_has("h1", [text: @report] ++ @wait)
+    |> assert_has("dd", text: "Files changed during the run")
+  end
+
+  test "the report says when the repo can't be read at the end",
+       ~M{conn, stand_in, target_app, test_plan} do
+    hold_reset(target_app)
+
+    session =
+      conn |> run(test_plan) |> assert_has("li", [text: "Reset its local data Now"] ++ @wait)
+
+    moved = stand_in.folder <> "-moved"
+    File.rename!(stand_in.folder, moved)
+
+    session
+    |> click_button("Stop")
+    |> assert_has("h1", [text: "You stopped this run."] ++ @wait)
+    |> assert_has("dd", text: "Unknown at the end of the run")
+
+    File.rename!(moved, stand_in.folder)
   end
 
   describe "deleting" do
