@@ -12,7 +12,7 @@ defmodule MonkeyPilot.TestRuns.PlanOutline do
 
   @heading ~r/^\#{2,6}[ \t]+\d+[.)][ \t]+(.+?)[ \t#]*$/
   @list_item ~r/^\d+[.)][ \t]+(.+?)[ \t]*$/
-  @expected ~r/^\s*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\*\*|__)?Expect(?:ed)?(?: result)?(?::(?:\*\*|__)?|(?:\*\*|__):)[ \t]*(\S.*?)\s*$/i
+  @expected ~r/^\s*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:\*\*|__)?Expect(?:ed)?(?: result)?(?::(?:\*\*|__)?+|(?:\*\*|__):)[ \t]*(\S.*?)\s*$/i
 
   # Anything else goes on with the line above it, as in Markdown.
   @new_block ~r/^\s*(?:$|[-*+][ \t]|\d+[.)][ \t]|#|>|```)/
