@@ -131,20 +131,27 @@ async function connect(address) {
 }
 
 // Waits for every LiveView on the page to connect, then for the fonts, because
-// the connected page can use fonts that the first render did not.
+// the connected page can use fonts that the first render did not. It checks the
+// views again after the fonts, because a view can add another one meanwhile.
 const SETTLED = `(async () => {
   const deadline = Date.now() + 5000;
-  const waiting = () =>
-    document.querySelector("[data-phx-session]:not(.phx-connected)");
-  while (waiting() && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-  // Two frames, so that the page has laid out and asked for its fonts.
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-  await frame();
-  await frame();
-  await document.fonts.ready;
-  return !waiting();
+  // A nested view loses its class when its parent renders again, so ask
+  // LiveView itself whether the view has joined.
+  const connected = (element) =>
+    element.classList.contains("phx-connected") ||
+    window.liveSocket?.getViewByEl?.(element)?.isJoinPending?.() === false;
+  const settled = () =>
+    [...document.querySelectorAll("[data-phx-session]")].every(connected);
+
+  do {
+    while (!settled() && Date.now() < deadline) await frame();
+    // Two frames, so that the page has laid out and asked for its fonts.
+    await frame();
+    await frame();
+    await document.fonts.ready;
+  } while (!settled() && Date.now() < deadline);
+  return settled();
 })()`;
 
 async function screenshot() {
@@ -158,39 +165,46 @@ async function screenshot() {
   });
   const page = (method, params) => send(method, params, sessionId);
 
+  // The page can redirect itself while it loads, so follow the document that the
+  // tab shows now, and count only the problems of that document.
+  let current;
+  let pageLoaded;
+  const load = new Promise((resolve) => (pageLoaded = resolve));
+  const loaded = new Set();
+  const stylesheets = new Map();
   // Keyed by request, because a stylesheet that answers with 404 also fails.
   const problems = new Map();
-  const stylesheets = new Map();
-  // Keyed by loader, because the blank page that the tab starts on loads too.
-  const loads = new Map();
-  const load = (loaderId) => {
-    if (!loads.has(loaderId)) loads.set(loaderId, Promise.withResolvers());
-    return loads.get(loaderId);
+  const report = (requestId, loaderId, text) => {
+    if (!problems.has(requestId)) problems.set(requestId, { loaderId, text });
   };
 
   listen(({ method, params }) => {
-    if (method === "Page.lifecycleEvent" && params.name === "load") {
-      load(params.loaderId).resolve();
+    if (method === "Page.frameNavigated" && !params.frame.parentId) {
+      // The tab starts on a blank page, which is not the one to wait for.
+      if (params.frame.url !== "about:blank") current = params.frame.loaderId;
     }
+    if (method === "Page.lifecycleEvent" && params.name === "load") {
+      loaded.add(params.loaderId);
+    }
+    if (loaded.has(current)) pageLoaded();
+
     if (method === "Network.requestWillBeSent" && params.type === "Stylesheet") {
-      stylesheets.set(params.requestId, params.request.url);
+      const { requestId, loaderId, request } = params;
+      stylesheets.set(requestId, { loaderId, from: request.url });
     }
     if (method === "Network.responseReceived") {
-      const { status, mimeType, url: from } = params.response;
-      if (["Document", "Stylesheet"].includes(params.type) && status >= 400) {
-        problems.set(params.requestId, `${from} answered with ${status}.`);
-      } else if (params.type === "Stylesheet" && mimeType !== "text/css") {
-        problems.set(params.requestId, `${from} is ${mimeType}, not text/css.`);
+      const { requestId, loaderId, type, response } = params;
+      const { status, mimeType, url: from } = response;
+      if (["Document", "Stylesheet"].includes(type) && status >= 400) {
+        report(requestId, loaderId, `${from} answered with ${status}.`);
+      } else if (type === "Stylesheet" && mimeType !== "text/css") {
+        report(requestId, loaderId, `${from} is ${mimeType}, not text/css.`);
       }
     }
-    if (
-      method === "Network.loadingFailed" &&
-      params.type === "Stylesheet" &&
-      !problems.has(params.requestId)
-    ) {
-      const from = stylesheets.get(params.requestId) ?? "A stylesheet";
+    if (method === "Network.loadingFailed" && params.type === "Stylesheet") {
+      const { loaderId, from } = stylesheets.get(params.requestId) ?? {};
       const reason = params.blockedReason ?? params.errorText;
-      problems.set(params.requestId, `${from} did not load: ${reason}.`);
+      report(params.requestId, loaderId, `${from} did not load: ${reason}.`);
     }
   });
 
@@ -204,19 +218,20 @@ async function screenshot() {
     mobile: false,
   });
 
-  const { errorText, loaderId } = await page("Page.navigate", { url });
+  const { errorText } = await page("Page.navigate", { url });
   if (errorText) throw new Error(`${url} did not load: ${errorText}.`);
-  await load(loaderId).promise;
+  await load;
 
   const { result } = await page("Runtime.evaluate", {
     expression: SETTLED,
     awaitPromise: true,
     returnByValue: true,
   });
-  if (!result.value) {
-    problems.set("live", "LiveView did not connect in 5 seconds.");
-  }
-  if (problems.size > 0) throw new Error([...problems.values()].join("\n"));
+  const messages = [...problems.values()]
+    .filter(({ loaderId }) => loaderId === current)
+    .map(({ text }) => text);
+  if (!result.value) messages.push("LiveView did not connect in 5 seconds.");
+  if (messages.length > 0) throw new Error(messages.join("\n"));
 
   const { data } = await page("Page.captureScreenshot", { format: "png" });
   writeFileSync(output, Buffer.from(data, "base64"));
