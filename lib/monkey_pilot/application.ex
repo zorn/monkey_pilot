@@ -31,13 +31,20 @@ defmodule MonkeyPilot.Application do
       MonkeyPilotWeb.Endpoint,
 
       # Once the endpoint is up, tells the Tauri shell it can open its window.
-      {Task, fn -> if pubsub, do: ElixirKit.PubSub.broadcast("messages", "ready") end}
+      {Task, fn -> if pubsub, do: broadcast_ready() end}
     ]
 
     # See https://elixir.hexdocs.pm/Supervisor.html
     # for other strategies and supported options
     opts = [strategy: :one_for_one, name: MonkeyPilot.Supervisor]
     Supervisor.start_link(children, opts)
+  end
+
+  # Sends the port the server is listening on, so the shell opens its window on
+  # this app and not on another copy.
+  defp broadcast_ready do
+    {:ok, {_ip, port}} = MonkeyPilotWeb.Endpoint.server_info(:http)
+    ElixirKit.PubSub.broadcast("messages", "ready:#{port}")
   end
 
   # Tell Phoenix to update the endpoint configuration
