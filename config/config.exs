@@ -18,6 +18,9 @@ config :monkey_pilot, MonkeyPilot.Repo,
   default_transaction_mode: :immediate,
   busy_timeout: 5_000
 
+# The AI tool. See `MonkeyPilot.AiTool`.
+config :monkey_pilot, ai_tool: MonkeyPilot.AiTool.ClaudeCode
+
 # Configure the endpoint
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
   url: [host: "localhost"],

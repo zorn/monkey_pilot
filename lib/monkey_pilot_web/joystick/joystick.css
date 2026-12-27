@@ -24,6 +24,7 @@
   --color-sidebar: #18224a;
   --color-content: #223059;
   --color-card: #374a85;
+  --color-card-chosen: #465a9c;      /* a checked or chosen row on a card */
   --color-field: #121a3a;
   --color-field-edge: #7488c0;       /* the light edge below a field */
   --color-field-shade: #0a0f26;      /* the dark edge inside a field */
@@ -114,9 +115,23 @@
   .joystick-mistake { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-weight: 700; color: var(--color-problem) }
   .joystick-mistake::before { content: ""; flex: none; width: 14px; height: 14px; background: url("/images/joystick/mistake.svg") }
 
+  /* Options, where the user picks one. Neighbors share the line between them. */
+  .joystick-option { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: var(--color-card); border: 3px solid var(--color-line) }
+  .joystick-option + .joystick-option { margin-top: -3px }
+  .joystick-option:has(:checked) { background: var(--color-card-chosen) }
+  .joystick-option-title { display: block; font: 400 20px/1.1 var(--font-heading); color: var(--color-text-strong) }
+  .joystick-option:has(:disabled) :is(label, .joystick-option-title) { color: var(--color-text-quiet) }
+  .joystick-option input { appearance: none; flex: none; width: 20px; height: 20px; margin: 3px; outline: 0; background: var(--color-field) center/10px 10px no-repeat; box-shadow: 0 -3px var(--color-line), -3px 0 var(--color-line), 3px 0 var(--color-line), 0 3px var(--color-field-edge); cursor: pointer }
+  .joystick-option input:checked { background-image: linear-gradient(var(--color-title) 0 0) }
+  .joystick-option input:disabled { background-color: var(--color-disabled-button); box-shadow: 0 0 0 3px var(--color-line) }
+  .joystick-option label { display: block; cursor: pointer }
+  .joystick-option:has(:disabled) :is(input, label) { cursor: default }
+  .joystick-option:has(:focus-visible)::after { content: ""; position: absolute; inset: 3px; pointer-events: none; background: var(--brackets-focus) }
+
   /* Messages */
   .joystick-message { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 0 14px; align-items: center; padding: 13px 16px; background: var(--color-card); border: 3px solid var(--color-line) }
   .joystick-message::before { content: ""; align-self: start; width: 30px; height: 30px; margin-top: 1px; background: url("/images/joystick/info.svg") no-repeat }
+  .joystick-message-warn::before { background-image: url("/images/joystick/warn.svg") }
   .joystick-message-error { border-color: var(--color-problem) }
   .joystick-message-error::before { background-image: url("/images/joystick/stop.svg") }
   .joystick-close { align-self: start; padding: 5px 9px; font: 600 16px/1 system-ui, sans-serif; cursor: pointer }

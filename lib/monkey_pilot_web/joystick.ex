@@ -31,7 +31,11 @@ defmodule MonkeyPilotWeb.Joystick do
   defdelegate button(assigns), to: Elements.Button
   defdelegate field(assigns), to: Elements.Field
   defdelegate flash(assigns), to: Elements.Flash
+  defdelegate message(assigns), to: Elements.Message
+  defdelegate option(assigns), to: Elements.Option
   defdelegate sidebar_entry(assigns), to: Elements.SidebarEntry
+  defdelegate folder_row(assigns), to: Composites.FolderRow
   defdelegate sidebar(assigns), to: Composites.Sidebar
+  defdelegate target_app_fields(assigns), to: Composites.TargetAppFields
   defdelegate window(assigns), to: Layouts.Window
 end
