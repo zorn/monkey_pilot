@@ -8,7 +8,15 @@
 import Config
 
 config :monkey_pilot,
+  ecto_repos: [MonkeyPilot.Repo],
   generators: [timestamp_type: :utc_datetime]
+
+# The data folder says where the database is, so there is no path here.
+config :monkey_pilot, MonkeyPilot.Repo,
+  # A transaction that only starts to write halfway fails at once when another
+  # process is writing. One that asks to write from the start waits its turn.
+  default_transaction_mode: :immediate,
+  busy_timeout: 5_000
 
 # Configure the endpoint
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,

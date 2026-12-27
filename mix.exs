@@ -172,6 +172,16 @@ defmodule MonkeyPilot.MixProject do
       # https://hexdocs.pm/elixirkit/tauri.html and ADR 0001.
       {:elixirkit, github: "livebook-dev/elixirkit"},
 
+      # The SQLite database inside the data folder. See ADR 0005.
+      {:ecto_sql, "~> 3.15"},
+      {:ecto_sqlite3, "~> 0.27.0"},
+      # Used by itself too, to lock the data folder and to back up its database.
+      {:exqlite, "~> 0.44.0"},
+
+      # Lets a test own what is global in the running app, such as the data
+      # folder. See `MonkeyPilot.ProcessConfig`.
+      {:process_tree, "~> 0.3.0"},
+
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},

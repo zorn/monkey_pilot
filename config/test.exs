@@ -7,6 +7,14 @@ config :monkey_pilot, MonkeyPilotWeb.Endpoint,
   secret_key_base: "eHMdwV2RNIKK7J39dj4V394h/uhwFd+kZSltV15KJcAujAk4T9OnpeQ2XrCWi3re",
   server: false
 
+# The app opens no data folder of its own in test. Each test opens one, and its
+# processes find it through the process tree.
+config :monkey_pilot, open_data_folder: false
+config :monkey_pilot, MonkeyPilot.ProcessConfig, search_process_tree: true
+
+# A test runs few processes at once, and many tests run at the same time.
+config :monkey_pilot, MonkeyPilot.Repo, pool_size: 2
+
 # In test we don't send emails
 config :monkey_pilot, MonkeyPilot.Mailer, adapter: Swoosh.Adapters.Test
 
