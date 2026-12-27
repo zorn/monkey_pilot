@@ -101,7 +101,9 @@ defmodule MonkeyPilotWeb.CoreComponents do
     assigns =
       assign_new(assigns, :class, fn ->
         [
-          "inline-block border px-3 py-1 cursor-pointer [&[disabled]]:pointer-events-none [&[disabled]]:opacity-50",
+          "inline-block border px-3 py-1 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50",
+          # `disabled:` never matches a link, so a disabled link needs its own rules.
+          "[&:is(a)[disabled]]:pointer-events-none [&:is(a)[disabled]]:opacity-50",
           Map.fetch!(variants, assigns[:variant])
         ]
       end)
