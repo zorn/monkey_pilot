@@ -1,0 +1,198 @@
+#!/usr/bin/env node
+// Saves a PNG of a page, drawn by headless Chromium. It needs Node 22.7 or
+// later, and Chromium or Google Chrome. Set CHROMIUM to use another browser.
+//
+//   bin/screenshot <url> <output.png> [width] [height]
+//
+// It exits with 1 and saves nothing when the page or one of its stylesheets
+// does not load, because a picture of an unstyled page looks like a bug in the
+// page itself.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const TIMEOUT_MS = 30_000;
+
+const [url, output, width = "1200", height = "900"] = process.argv.slice(2);
+
+if (!url || !output || !(Number(width) > 0) || !(Number(height) > 0)) {
+  console.error("Usage: bin/screenshot <url> <output.png> [width] [height]");
+  process.exit(2);
+}
+
+const browserPath = [
+  process.env.CHROMIUM,
+  "/Applications/Chromium.app/Contents/MacOS/Chromium",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/google-chrome",
+].find((path) => path && existsSync(path));
+
+if (!browserPath) {
+  console.error("No Chromium or Google Chrome found. Set CHROMIUM to its path.");
+  process.exit(1);
+}
+
+const profile = mkdtempSync(join(tmpdir(), "screenshot-"));
+const browser = spawn(
+  browserPath,
+  [
+    "--headless=new",
+    // Port 0 lets the browser pick a free port, so two runs can overlap.
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--no-first-run",
+    "--hide-scrollbars",
+    "about:blank",
+  ],
+  { stdio: ["ignore", "ignore", "pipe"] },
+);
+
+async function finish(code, message) {
+  if (message) console.error(message);
+  if (browser.exitCode === null && browser.pid) {
+    const exited = new Promise((resolve) => browser.once("exit", resolve));
+    browser.kill();
+    await exited;
+  }
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  process.exit(code);
+}
+
+setTimeout(
+  () => finish(1, `Timed out after ${TIMEOUT_MS / 1000} seconds.`),
+  TIMEOUT_MS,
+);
+
+// The browser prints its debugging address to stderr once it is ready.
+function debuggingAddress() {
+  return new Promise((resolve, reject) => {
+    let text = "";
+    browser.stderr.on("data", (chunk) => {
+      text += chunk;
+      const match = text.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (match) resolve(match[1]);
+    });
+    browser.once("error", reject);
+    browser.once("exit", () => reject(new Error("The browser quit early.")));
+  });
+}
+
+async function connect(address) {
+  const socket = new WebSocket(address);
+  const pending = new Map();
+  const listeners = [];
+  let lastId = 0;
+
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error("Could not reach the browser."));
+  });
+
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (!message.id) {
+      listeners.forEach((listener) => listener(message));
+      return;
+    }
+    const { resolve, reject } = pending.get(message.id);
+    pending.delete(message.id);
+    if (message.error) reject(new Error(message.error.message));
+    else resolve(message.result);
+  };
+
+  return {
+    listen: (listener) => listeners.push(listener),
+    send: (method, params = {}, sessionId) =>
+      new Promise((resolve, reject) => {
+        lastId += 1;
+        pending.set(lastId, { resolve, reject });
+        socket.send(JSON.stringify({ id: lastId, method, params, sessionId }));
+      }),
+  };
+}
+
+// Waits for the fonts, and for LiveView to connect on a page that uses it.
+const SETTLED = `(async () => {
+  await document.fonts.ready;
+  const deadline = Date.now() + 5000;
+  const waiting = () =>
+    document.querySelector("[data-phx-main]:not(.phx-connected)");
+  while (waiting() && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return !waiting();
+})()`;
+
+async function screenshot() {
+  const { listen, send } = await connect(await debuggingAddress());
+  const { targetInfos } = await send("Target.getTargets");
+  const { targetId } = targetInfos.find(({ type }) => type === "page");
+  const { sessionId } = await send("Target.attachToTarget", {
+    targetId,
+    flatten: true,
+  });
+  const page = (method, params) => send(method, params, sessionId);
+
+  // Keyed by request, because a stylesheet that answers with 404 also fails.
+  const problems = new Map();
+  const stylesheets = new Map();
+  let loaded;
+  const load = new Promise((resolve) => (loaded = resolve));
+
+  listen(({ method, params }) => {
+    if (method === "Page.loadEventFired") loaded();
+    if (method === "Network.requestWillBeSent" && params.type === "Stylesheet") {
+      stylesheets.set(params.requestId, params.request.url);
+    }
+    if (method === "Network.responseReceived") {
+      const { status, url: from } = params.response;
+      if (["Document", "Stylesheet"].includes(params.type) && status >= 400) {
+        problems.set(params.requestId, `${from} answered with ${status}.`);
+      }
+    }
+    if (
+      method === "Network.loadingFailed" &&
+      params.type === "Stylesheet" &&
+      !problems.has(params.requestId)
+    ) {
+      const from = stylesheets.get(params.requestId) ?? "A stylesheet";
+      const reason = params.blockedReason ?? params.errorText;
+      problems.set(params.requestId, `${from} did not load: ${reason}.`);
+    }
+  });
+
+  await page("Page.enable");
+  await page("Network.enable");
+  await page("Emulation.setDeviceMetricsOverride", {
+    width: Number(width),
+    height: Number(height),
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+
+  const { errorText } = await page("Page.navigate", { url });
+  if (errorText) throw new Error(`${url} did not load: ${errorText}.`);
+  await load;
+
+  const { result } = await page("Runtime.evaluate", {
+    expression: SETTLED,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (!result.value) {
+    problems.set("live", "LiveView did not connect in 5 seconds.");
+  }
+  if (problems.size > 0) throw new Error([...problems.values()].join("\n"));
+
+  const { data } = await page("Page.captureScreenshot", { format: "png" });
+  writeFileSync(output, Buffer.from(data, "base64"));
+}
+
+try {
+  await screenshot();
+} catch (error) {
+  await finish(1, error.message);
+}
+await finish(0);

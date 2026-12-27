@@ -105,6 +105,16 @@ iex -S mix phx.server
 
 Then visit [`localhost:4000`](http://localhost:4000). In a [parallel worktree](#parallel-worktrees-optional), use the port that the server prints when it starts.
 
+### Take a screenshot
+
+With the app running, `bin/screenshot` saves a picture of a page:
+
+```sh
+bin/screenshot http://localhost:4000 /tmp/home.png
+```
+
+It needs [Node](https://nodejs.org/) 22.7 or later, and Chromium or Google Chrome. Nothing else in the project needs either one.
+
 ### Connect a coding agent
 
 In development, the app includes [Tidewave](https://github.com/tidewave-ai/tidewave_phoenix), an open source MCP server that lets a coding agent evaluate code in the running app, read its logs, and look up docs. You don't need a Tidewave subscription.

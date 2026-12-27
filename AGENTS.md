@@ -29,6 +29,10 @@ The Tidewave MCP server connects you to the running dev app. Prefer it to guessi
 
 Every call needs the `port` of the running app. Use the `PORT` set in the shell that started the server. Without one, use the `PORT` in `.env.worktree` at the project root. The worktrunk hooks in zorn/dotfiles write that file in each git worktree. Without either, use 4000. Another worktree or app may be running on that port, so a call that connects can still reach the wrong app. Before you trust any result, run `File.cwd!()` through `project_eval` and check that it returns your own project root. If the path differs, or a call cannot connect, ask for the right port. Do not try others.
 
+### Taking a screenshot
+
+`bin/screenshot <url> <output.png> [width] [height]` saves a picture of a page from the running app, and it fails when a stylesheet does not load. Use it to check how a change looks, instead of writing a browser script. Save the picture outside the repo.
+
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
