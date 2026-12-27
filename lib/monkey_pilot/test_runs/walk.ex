@@ -111,14 +111,12 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   defp run(:report_finding, %{expected_result: number} = finding, state) do
     {view, finding} = Map.pop!(finding, :view)
-    known? = number == nil or Enum.any?(state.outline.expected_results, &(&1.number == number))
 
-    with {:known, true} <- {:known, known?},
+    with :ok <- check_result(number, state),
          {:ok, action_id} <- find_view(state.views, view) do
       finding = %{finding | step: finding.step || state.step}
       saved(Record.finding(state.run_id, finding, action_id), "Reported.", state)
     else
-      {:known, false} -> {{:error, unknown_result(number, state)}, state}
       {:error, message} -> {{:error, message}, state}
     end
   end
@@ -156,6 +154,12 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   defp act(:press_key, %{key: key}, browser), do: Browser.press_key(browser, key)
   defp act(:wait, %{seconds: seconds}, browser), do: Browser.wait(browser, seconds)
+
+  defp check_result(number, state) do
+    if number == nil or Enum.any?(state.outline.expected_results, &(&1.number == number)),
+      do: :ok,
+      else: {:error, unknown_result(number, state)}
+  end
 
   # Without any screenshots, no number would be right.
   defp find_view([], _view), do: {:ok, nil}
