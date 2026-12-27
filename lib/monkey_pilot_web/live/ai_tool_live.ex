@@ -108,7 +108,7 @@ defmodule MonkeyPilotWeb.AiToolLive do
 
   defp next_step_for(:could_not_check) do
     {gettext(
-       "Claude Code gave no usable answer. To see what is wrong, run this command in a terminal. If the command fails, update Claude Code. Then check again."
+       "MonkeyPilot got no usable answer. To see what is wrong, run this command in a terminal. If the command fails, update Claude Code. Then check again."
      ), "claude auth status"}
   end
 end
