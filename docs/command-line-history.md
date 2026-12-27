@@ -6,7 +6,7 @@ A place to record generator or other prompts used to create notable files.
 
 ### Desktop shell
 
-The Tauri shell in `tauri/` follows the [ElixirKit Tauri guide](https://hexdocs.pm/elixirkit/tauri.html). We did not run the `create.tauri.app` generator. Instead, the files started as a copy of ElixirKit's own example, `deps/elixirkit/examples/tauri_project/src-tauri`, which is the generator's output with the guide's changes applied. Its default Tauri icons are placeholders.
+The Tauri shell in `tauri/` follows the [ElixirKit Tauri guide](https://hexdocs.pm/elixirkit/tauri.html). We did not run the `create.tauri.app` generator. Instead, the files started as a copy of ElixirKit's own example, `deps/elixirkit/examples/tauri_project/src-tauri`, which is the generator's output with the guide's changes applied. Its default Tauri icons were placeholders.
 
 The Rust and Tauri prerequisites on macOS (see the [Tauri prerequisites](https://tauri.app/start/prerequisites/)), on rustc 1.95.0 and tauri-cli 2.11.2:
 
