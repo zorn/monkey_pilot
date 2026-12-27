@@ -2,9 +2,12 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
   use MonkeyPilotWeb.FeatureCase, async: true
 
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.GitRepo
 
   setup ~M{tmp_dir} do
+    # The screen that opens after a target app is created asks for it.
+    FakeAiTool.use_with(readiness: :ready)
     {:ok, repo: GitRepo.create!(Path.join(tmp_dir, "flick"))}
   end
 
@@ -25,9 +28,17 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
   end
 
   describe "creating a target app" do
+    test "goes on to its first test plan", ~M{conn, repo} do
+      conn
+      |> add_target_app(repo)
+      |> assert_has("h1", text: "New test plan")
+      |> assert_has("nav a[aria-current=page]", text: "New test plan")
+    end
+
     test "lists it in the sidebar, also after a restart", ~M{conn, repo, data_folder} do
       conn
       |> add_target_app(repo)
+      |> click_link("nav a", "flick")
       |> assert_has("h1", text: "flick")
       |> assert_has("nav a[aria-current=page]", text: "flick")
 
@@ -43,6 +54,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
     test "works without its commands, and says that it can't run yet", ~M{conn, repo} do
       conn
       |> add_target_app(repo)
+      |> click_link("nav a", "flick")
       |> assert_has("h2", text: "MonkeyPilot can't run this target app yet")
       |> assert_has("p", text: "Still missing: shell, start command, reset command.")
     end
@@ -55,6 +67,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
       |> fill_in("Shell", with: "fish")
       |> fill_in("Start command", with: "PORT=4010 mix phx.server")
       |> click_button("Create target app")
+      |> click_link("nav a", "flick")
       |> assert_has("p", text: "Still missing: reset command.")
     end
 
@@ -69,6 +82,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
       |> fill_in("Reset command", with: "mix ecto.reset")
       |> fill_in("Starting state", with: "Sample ballots.")
       |> click_button("Create target app")
+      |> click_link("nav a", "Flick Ballots")
       |> assert_has("h1", text: "Flick Ballots")
       |> refute_has("h2", text: "MonkeyPilot can't run this target app yet")
     end
@@ -83,7 +97,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
       |> fill_in("URL", with: "http://localhost:4010")
       |> refute_has(".joystick-mistake")
       |> click_button("Create target app")
-      |> assert_has("h1", text: "flick")
+      |> assert_has("nav a", text: "flick")
     end
 
     test "needs a name, a URL, and a branch", ~M{conn, repo} do
@@ -106,8 +120,8 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
 
       home
       |> assert_has("nav a", text: "Bananas", at: 1)
-      |> assert_has("nav a", text: "flick", at: 2)
-      |> assert_has("nav a", text: "Add target app", at: 3)
+      |> assert_has("nav a", text: "flick", at: 3)
+      |> assert_has("nav a", text: "Add target app", at: 5)
     end
   end
 
@@ -132,7 +146,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLiveTest do
     end
 
     test "is empty again once the target app is created", ~M{conn, repo} do
-      conn |> add_target_app(repo) |> assert_has("h1", text: "flick")
+      conn |> add_target_app(repo) |> assert_has("nav a", text: "flick")
 
       conn
       |> visit(~p"/target-apps/new")

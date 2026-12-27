@@ -66,6 +66,8 @@ defmodule MonkeyPilotWeb.Router do
       live "/settings/ai-tool", AiToolLive
       live "/target-apps/new", AddTargetAppLive
       live "/target-apps/:id", TargetAppLive
+      live "/target-apps/:target_app_id/test-plans/new", NewTestPlanLive
+      live "/test-plans/:id", TestPlanLive
     end
   end
 
