@@ -264,7 +264,7 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
 
     test "closing during an action ends it at once, and leaves nothing running",
          ~M{browser} do
-      {:ok, action} = Browser.navigate(browser, "/")
+      {:ok, action} = Browser.navigate(browser, "/plain")
       processes = browser_processes()
       ref = ref(action, ~s(button "Hang"))
       clicking = Task.async(fn -> Browser.click(browser, ref) end)
