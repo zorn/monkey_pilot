@@ -1,6 +1,6 @@
 defmodule MonkeyPilotWeb.Joystick.Composites.PreparationSteps do
   @moduledoc """
-  The steps that bring a target app to its starting state, each with its status.
+  The steps that get a target app ready, each with its status.
   """
 
   use Phoenix.Component
@@ -14,7 +14,12 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PreparationSteps do
 
   attr :steps, :list,
     required: true,
-    doc: "The steps with their statuses, as `MonkeyPilot.TargetApps.Preparation` has them"
+    doc: """
+    The steps with their statuses, as `MonkeyPilot.TargetApps.Preparation` and
+    `MonkeyPilot.TestRuns.Step` name them
+    """
+
+  attr :progress_display, :string, default: nil, doc: "How far the step that is now has come"
 
   @spec preparation_steps(Socket.assigns()) :: Rendered.t()
   def preparation_steps(assigns) do
@@ -26,13 +31,19 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PreparationSteps do
       >
         <span class="flex-1">{label(step, @name)}</span>
         <span class="w-[110px]">
-          <Joystick.status kind={kind(status)}>{words(status)}</Joystick.status>
+          <Joystick.status kind={kind(status)}>
+            {words(status, @progress_display)}
+          </Joystick.status>
         </span>
       </li>
     </ul>
     """
   end
 
+  defp label(:install_browser, _name),
+    do: gettext("Download the test browser. About 370 MB, first run only.")
+
+  defp label(:open_browser, name), do: gettext("Open %{name} in the test browser", name: name)
   defp label(:stop, name), do: gettext("Stop %{name}", name: name)
   defp label(:reset, _name), do: gettext("Reset its local data")
   defp label(:start, name), do: gettext("Start %{name}", name: name)
@@ -42,6 +53,11 @@ defmodule MonkeyPilotWeb.Joystick.Composites.PreparationSteps do
   defp kind(:not_reached), do: :stopped
   defp kind(:waiting), do: :never
   defp kind(status) when status in [:now, :stopped], do: status
+
+  defp words(:now, progress) when progress != nil,
+    do: gettext("Now, %{progress}", progress: progress)
+
+  defp words(status, _progress), do: words(status)
 
   defp words(:waiting), do: gettext("Waiting")
   defp words(:now), do: gettext("Now")

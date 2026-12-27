@@ -7,6 +7,7 @@ defmodule MonkeyPilotWeb.TargetAppLive do
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.Preparation
+  alias MonkeyPilot.TestRuns
   alias MonkeyPilotWeb.CommandTester
   alias MonkeyPilotWeb.FolderChooser
   alias MonkeyPilotWeb.Frame
@@ -83,11 +84,14 @@ defmodule MonkeyPilotWeb.TargetAppLive do
         alert
       >
         <p :if={@test_plan_count > 0}>
-          {ngettext(
-            "This deletes its %{count} test plan.",
-            "This deletes its %{count} test plans.",
-            @test_plan_count
-          )}
+          {deleted_with_it(@test_plan_count, @run_count.runs)}
+          <b :if={@run_count.labeled > 0} class="text-text-strong">
+            {ngettext(
+              "Includes %{count} labeled run.",
+              "Includes %{count} labeled runs.",
+              @run_count.labeled
+            )}
+          </b>
         </p>
         <p class="text-text-quiet">
           {gettext("You can't undo it. Your repo is not touched.")}
@@ -127,7 +131,7 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   # Every window that shows the target app leaves this screen in `refresh/1`, and so does
   # this one.
   def handle_event("remove", _params, socket) do
-    :ok = TargetApps.remove_target_app(socket.assigns.target_app)
+    :ok = TestRuns.remove_target_app(socket.assigns.target_app)
     {:noreply, socket}
   end
 
@@ -177,7 +181,8 @@ defmodule MonkeyPilotWeb.TargetAppLive do
     |> assign(
       page_title: target_app.name,
       target_app: target_app,
-      missing: TargetApps.missing_to_run(target_app)
+      missing: TargetApps.missing_to_run(target_app),
+      run_count: TestRuns.count(target_app)
     )
     |> assign_form()
   end
@@ -187,12 +192,30 @@ defmodule MonkeyPilotWeb.TargetAppLive do
     assign(socket, :form, to_form(changeset, action: :validate))
   end
 
+  defp deleted_with_it(test_plans, 0) do
+    ngettext(
+      "This deletes its %{count} test plan.",
+      "This deletes its %{count} test plans.",
+      test_plans
+    )
+  end
+
+  defp deleted_with_it(test_plans, runs) do
+    gettext(
+      "This deletes its %{test_plans} and %{runs}, with their reports, screenshots, and videos.",
+      test_plans: ngettext("%{count} test plan", "%{count} test plans", test_plans),
+      runs: ngettext("%{count} run", "%{count} runs", runs)
+    )
+  end
+
   # The sidebar's list is always current.
   defp test_plan_count(%{target_apps: target_apps, target_app: %{id: id}}) do
     Enum.find_value(target_apps, 0, &(&1.id == id && length(&1.test_plans)))
   end
 
-  defp setting_name(:shell), do: gettext("shell")
-  defp setting_name(:start_command), do: gettext("start command")
-  defp setting_name(:reset_command), do: gettext("reset command")
+  @doc "Names a setting that `MonkeyPilot.TargetApps.missing_to_run/1` returns."
+  @spec setting_name(:shell | :start_command | :reset_command) :: String.t()
+  def setting_name(:shell), do: gettext("shell")
+  def setting_name(:start_command), do: gettext("start command")
+  def setting_name(:reset_command), do: gettext("reset command")
 end

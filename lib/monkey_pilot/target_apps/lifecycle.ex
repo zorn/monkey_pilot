@@ -78,6 +78,13 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
     GenServer.call(server(), {:prepare, target_app, options}, @shutdown_ms)
   end
 
+  @spec check(TargetApp.t()) ::
+          :ok | {:error, :busy | :folder_missing | :shell_not_found | :already_answers}
+  def check(target_app), do: GenServer.call(server(), {:check, target_app}, @shutdown_ms)
+
+  @spec monitor() :: reference()
+  def monitor, do: Process.monitor(GenServer.whereis(server()))
+
   @spec cancel(Preparation.t()) :: :ok
   def cancel(%Preparation{id: id}), do: GenServer.cast(server(), {:cancel, id})
 
@@ -123,6 +130,13 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
     {:reply, {:error, :busy}, state}
   end
 
+  def handle_call({:check, target_app}, _from, %{preparation: nil} = state) do
+    result = with {:ok, _shell} <- check_target_app(state, target_app), do: :ok
+    {:reply, result, state}
+  end
+
+  def handle_call({:check, _target_app}, _from, state), do: {:reply, {:error, :busy}, state}
+
   @impl GenServer
   def handle_cast({:cancel, id}, %{preparation: %{id: id}} = state) do
     {:noreply, finish(state, :stopped)}
@@ -139,17 +153,15 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   # Each step is a message, so that a request to stop gets in between.
   @impl GenServer
   def handle_info({:check, id}, %{preparation: %{id: id}} = state) do
-    target_app = state.preparation.target_app
+    case check_target_app(state, state.preparation.target_app) do
+      {:ok, shell} ->
+        state = begin(%{state | shell: shell}, :stop)
+        state = stop_processes(state)
+        send(self(), {:reset, id})
+        {:noreply, state}
 
-    with :ok <- check_folder(target_app.folder),
-         {:ok, shell} <- find_shell(target_app.shell),
-         :ok <- check_url(state, target_app.url) do
-      state = begin(%{state | shell: shell}, :stop)
-      state = stop_processes(state)
-      send(self(), {:reset, id})
-      {:noreply, state}
-    else
-      {:error, failure} -> {:noreply, finish(state, {:failed, failure})}
+      {:error, failure} ->
+        {:noreply, finish(state, {:failed, failure})}
     end
   end
 
@@ -224,6 +236,14 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
   defp app_id(%{target_app: %TargetApp{id: id}}), do: id
   defp app_id(_nothing), do: nil
+
+  defp check_target_app(state, target_app) do
+    with :ok <- check_folder(target_app.folder),
+         {:ok, shell} <- find_shell(target_app.shell),
+         :ok <- check_url(state, target_app.url) do
+      {:ok, shell}
+    end
+  end
 
   defp check_folder(folder), do: if(File.dir?(folder), do: :ok, else: {:error, :folder_missing})
 

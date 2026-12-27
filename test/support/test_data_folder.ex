@@ -13,11 +13,12 @@ defmodule MonkeyPilot.TestDataFolder do
 
   use Boundary,
     top_level?: true,
-    deps: [MonkeyPilot.DataFolder, MonkeyPilot.Repo, MonkeyPilot.TargetApps]
+    deps: [MonkeyPilot.DataFolder, MonkeyPilot.Repo, MonkeyPilot.TargetApps, MonkeyPilot.TestRuns]
 
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.Repo
   alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TestRuns
 
   @doc "Migrates the template database. `test_helper.exs` calls it once."
   @spec create_template!() :: :ok
@@ -48,9 +49,14 @@ defmodule MonkeyPilot.TestDataFolder do
   @doc """
   A setup callback that opens the test's own data folder, `tmp_dir/data`, and
   returns it as `:data_folder`. The process that starts and stops its target apps
-  runs too, as `:lifecycle`, and stops them when the test ends.
+  runs too, as `:lifecycle`, and stops them when the test ends. So does the supervisor
+  of its test runs, as `:test_runs`.
   """
-  @spec open(%{tmp_dir: Path.t()}) :: %{data_folder: DataFolder.t(), lifecycle: pid()}
+  @spec open(%{tmp_dir: Path.t()}) :: %{
+          data_folder: DataFolder.t(),
+          lifecycle: pid(),
+          test_runs: pid()
+        }
   def open(%{tmp_dir: tmp_dir}) do
     path = Path.join(tmp_dir, "data")
     File.mkdir_p!(path)
@@ -63,7 +69,10 @@ defmodule MonkeyPilot.TestDataFolder do
     # Temporary, so that a test can crash it and look at what is left.
     lifecycle = Supervisor.child_spec({TargetApps, [folder]}, restart: :temporary)
     lifecycle = ExUnit.Callbacks.start_supervised!(lifecycle)
-    %{data_folder: folder, lifecycle: lifecycle}
+
+    test_runs = Supervisor.child_spec({TestRuns, [folder]}, restart: :temporary)
+    test_runs = ExUnit.Callbacks.start_supervised!(test_runs)
+    %{data_folder: folder, lifecycle: lifecycle, test_runs: test_runs}
   end
 
   @doc "A name for the database process of one more data folder."

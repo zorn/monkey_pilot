@@ -14,6 +14,21 @@ defmodule Storybook.Composites.PreparationSteps do
         attributes: %{name: "Flick", steps: [stop: :done, reset: :now, start: :waiting]}
       },
       %Variation{
+        id: :test_run,
+        description: "For the first test run, which downloads the browser",
+        attributes: %{
+          name: "Flick",
+          progress_display: "Chromium 40%",
+          steps: [
+            install_browser: :now,
+            stop: :waiting,
+            reset: :waiting,
+            start: :waiting,
+            open_browser: :waiting
+          ]
+        }
+      },
+      %Variation{
         id: :failed,
         description: "After a command failed",
         attributes: %{name: "Flick", steps: [stop: :done, reset: :failed, start: :not_reached]}

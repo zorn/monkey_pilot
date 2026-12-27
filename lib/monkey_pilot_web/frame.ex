@@ -2,7 +2,8 @@ defmodule MonkeyPilotWeb.Frame do
   @moduledoc """
   Loads what the app's frame shows around every screen, which is the list of
   target apps in the sidebar, each with its test plans. The list stays current
-  while the screen is open.
+  while the screen is open. It also assigns the test run in progress, or `nil`, as
+  `:run_in_progress`.
 
   The router runs it before each screen mounts, and the screen passes the result
   on:
@@ -26,7 +27,9 @@ defmodule MonkeyPilotWeb.Frame do
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
+  alias MonkeyPilot.TestRuns
   alias MonkeyPilotWeb.TestPlanStatus
+  alias MonkeyPilotWeb.TestRunText
   alias Phoenix.LiveView.Socket
 
   @spec on_mount(:default, map() | :not_mounted_at_router, map(), Socket.t()) ::
@@ -36,14 +39,15 @@ defmodule MonkeyPilotWeb.Frame do
     if connected?(socket) do
       :ok = TargetApps.subscribe()
       :ok = TestPlans.subscribe()
+      :ok = TestRuns.subscribe()
     end
 
     {:cont, socket |> load() |> attach_hook(:frame, :handle_info, &handle_info/2)}
   end
 
   @doc """
-  Calls `refresh` with the socket after each change to the target apps or the test
-  plans, in this window or another one. The screen calls this once, when it mounts.
+  Calls `refresh` with the socket after each change to the target apps, the test plans, or
+  the test runs, in this window or another one. The screen calls this once, when it mounts.
   """
   @spec on_change(Socket.t(), (Socket.t() -> Socket.t())) :: Socket.t()
   def on_change(socket, refresh), do: put_private(socket, :frame_refresh, refresh)
@@ -57,8 +61,17 @@ defmodule MonkeyPilotWeb.Frame do
     |> push_navigate(to: ~p"/", replace: true)
   end
 
+  @doc "Opens the screen of `target_app`, because its test plan is gone, and says so."
+  @spec leave_deleted(Socket.t(), TargetApps.TargetApp.t()) :: Socket.t()
+  def leave_deleted(socket, target_app) do
+    socket
+    |> put_flash(:info, gettext("The test plan was deleted."))
+    |> push_navigate(to: ~p"/target-apps/#{target_app}", replace: true)
+  end
+
   # Halts, because a screen without a `handle_info/2` of its own would crash.
-  defp handle_info({context, :changed}, socket) when context in [TargetApps, TestPlans] do
+  defp handle_info({context, :changed}, socket)
+       when context in [TargetApps, TestPlans, TestRuns] do
     refresh = Map.get(socket.private, :frame_refresh, & &1)
     {:halt, socket |> load() |> refresh.()}
   end
@@ -66,22 +79,28 @@ defmodule MonkeyPilotWeb.Frame do
   defp handle_info(_message, socket), do: {:cont, socket}
 
   defp load(socket) do
-    test_plans = Enum.group_by(TestPlans.list_test_plans(), & &1.target_app_id, &entry/1)
+    last_runs = TestRuns.last_test_runs()
+
+    test_plans =
+      Enum.group_by(TestPlans.list_test_plans(), & &1.target_app_id, &entry(&1, last_runs))
 
     target_apps =
       for %{id: id, name: name} <- TargetApps.list_target_apps() do
         %{id: id, name: name, test_plans: Map.get(test_plans, id, [])}
       end
 
-    assign(socket, :target_apps, target_apps)
+    socket
+    |> assign(:target_apps, target_apps)
+    |> assign(:run_in_progress, TestRuns.in_progress())
   end
 
-  # There are no test runs yet, so no test plan has a last run.
-  defp entry(test_plan) do
+  defp entry(test_plan, last_runs) do
+    last_run = last_runs[test_plan.id]
+
     %{
       id: test_plan.id,
       title: TestPlans.title(test_plan),
-      status: TestPlanStatus.line(test_plan.text, nil)
+      status: TestPlanStatus.line(test_plan.text, last_run && TestRunText.facts(last_run))
     }
   end
 end

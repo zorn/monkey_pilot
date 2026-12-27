@@ -15,7 +15,7 @@ defmodule MonkeyPilot.TargetApps do
   use Boundary,
     top_level?: true,
     deps: [MonkeyPilot.DataFolder, MonkeyPilot.ProcessConfig, MonkeyPilot.Repo],
-    exports: [Preparation, TargetApp]
+    exports: [Preparation, Release, TargetApp]
 
   import Ecto.Query
 
@@ -26,7 +26,9 @@ defmodule MonkeyPilot.TargetApps do
   alias MonkeyPilot.TargetApps.Folder
   alias MonkeyPilot.TargetApps.Lifecycle
   alias MonkeyPilot.TargetApps.LocalURL
+  alias MonkeyPilot.TargetApps.Git
   alias MonkeyPilot.TargetApps.Preparation
+  alias MonkeyPilot.TargetApps.Release
   alias MonkeyPilot.TargetApps.TargetApp
 
   @topic "target_apps"
@@ -142,6 +144,11 @@ defmodule MonkeyPilot.TargetApps do
   @spec inspect_folder(String.t()) :: {:ok, Folder.t()} | {:error, Folder.problem()}
   defdelegate inspect_folder(path), to: Folder, as: :inspect
 
+  @doc "Reads which code is in the folder of a target app now. It never changes the repo."
+  @spec read_release(TargetApp.t()) ::
+          {:ok, Release.t()} | {:error, :folder_missing | Git.problem()}
+  def read_release(%TargetApp{folder: folder}), do: Release.read(folder)
+
   @doc "Whether `url` is a web address on this computer, the only kind a target app may have."
   @spec local_url?(String.t()) :: boolean()
   defdelegate local_url?(url), to: LocalURL, as: :local?
@@ -195,6 +202,18 @@ defmodule MonkeyPilot.TargetApps do
   """
   @spec test_commands(TargetApp.t()) :: {:ok, Preparation.t()} | {:error, :busy}
   def test_commands(%TargetApp{} = target_app), do: prepare(target_app, :stop)
+
+  @doc """
+  Checks whether `prepare/1` could begin now, without changing anything. A target app
+  that MonkeyPilot itself started does not count as something that answers at the URL.
+  """
+  @spec check(TargetApp.t()) ::
+          :ok | {:error, :busy | :folder_missing | :shell_not_found | :already_answers}
+  defdelegate check(target_app), to: Lifecycle
+
+  @doc "Monitors the process that prepares target apps, because its last message can't come after a crash."
+  @spec monitor() :: reference()
+  defdelegate monitor, to: Lifecycle
 
   defp prepare(target_app, after_start) do
     [] = missing_to_run(target_app)

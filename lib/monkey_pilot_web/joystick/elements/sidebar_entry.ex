@@ -21,8 +21,11 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
 
   attr :variant, :atom,
     default: :title,
-    values: [:title, :test_plan],
-    doc: "`:test_plan` is smaller and indented, for the entries below a target app"
+    values: [:title, :test_plan, :run],
+    doc: """
+    `:test_plan` is smaller and indented, for the entries below a target app. `:run` has
+    several lines, for a test run in the plan column
+    """
 
   attr :ask_first, :boolean,
     default: false,
@@ -72,4 +75,5 @@ defmodule MonkeyPilotWeb.Joystick.Elements.SidebarEntry do
 
   defp entry_class(:title), do: "joystick-entry"
   defp entry_class(:test_plan), do: ["joystick-entry", "joystick-entry-test-plan"]
+  defp entry_class(:run), do: ["joystick-entry", "joystick-entry-run"]
 end
