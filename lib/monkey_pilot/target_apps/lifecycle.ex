@@ -205,12 +205,15 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
         send(self(), {:start, id})
         {:noreply, state}
 
-      %{steps: steps} ->
-        {step, :now} = List.keyfind(steps, :now, 1)
-        {:noreply, finish(state, {:failed, {:command_failed, step, status}})}
+      %{steps: [stop: :done, reset: :now, start: :waiting]} ->
+        {:noreply, finish(state, {:failed, {:command_failed, :reset, status}})}
 
-      # The target app ended by itself after it was ready.
-      nil ->
+      %{steps: [stop: :done, reset: :done, start: :now]} ->
+        {:noreply, finish(state, {:failed, {:command_failed, :start, status}})}
+
+      # The target app ended by itself after it was ready. The next preparation may be
+      # about to begin.
+      _none_or_waiting ->
         {:noreply, state}
     end
   end

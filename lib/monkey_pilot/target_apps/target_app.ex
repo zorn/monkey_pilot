@@ -48,7 +48,7 @@ defmodule MonkeyPilot.TargetApps.TargetApp do
     changeset = cast(target_app, attrs, @required ++ @optional)
 
     # A folder's name may really start or end with a space.
-    (@required ++ (@optional -- [:folder]))
+    ((@required ++ @optional) -- [:folder])
     |> Enum.reduce(changeset, &update_change(&2, &1, fn text -> text && String.trim(text) end))
     |> validate_required(@required)
     |> validate_change(:url, fn :url, url ->
