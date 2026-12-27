@@ -20,6 +20,12 @@ defmodule Storybook.Elements.SidebarEntry do
         slots: ["Settings"]
       },
       %Variation{
+        id: :test_plan,
+        description: "Below its target app",
+        attributes: %{navigate: "/", variant: :test_plan},
+        slots: ["New test plan"]
+      },
+      %Variation{
         id: :unavailable,
         description: "Its screen does not exist yet",
         slots: ["Settings"]

@@ -6,6 +6,7 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
+  alias MonkeyPilotWeb.AiToolReadiness
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -13,10 +14,10 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
   @spec mount(map(), map(), Socket.t()) :: {:ok, Socket.t()}
   def mount(%{"target_app_id" => id}, _session, socket) do
     {:ok,
-     assign(socket,
-       page_title: gettext("New test plan"),
-       target_app: TargetApps.get_target_app!(id)
-     )}
+     socket
+     |> assign(:page_title, gettext("New test plan"))
+     |> assign(:target_app, TargetApps.get_target_app!(id))
+     |> AiToolReadiness.check()}
   end
 
   @impl Phoenix.LiveView
@@ -35,6 +36,15 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
             "A test plan describes one crucial flow in your app, with steps and what to expect. MonkeyPilot follows it on every run."
           )}
         </p>
+        <Joystick.message
+          :if={AiToolReadiness.state(@readiness) not in [:checking, :ready]}
+          title={gettext("Set up your AI tool, and it can suggest and draft test plans.")}
+        >
+          {gettext("You need it to run a plan, too.")}
+          <:action>
+            <Joystick.button navigate={~p"/settings/ai-tool"}>{gettext("Set up AI tool")}</Joystick.button>
+          </:action>
+        </Joystick.message>
         <div class="mt-1 border-t-3 border-line pt-3.5">
           <Joystick.card title={gettext("Write your own")}>
             {gettext("Start from an outline and fill it in.")}

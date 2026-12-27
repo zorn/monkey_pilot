@@ -34,4 +34,22 @@ defmodule MonkeyPilotWeb.NewTestPlanLiveTest do
     |> assert_has("nav a[aria-current=page]", text: "Untitled test plan")
     |> assert_has("nav a[aria-current=page]", text: "Never run")
   end
+
+  test "without an AI tool, it links to the setup and still lets the user write", ~M{conn} do
+    FakeAiTool.use_with(readiness: :not_installed)
+
+    conn
+    |> visit(~p"/")
+    |> click_link("nav a", "New test plan")
+    |> assert_has("h2", text: "Set up your AI tool, and it can suggest and draft test plans.")
+    |> assert_has("button:not([disabled])", text: "Write plan")
+    |> click_link("Set up AI tool")
+    |> assert_has("h1", text: "Set up your AI tool")
+  end
+
+  test "with an AI tool, it asks for no setup", ~M{conn, target_app} do
+    conn
+    |> visit(~p"/target-apps/#{target_app}/test-plans/new")
+    |> refute_has("a", text: "Set up AI tool")
+  end
 end

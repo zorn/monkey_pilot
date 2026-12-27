@@ -21,12 +21,13 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot.Repo` | `lib/monkey_pilot/repo.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.DataFolder` | `lib/monkey_pilot/data_folder.ex` | — | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
 | `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `TargetApp` | `MonkeyPilot.DataFolder`, `MonkeyPilot.Repo` |
+| `MonkeyPilot.TestPlans` | `lib/monkey_pilot/test_plans.ex` | `TestPlan` | `MonkeyPilot.DataFolder`, `MonkeyPilot.Repo`, `MonkeyPilot.TargetApps` |
 | `MonkeyPilot.AiTool` | `lib/monkey_pilot/ai_tool.ex` | — | `MonkeyPilot.ProcessConfig` |
-| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.AiTool`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.TargetApps` |
+| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.AiTool`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans` |
 | `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilotWeb` |
 | `Storybook` | `lib/storybook.ex` | — | Not checked |
 
-`MonkeyPilot.AiTool`, `MonkeyPilot.DataFolder`, and `MonkeyPilot.TargetApps` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
+`MonkeyPilot.AiTool`, `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, and `MonkeyPilot.TestPlans` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
 
 In a test build, every module in `test/support/`, such as `MonkeyPilot.TestDataFolder`, is a top-level boundary too.
 

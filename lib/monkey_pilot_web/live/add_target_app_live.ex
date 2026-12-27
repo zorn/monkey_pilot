@@ -82,7 +82,7 @@ defmodule MonkeyPilotWeb.AddTargetAppLive do
 
     case TargetApps.create_target_app(attrs) do
       {:ok, target_app} ->
-        {:noreply, push_navigate(socket, to: ~p"/target-apps/#{target_app}")}
+        {:noreply, push_navigate(socket, to: ~p"/target-apps/#{target_app}/test-plans/new")}
 
       {:error, changeset} ->
         {:noreply, assign_form(socket, attrs, changeset)}
