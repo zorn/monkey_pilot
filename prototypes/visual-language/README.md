@@ -29,3 +29,7 @@ A rebuild redraws the older type-style screens (`Sky*`, `Focus*`, and `CompareSk
 - `gen/round9.py`: the lighter cards, the landing in the corner of a report, and the report of a stopped run.
 - `shots/`: screenshots of Flick. The canvas serves its own uploaded copies of them.
 - `tools/`: checks for contrast and overflow, and scripts that take screenshots. Run `npm ci` first. They expect Playwright's headless Chromium in its default macOS cache. `rt.js` and `rt2.js` also need a copy of the canvas's own runtime, which is not included.
+
+## The saved screens in docs/visual-language
+
+`gen/land.sh <wireframe frames> <output> <fonts>` builds them from the `zorn/wireframes` branch. Run `round9.py --local` first. In `tools/`, `bananas.js` draws the demo app's screenshots, `vl.js` checks and shoots each screen, `parity.js` compares every click with the wireframes, and `walk.js` runs the flight. Once the screens are on `main`, edit them there.

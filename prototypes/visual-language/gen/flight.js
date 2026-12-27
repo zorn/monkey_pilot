@@ -28,7 +28,7 @@ function startFlight(root,opt,ART){
   const ease=q=>q<0?0:q>1?1:q*q*(3-2*q);
   // The end of the landing, alone in the corner of a report. The ground slides in under the plane.
   function corner(){
-    if(ph==='done'){y=G;X0=X1;v=0;if(pt>8)go('gone')}
+    if(ph==='done'){y=G;X0=X1;v=0;if(!opt.once&&pt>8)go('gone')}
     if(ph==='gone'&&pt>.7){sx=0;go('land')}
     if(ph==='land'){
       y=G-(H+6)*(1-ease(pt/2.1))-(pt>2.1&&pt<2.32?1:0);X0=X1-Math.round(20*(1-ease(pt/3)));v=90*(1-ease((pt-1.9)/1.6));
@@ -44,6 +44,7 @@ function startFlight(root,opt,ART){
     }
     if(ph==='goggles'&&pt>1.3)go('roll');
     if(ph==='roll'){v=Math.min(62,v+34*dt);y=GY+(FY-GY)*ease((pt-1.7)/2.1);if(pt>3.8)go('fly')}
+    if(opt.takeoff&&ph==='fly'&&steps<opt.finished&&pt>1.5+steps*3)stepDone();
     if(ph==='fly'){
       const dark=lights.some(l=>!l.on),overLand=pieces.some(p=>p+RUN+COAST>sx);
       v+=((dark||overLand?58:opt.speed)-v)*dt*1.4;                       // hurry to a new lighthouse, then idle
@@ -94,9 +95,9 @@ function startFlight(root,opt,ART){
     for(const b of bits)box(b.x,b.y,b.g?2:1,b.g?2:1,b.c);
   }
   function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;step(dt);draw();raf=requestAnimationFrame(frame)}
-  reset();if(opt.corner){tour=false;ph='done';pt=5;y=G}if(opt.fly){sx=900;pieces=[];y=FY;v=opt.speed;lights=opt.fly.map(a=>({x:sx+a,on:true}));steps=lights.length;tour=false;go('fly')}
+  reset();if(opt.corner){tour=false;ph=opt.land?'gone':'done';pt=opt.land?0:5;y=G}if(opt.takeoff)start();if(opt.fly){sx=900;pieces=[];y=FY;v=opt.speed;lights=opt.fly.map(a=>({x:sx+a,on:true}));steps=lights.length;tour=false;go('fly')}
   const own=f=>()=>{tour=false;f();sync()},on=[['[data-run]',own(start)],['[data-stop]',own(stopEarly)],['[data-step]',own(stepDone)],['[data-finish]',own(finish)]].map(([q,f])=>[root.querySelector(q),f]).filter(a=>a[0]);
-  if(calm){draw();return{stop(){}}}
+  if(calm){if(opt.corner){ph='done';pt=5;y=G}draw();return{stop(){}}}
   for(const [e,f] of on)e.addEventListener('click',f);
   raf=requestAnimationFrame(frame);
   return{stop(){cancelAnimationFrame(raf);for(const [e,f] of on)e.removeEventListener('click',f)},peek:()=>({ph,steps,lights:lights.map(l=>[Math.round(l.x-sx),l.on]),v:Math.round(v),rud}),run(s){for(let i=0;i<s*60;i++)step(1/60);draw()},step:stepDone}
