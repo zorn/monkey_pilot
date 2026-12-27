@@ -65,7 +65,7 @@ custom classes must fully style the input
 - **Produce world-class UI designs** with a focus on usability, aesthetics, and modern design principles
 - **Follow the [visual language guide](docs/visual-language/README.md).** Only the plane scene animates. The rest of the app changes instantly, so add no transitions
 - Ensure **clean typography, spacing, and layout balance** for a refined, premium look
-- Focus on **delightful details** like hover effects and loading states
+- Focus on **delightful details** like hover effects
 
 ## Agent skills
 

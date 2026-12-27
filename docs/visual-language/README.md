@@ -24,7 +24,7 @@ The screens click through like the wireframes and keep their words. All data is 
 
 ## Type
 
-- **Jersey 20** is for short text that names something: titles, headings, buttons, tabs, target app names, big counts, and the caption of a live run. It is a pixel font, so it blurs together when it is small or long. Do not use it below 19 pixels or for a paragraph. It has one weight, so never make it bold. A test plan's name uses it in the plan column, but not in the sidebar, where the names are smaller.
+- **Jersey 20** is for short text that names something: titles, headings, buttons, tabs, target app names, big counts, and the caption of a live run. It is a pixel font, so it blurs together when it is small or long. Do not use it below 19 pixels or for a paragraph. It has one weight, so never make it bold. The "Test plan" entry in the plan column uses it, but the test plan names in the sidebar are smaller, so they use B612.
 - **B612** is for everything people read: paragraphs, status lines, field labels, and help text. It was made for cockpit screens, and it stays clear at small sizes.
 - **The code font** is for text that a computer reads too: test plans in the editor, commands, output, folder paths, and fields that hold a URL, a branch, or a command. A branch or URL inside a sentence keeps the sentence's font. It is the system's own, so it looks like the user's other tools.
 
@@ -35,7 +35,7 @@ The screens click through like the wireframes and keep their words. All data is 
 - **Text meets WCAG AA contrast,** which is 4.5:1 at body size. Check each new pair of text and background.
 - **On `--card-chosen`, use `--text` or `--text-strong`.** The quiet, met, problem, and code text colors fall below 4.5:1 there.
 - **The main action is a yellow button,** in `--main-button`.
-- **A red button, in `--stop-button`, stops a run or confirms that something gets erased.** The button that only opens the question, such as "Delete run", is plain. "Reset and run" stays yellow, because the run is the main action.
+- **A red button, in `--stop-button`, stops a run or confirms that something gets erased.** The button that only opens the question, such as "Delete run", is plain. "Discard" is plain too, because it drops only an unsaved edit and the saved test plan stays. "Reset and run" stays yellow, because the run is the main action.
 - **A status is always written out.** Its mark and color only repeat the words, so nobody has to tell colors apart to read it.
 
 ## Selected and focused
@@ -53,6 +53,7 @@ Selected and focused look different. Every column keeps its selection in gray-bl
 
 - **Only the plane scene animates,** as `flight.js` does it. It shows the parked plane, the takeoff, one lighthouse for each finished step, and the landing.
 - **The rest of the app changes instantly.** Do not add fades, slides, or other transitions. The plane is then the one thing that moves, so it is what draws the eye.
+- **A wait is written out,** such as "Getting ready". Do not add a spinner or a pulse.
 - **A lit lighthouse means a finished step,** not that its expected results were met.
 - **With reduced motion, nothing moves.**
 
