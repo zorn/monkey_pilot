@@ -165,12 +165,15 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
   end
 
   # The frame knows about a run in progress, and hears when it ends.
-  defp block_now(%{run_in_progress: run}) when run != nil, do: :run_in_progress
-  defp block_now(%{block: block}) when block != nil, do: block
+  defp block_now(assigns) do
+    readiness = AiToolReadiness.state(assigns.readiness)
 
-  defp block_now(%{readiness: readiness}) do
-    readiness = AiToolReadiness.state(readiness)
-    if readiness not in [:checking, :ready], do: {:ai_tool, readiness}
+    cond do
+      assigns.run_in_progress -> :run_in_progress
+      assigns.block -> assigns.block
+      readiness not in [:checking, :ready] -> {:ai_tool, readiness}
+      true -> nil
+    end
   end
 
   defp place(%{branch: nil} = release, _expected) do
