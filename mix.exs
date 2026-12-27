@@ -58,6 +58,7 @@ defmodule MonkeyPilot.MixProject do
       "docs/module-boundaries.md",
       "docs/testing-coverage.md",
       "docs/browser-tests.md",
+      "docs/real-walk.md",
       "docs/command-line-history.md",
       "docs/adr/about.md"
     ] ++ Enum.sort(Path.wildcard("docs/adr/0*.md"))

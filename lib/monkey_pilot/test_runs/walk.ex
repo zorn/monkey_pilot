@@ -111,20 +111,15 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   defp run(:report_finding, %{expected_result: number} = finding, state) do
     {view, finding} = Map.pop!(finding, :view)
-    latest = length(state.views)
+    known? = number == nil or Enum.any?(state.outline.expected_results, &(&1.number == number))
 
-    cond do
-      number != nil and not Enum.any?(state.outline.expected_results, &(&1.number == number)) ->
-        {{:error, unknown_result(number, state)}, state}
-
-      # Without any screenshots, no number would be right.
-      view not in 1..latest//1 and latest > 0 ->
-        {{:error, "There is no view #{view}. The latest is view #{latest}."}, state}
-
-      true ->
-        finding = %{finding | step: finding.step || state.step}
-        action_id = if latest > 0, do: Enum.at(state.views, latest - view)
-        saved(Record.finding(state.run_id, finding, action_id), "Reported.", state)
+    with {:known, true} <- {:known, known?},
+         {:ok, action_id} <- find_view(state.views, view) do
+      finding = %{finding | step: finding.step || state.step}
+      saved(Record.finding(state.run_id, finding, action_id), "Reported.", state)
+    else
+      {:known, false} -> {{:error, unknown_result(number, state)}, state}
+      {:error, message} -> {{:error, message}, state}
     end
   end
 
@@ -161,6 +156,17 @@ defmodule MonkeyPilot.TestRuns.Walk do
 
   defp act(:press_key, %{key: key}, browser), do: Browser.press_key(browser, key)
   defp act(:wait, %{seconds: seconds}, browser), do: Browser.wait(browser, seconds)
+
+  # Without any screenshots, no number would be right.
+  defp find_view([], _view), do: {:ok, nil}
+
+  defp find_view(views, view) do
+    latest = length(views)
+
+    if view in 1..latest,
+      do: {:ok, Enum.at(views, latest - view)},
+      else: {:error, "There is no view #{view}. The latest is view #{latest}."}
+  end
 
   defp saved(:ok, text, state), do: {{:ok, [{:text, text}]}, state}
   # The process of the test run is about to stop this one.
@@ -207,7 +213,8 @@ defmodule MonkeyPilot.TestRuns.Walk do
     image = if action.image, do: [{:jpeg, action.image}], else: []
     # The picture is what the persona asked for. It has the refs already.
     text = if action.type == :screenshot, do: evidence(action), else: page(action)
-    {:ok, image ++ [{:text, String.trim_leading(view(state) <> text)}]}
+    text = String.trim_leading(view(state) <> text)
+    {:ok, image ++ if(text == "", do: [], else: [{:text, text}])}
   end
 
   defp answer(action, %{failures: failures} = state) do
