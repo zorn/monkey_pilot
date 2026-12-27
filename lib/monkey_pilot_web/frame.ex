@@ -16,8 +16,13 @@ defmodule MonkeyPilotWeb.Frame do
   `on_change/2`.
   """
 
+  use MonkeyPilotWeb, :verified_routes
+  use Gettext, backend: MonkeyPilotWeb.Gettext
+
   import Phoenix.Component, only: [assign: 3]
-  import Phoenix.LiveView, only: [attach_hook: 4, connected?: 1, put_private: 3]
+
+  import Phoenix.LiveView,
+    only: [attach_hook: 4, connected?: 1, push_navigate: 2, put_flash: 3, put_private: 3]
 
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
@@ -42,6 +47,15 @@ defmodule MonkeyPilotWeb.Frame do
   """
   @spec on_change(Socket.t(), (Socket.t() -> Socket.t())) :: Socket.t()
   def on_change(socket, refresh), do: put_private(socket, :frame_refresh, refresh)
+
+  @doc "Opens the first screen, because `target_app` is gone, and says so."
+  @spec leave_removed(Socket.t(), TargetApps.TargetApp.t()) :: Socket.t()
+  def leave_removed(socket, target_app) do
+    socket
+    |> put_flash(:info, gettext("%{name} was removed from MonkeyPilot.", name: target_app.name))
+    # Going back would lead to a screen that is gone.
+    |> push_navigate(to: ~p"/", replace: true)
+  end
 
   # Halts, because a screen without a `handle_info/2` of its own would crash.
   defp handle_info({context, :changed}, socket) when context in [TargetApps, TestPlans] do

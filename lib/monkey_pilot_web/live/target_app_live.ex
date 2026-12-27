@@ -28,6 +28,8 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   @impl Phoenix.LiveView
   @spec render(Socket.assigns()) :: Rendered.t()
   def render(assigns) do
+    assigns = assign(assigns, :test_plan_count, test_plan_count(assigns))
+
     ~H"""
     <Layouts.app
       flash={@flash}
@@ -77,6 +79,13 @@ defmodule MonkeyPilotWeb.TargetAppLive do
         on_cancel={JS.push("keep")}
         alert
       >
+        <p :if={@test_plan_count > 0}>
+          {ngettext(
+            "This deletes its %{count} test plan.",
+            "This deletes its %{count} test plans.",
+            @test_plan_count
+          )}
+        </p>
         <p class="text-text-quiet">
           {gettext("You can't undo it. Your repo is not touched.")}
         </p>
@@ -134,10 +143,7 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   defp refresh(%{assigns: %{target_app: before}} = socket) do
     case TargetApps.get_target_app(before.id) do
       nil ->
-        socket
-        |> put_flash(:info, gettext("%{name} was removed from MonkeyPilot.", name: before.name))
-        # Going back would lead to a screen that is gone.
-        |> push_navigate(to: ~p"/", replace: true)
+        Frame.leave_removed(socket, before)
 
       # Asking Git takes a moment, so this skips it while the user types in a field.
       %{folder: folder} = target_app when folder == before.folder ->
@@ -171,6 +177,11 @@ defmodule MonkeyPilotWeb.TargetAppLive do
   defp assign_form(%{assigns: %{target_app: target_app, mistakes: mistakes}} = socket) do
     changeset = TargetApps.change_target_app(target_app, mistakes)
     assign(socket, :form, to_form(changeset, action: :validate))
+  end
+
+  # The sidebar's list is always current.
+  defp test_plan_count(%{target_apps: target_apps, target_app: %{id: id}}) do
+    Enum.find_value(target_apps, 0, &(&1.id == id && length(&1.test_plans)))
   end
 
   defp setting_name(:shell), do: gettext("shell")

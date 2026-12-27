@@ -3,6 +3,7 @@ defmodule MonkeyPilotWeb.TargetAppLiveTest do
 
   alias MonkeyPilot.GitRepo
   alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TestPlans
 
   @not_local "Use an address on this computer, such as http://localhost:4000."
   @missing "There is no folder at this path."
@@ -163,6 +164,29 @@ defmodule MonkeyPilotWeb.TargetAppLiveTest do
       |> refute_has("[role=alertdialog]")
 
       conn |> open() |> assert_has("h1", text: "flick")
+    end
+
+    test "counts the test plans that go with it, and keeps the count current",
+         ~M{session, target_app} do
+      session
+      |> click_button("Remove target app")
+      |> assert_has("[role=alertdialog] p", count: 1)
+
+      test_plan = TestPlans.create_from_outline(target_app)
+      assert_has(session, "[role=alertdialog] p", text: "This deletes its 1 test plan.")
+
+      TestPlans.create_from_outline(target_app)
+      assert_has(session, "[role=alertdialog] p", text: "This deletes its 2 test plans.")
+
+      TestPlans.delete_test_plan(test_plan)
+      assert_has(session, "[role=alertdialog] p", text: "This deletes its 1 test plan.")
+    end
+
+    test "deletes its test plans", ~M{conn, session, target_app} do
+      TestPlans.create_from_outline(target_app)
+      session |> assert_has("nav a", text: "Untitled test plan") |> remove()
+
+      conn |> visit(~p"/") |> refute_has("nav a", text: "Untitled test plan")
     end
 
     test "takes it out of the sidebar, and leaves the repo alone", ~M{conn, repo, session} do

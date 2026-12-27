@@ -7,6 +7,7 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
   alias MonkeyPilotWeb.AiToolReadiness
+  alias MonkeyPilotWeb.Frame
   alias Phoenix.LiveView.Rendered
   alias Phoenix.LiveView.Socket
 
@@ -17,7 +18,8 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
      socket
      |> assign(:page_title, gettext("New test plan"))
      |> assign(:target_app, TargetApps.get_target_app!(id))
-     |> AiToolReadiness.check()}
+     |> AiToolReadiness.check()
+     |> Frame.on_change(&refresh/1)}
   end
 
   @impl Phoenix.LiveView
@@ -63,5 +65,11 @@ defmodule MonkeyPilotWeb.NewTestPlanLive do
   def handle_event("write", _params, socket) do
     test_plan = TestPlans.create_from_outline(socket.assigns.target_app)
     {:noreply, push_navigate(socket, to: ~p"/test-plans/#{test_plan}")}
+  end
+
+  defp refresh(%{assigns: %{target_app: target_app}} = socket) do
+    if TargetApps.get_target_app(target_app.id),
+      do: socket,
+      else: Frame.leave_removed(socket, target_app)
   end
 end
