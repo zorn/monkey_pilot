@@ -19,6 +19,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const lookup = (path, scope) => path in literals ? literals[path] : path.split('.').reduce((value, key) => value?.[key], scope)
   const whole = (text) => text.match(/^\{\{\s*([\w.]+)\s*\}\}$/)?.[1]
   const fill = (text, scope) => text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path) => lookup(path, scope) ?? '')
+  // Each element gets one listener per event, which runs whatever handler the last redraw gave it
+  const run = (event) => event.currentTarget.handlers[event.type]?.(event)
+  const listen = (element, type) => element.addEventListener(type, run)
   const build = (node, scope) => {
     if (node.nodeType === Node.TEXT_NODE) return [document.createTextNode(fill(node.data, scope))]
     if (node.nodeType !== Node.ELEMENT_NODE) return []
@@ -39,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
         element.removeAttribute(name)
         const type = tag === 'textarea' && name === 'onchange' ? 'input' : name.slice(2)
         element.handlers[type] = result
-        element.addEventListener(type, (event) => event.currentTarget.handlers[type]?.(event))
+        listen(element, type)
       } else if (path && (name === 'value' || name === 'checked')) {
         element.removeAttribute(name)
         element[name] = result
@@ -61,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const { name } of [...old.attributes]) if (!fresh.hasAttribute(name) && name !== 'inert') old.removeAttribute(name)
       for (const { name, value } of [...fresh.attributes]) if (old.getAttribute(name) !== value) old.setAttribute(name, value)
       old.handlers = fresh.handlers
+      Object.keys(old.handlers ?? {}).forEach((type) => listen(old, type))
       if (old.localName === 'textarea' && old.value !== fresh.value) old.value = fresh.value
       if (old.type === 'checkbox') old.checked = fresh.checked
       if (!old.hasAttribute('data-keep')) morph(old, fresh)
@@ -156,7 +160,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let opener = null
   const manageDialog = () => {
     const veil = root.querySelector('.veil')
-    root.querySelectorAll('.side, .runs, .main').forEach((el) => { if (!el.contains(veil)) el.inert = !!veil })
+    // Everything but the dialog is out of reach, including the rest of the column that holds it
+    root.querySelectorAll('.side, .runs, .main, .main > *').forEach((el) => { el.inert = !!veil && !el.contains(veil) })
     if (veil && !veil.ready) {
       veil.ready = true
       opener ??= document.activeElement
@@ -166,7 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
       opener = null
     }
   }
-  root.addEventListener('keydown', (event) => {
+  document.addEventListener('keydown', (event) => {
     const veil = root.querySelector('.veil')
     if (event.key === 'Escape' && veil) veil.querySelector('.btn').click()
   })
