@@ -85,6 +85,19 @@ defmodule MonkeyPilot.Captures do
     end
   end
 
+  @doc "Lists the owners that have a folder of captures. It leaves out links."
+  @spec owners() :: [owner()]
+  def owners do
+    captures = Path.join(DataFolder.current().path, @folder)
+
+    with :directory <- type(captures),
+         {:ok, names} <- File.ls(captures) do
+      Enum.filter(names, &(&1 =~ @owner and type(Path.join(captures, &1)) == :directory))
+    else
+      _none -> []
+    end
+  end
+
   @doc "Deletes every capture of `owner`. It is fine when there are none."
   @spec delete(owner()) :: :ok | {:error, String.t()}
   # sobelow_skip ["Traversal.FileModule"]

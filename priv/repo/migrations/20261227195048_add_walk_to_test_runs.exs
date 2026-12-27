@@ -1,11 +1,17 @@
 defmodule MonkeyPilot.Repo.Migrations.AddWalkToTestRuns do
   use Ecto.Migration
 
-  def change do
+  def up do
     change_test_runs()
     create_expected_results()
     create_actions()
     create_findings()
+  end
+
+  def down do
+    raise Ecto.MigrationError,
+          "This can't be undone. An older MonkeyPilot can't read the states and causes " <>
+            "that test runs have since then. Restore the database from backups/ instead."
   end
 
   defp change_test_runs do
@@ -21,8 +27,7 @@ defmodule MonkeyPilot.Repo.Migrations.AddWalkToTestRuns do
 
     # Only a copy run from source has such runs, from before MonkeyPilot could follow a
     # test plan.
-    execute "UPDATE test_runs SET state = 'failed', cause = 'crashed' WHERE cause = 'no_walk_yet'",
-            "SELECT 1"
+    execute "UPDATE test_runs SET state = 'failed', cause = 'crashed' WHERE cause = 'no_walk_yet'"
   end
 
   defp create_expected_results do

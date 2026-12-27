@@ -11,6 +11,10 @@ defmodule MonkeyPilot.TestRuns.TestRun do
   walk took. While it goes on, `MonkeyPilot.TestRuns` sets it to the time so far. `usage_usd` is what it used so far at list price, which is an
   estimate and no charge. `current_step` is the number of the plan's step that the persona
   is at.
+
+  Two fields are not stored, and only `MonkeyPilot.TestRuns` sets them. `counts` says how
+  the expected results turned out, where one without a record counts as not reached, and
+  how many bugs there are. `plan_changed` says whether the test plan has another text now.
   """
 
   use Ecto.Schema
@@ -68,6 +72,13 @@ defmodule MonkeyPilot.TestRuns.TestRun do
           | :ai_tool_unfinished
           | :crashed
 
+  @type counts() :: %{
+          met: non_neg_integer(),
+          not_met: non_neg_integer(),
+          not_reached: non_neg_integer(),
+          bugs: non_neg_integer()
+        }
+
   @type t() :: %__MODULE__{
           id: integer() | nil,
           test_plan_id: integer() | nil,
@@ -90,6 +101,8 @@ defmodule MonkeyPilot.TestRuns.TestRun do
           viewport_width: pos_integer() | nil,
           viewport_height: pos_integer() | nil,
           current_step: pos_integer() | nil,
+          counts: counts() | nil,
+          plan_changed: boolean() | nil,
           ended_at: DateTime.t() | nil,
           inserted_at: DateTime.t() | nil,
           updated_at: DateTime.t() | nil
@@ -133,6 +146,8 @@ defmodule MonkeyPilot.TestRuns.TestRun do
     field :viewport_height, :integer
     field :current_step, :integer
     field :ended_at, :utc_datetime
+    field :counts, :map, virtual: true
+    field :plan_changed, :boolean, virtual: true
 
     embeds_one :release_at_start, Release, on_replace: :update
     embeds_one :release_at_end, Release, on_replace: :update

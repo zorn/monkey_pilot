@@ -11,22 +11,15 @@ defmodule MonkeyPilotWeb.TestRunText do
   alias MonkeyPilotWeb.TestPlanStatus
 
   @doc """
-  Returns the facts of a test run that its status line and its opening sentence need. An
-  expected result without a record was not reached.
+  Returns the facts of a test run that its status line and its opening sentence need.
   """
   @spec facts(TestRun.t()) :: TestPlanStatus.last_run()
-  def facts(%TestRun{expected_results: expected_results, findings: findings} = run) do
-    counts = Enum.frequencies_by(expected_results, &(&1.status || :not_reached))
-
-    %{
+  def facts(%TestRun{counts: %{} = counts} = run) do
+    Map.merge(counts, %{
       test_plan_text: run.test_plan_text,
       state: run.state,
-      seconds: run.seconds || 0,
-      met: Map.get(counts, :met, 0),
-      not_met: Map.get(counts, :not_met, 0),
-      not_reached: Map.get(counts, :not_reached, 0),
-      bugs: Enum.count(findings, &(&1.type == :bug))
-    }
+      seconds: run.seconds || 0
+    })
   end
 
   @doc """
@@ -56,7 +49,7 @@ defmodule MonkeyPilotWeb.TestRunText do
 
   @doc "Returns the status line of a test run, whatever its test plan says now."
   @spec status(TestRun.t()) :: TestPlanStatus.line()
-  def status(run), do: TestPlanStatus.line(run.test_plan_text, facts(run))
+  def status(run), do: TestPlanStatus.line("", %{facts(run) | test_plan_text: ""})
 
   @doc "Says when a test run started, on this computer's clock."
   @spec started(TestRun.t()) :: String.t()
