@@ -3,13 +3,15 @@ defmodule MonkeyPilot.TestRuns.RunSupervisor do
   Supervises the process of the test run in progress. There is one for each data folder.
 
   No test run can be in progress when it starts. One that looks as if it were was cut
-  off, so it is marked as failed first.
+  off, so it is marked as failed first. Then it starts
+  `MonkeyPilot.TestRuns.LeftoverCaptures` once, which nothing waits for.
   """
 
   use DynamicSupervisor
 
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.TestRuns
+  alias MonkeyPilot.TestRuns.LeftoverCaptures
   alias MonkeyPilot.TestRuns.Runner
 
   # Long enough for the runner to close the browser.
@@ -27,7 +29,12 @@ defmodule MonkeyPilot.TestRuns.RunSupervisor do
 
   @spec start_link(DataFolder.t()) :: Supervisor.on_start()
   def start_link(folder \\ DataFolder.current()) do
-    DynamicSupervisor.start_link(__MODULE__, folder, name: DataFolder.via(folder, __MODULE__))
+    name = DataFolder.via(folder, __MODULE__)
+
+    with {:ok, supervisor} <- DynamicSupervisor.start_link(__MODULE__, folder, name: name) do
+      {:ok, _task} = DynamicSupervisor.start_child(supervisor, {LeftoverCaptures, folder})
+      {:ok, supervisor}
+    end
   end
 
   @impl DynamicSupervisor
