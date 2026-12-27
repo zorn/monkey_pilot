@@ -35,8 +35,6 @@ defmodule MonkeyPilot.Browser.Chromium do
   @enforce_keys [:url, :supervisor, :browser, :context, :page, :events]
   defstruct @enforce_keys
 
-  @viewport %{width: 1280, height: 800}
-
   # Headless Chromium, and FFmpeg to record videos.
   @downloads ["chromium-headless-shell", "ffmpeg"]
   @download_folders ["chromium_headless_shell-", "ffmpeg-"]
@@ -194,7 +192,12 @@ defmodule MonkeyPilot.Browser.Chromium do
       |> BrowserType.launch!(chromium_sandbox: true, timeout: 30_000)
 
     # A new context is a new profile. A service worker could fetch pages unseen.
-    context = Browser.new_context!(browser, viewport: @viewport, service_workers: :block)
+    context =
+      Browser.new_context!(browser,
+        viewport: MonkeyPilot.Browser.viewport(),
+        service_workers: :block
+      )
+
     :ok = BrowserContext.set_default_timeout(context, @action_ms)
 
     {:ok, events} = Agent.start_link(fn -> [] end)

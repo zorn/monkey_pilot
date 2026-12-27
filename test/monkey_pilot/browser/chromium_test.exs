@@ -262,6 +262,22 @@ defmodule MonkeyPilot.Browser.ChromiumTest do
       assert running(processes) == []
     end
 
+    test "closing during an action ends it at once, and leaves nothing running",
+         ~M{browser} do
+      {:ok, action} = Browser.navigate(browser, "/plain")
+      processes = browser_processes()
+      ref = ref(action, ~s(button "Hang"))
+      clicking = Task.async(fn -> Browser.click(browser, ref) end)
+      # Long enough for the page to hang, and far less than the limit of the action.
+      Process.sleep(1_000)
+
+      {time, :ok} = :timer.tc(fn -> Browser.close(browser) end, :millisecond)
+
+      assert time < 10_000
+      assert {:error, %{error: %{reason: :closed}}} = Task.await(clicking)
+      assert running(processes) == []
+    end
+
     test "a browser that crashes is an error", ~M{browser} do
       for {pid, command} <- browser_processes(), not (command =~ "run-driver") do
         System.cmd("kill", ["-9", pid], stderr_to_stdout: true, env: [])

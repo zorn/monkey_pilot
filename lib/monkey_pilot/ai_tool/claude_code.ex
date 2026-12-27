@@ -15,6 +15,7 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
   alias MonkeyPilot.AiTool
   alias MonkeyPilot.AiTool.Command
   alias MonkeyPilot.AiTool.SettingsSession
+  alias MonkeyPilot.AiTool.WalkSession
   alias MonkeyPilot.ProcessConfig
 
   # A folder that does not exist on this system is skipped.
@@ -59,6 +60,14 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
     else
       :timed_out -> {:error, :time_limit}
       _not_found -> {:error, :failed}
+    end
+  end
+
+  @impl AiTool
+  def walk(walk) do
+    case find() do
+      {:ok, executable, folders} -> WalkSession.run(walk, executable, folders)
+      _not_found -> {:error, {:failed, nil}}
     end
   end
 

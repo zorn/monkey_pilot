@@ -21,17 +21,19 @@ defmodule MonkeyPilot.TestRuns do
       MonkeyPilot.Browser,
       MonkeyPilot.Captures,
       MonkeyPilot.DataFolder,
+      MonkeyPilot.ProcessConfig,
       MonkeyPilot.Repo,
       MonkeyPilot.TargetApps,
       MonkeyPilot.TestPlans
     ],
-    exports: [Step, TestRun]
+    exports: [Action, ExpectedResult, Finding, PlanOutline, Step, TestRun]
 
   import Ecto.Query
 
   alias MonkeyPilot.AiTool
   alias MonkeyPilot.Captures
   alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.Repo
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TargetApps.TargetApp
@@ -53,9 +55,17 @@ defmodule MonkeyPilot.TestRuns do
     :label,
     :release_at_start,
     :state,
+    :cause,
+    :walk_started_at,
+    :seconds,
     :ended_at,
     :inserted_at
   ]
+
+  @limits %{time_ms: :timer.minutes(10), usage_usd: 5}
+
+  # What the count of met, not met, and bugs needs.
+  @counted [:expected_results, :findings]
 
   @typedoc """
   Why a test run can't start.
@@ -101,12 +111,14 @@ defmodule MonkeyPilot.TestRuns do
   @doc "Lists the test runs of a test plan, newest first, without their commands and steps."
   @spec list_test_runs(integer()) :: [TestRun.t()]
   def list_test_runs(test_plan_id) do
-    Repo.all(
+    query =
       from run in TestRun,
         where: run.test_plan_id == ^test_plan_id,
         order_by: [desc: run.id],
-        select: struct(run, ^@listed)
-    )
+        select: struct(run, ^@listed),
+        preload: ^@counted
+
+    query |> Repo.all() |> Enum.map(&count_seconds/1)
   end
 
   @doc "Returns the newest test run of each test plan that has one, by the id of the test plan."
@@ -115,20 +127,42 @@ defmodule MonkeyPilot.TestRuns do
     newest = from run in TestRun, group_by: run.test_plan_id, select: max(run.id)
 
     query =
-      from run in TestRun, where: run.id in subquery(newest), select: struct(run, ^@listed)
+      from run in TestRun,
+        where: run.id in subquery(newest),
+        select: struct(run, ^@listed),
+        preload: ^@counted
 
     query
     |> Repo.all()
-    |> Map.new(&{&1.test_plan_id, &1})
+    |> Map.new(&{&1.test_plan_id, count_seconds(&1)})
   end
 
-  @doc "Returns the test run with this id, and raises when there is none."
+  @doc """
+  Returns the test run with this id, with its expected results, its findings, and the action
+  that shows each finding. It raises when there is none.
+  """
   @spec get_test_run!(integer() | String.t()) :: TestRun.t()
-  def get_test_run!(id), do: Repo.get!(TestRun, id)
+  def get_test_run!(id), do: TestRun |> Repo.get!(id) |> load_report()
 
-  @doc "Returns the test run with this id, or `nil` when there is none."
+  @doc "Like `get_test_run!/1`, but returns `nil` when there is none."
   @spec get_test_run(integer()) :: TestRun.t() | nil
-  def get_test_run(id), do: Repo.get(TestRun, id)
+  def get_test_run(id), do: TestRun |> Repo.get(id) |> load_report()
+
+  defp load_report(nil), do: nil
+
+  defp load_report(run) do
+    run |> Repo.preload([:expected_results, findings: :action]) |> count_seconds()
+  end
+
+  # The database has them only once the walk ended.
+  defp count_seconds(%{state: :running, walk_started_at: at} = run),
+    do: %{run | seconds: max(DateTime.diff(DateTime.utc_now(), at), 0)}
+
+  defp count_seconds(run), do: run
+
+  @doc "What one walk may take: its time, and its usage at list price."
+  @spec limits() :: %{time_ms: pos_integer(), usage_usd: number()}
+  def limits, do: ProcessConfig.get(:walk_limits, @limits)
 
   @doc "Returns the test run in progress, or `nil`."
   @spec in_progress() :: TestRun.t() | nil

@@ -1,0 +1,434 @@
+defmodule MonkeyPilotWeb.TestRunWalkTest do
+  use MonkeyPilotWeb.FeatureCase, async: true
+
+  alias MonkeyPilot.FakeAiTool
+  alias MonkeyPilot.FakeBrowser
+  alias MonkeyPilot.ProcessConfig
+  alias MonkeyPilot.StandInApp
+  alias MonkeyPilot.TargetApps
+  alias MonkeyPilot.TestPlans
+  alias MonkeyPilot.TestRuns
+
+  # Real commands run, and the computer can be busy.
+  @wait [timeout: 15_000]
+
+  @plan """
+  # Add a to-do
+
+  ## 1. Save a to-do
+
+  - Open "New to-do", and save one with the title "Milk".
+    - **Expect:** the list shows "Milk".
+    - **Expect:** a message says that it was saved.
+
+  ## 2. Finish it
+
+  - Mark "Milk" as done.
+    - **Expect:** "Milk" is crossed out.
+  """
+
+  @bug %{
+    type: "bug",
+    title: "Saving gives no message",
+    expected: "A message says that the to-do was saved.",
+    happened: "The list appears without a message.",
+    steps_to_reproduce: ["Open New to-do.", "Press Save."],
+    reproduction: "reproduced"
+  }
+
+  setup ~M{tmp_dir} do
+    stand_in = StandInApp.create!(Path.join(tmp_dir, "bananas"))
+    {:ok, target_app} = TargetApps.create_target_app(stand_in.attrs)
+
+    {:ok, test_plan} =
+      target_app |> TestPlans.create_from_outline() |> TestPlans.update_text(@plan)
+
+    {:ok, target_app: target_app, test_plan: test_plan}
+  end
+
+  # Presses Run and confirms. The fake AI tool plays `script`.
+  defp run(conn, test_plan, script) do
+    FakeAiTool.use_with(readiness: :ready, walk: script)
+
+    conn
+    |> visit(~p"/test-plans/#{test_plan}/runs/new")
+    |> click_button("Reset and run")
+    |> assert_has("main [aria-live=polite]", @wait)
+  end
+
+  defp result(number, status, observed \\ "I looked."),
+    do: {"record_result", %{expected_result: number, status: status, observed: observed}}
+
+  @some [{"start_step", %{step: 1}}, {"report_finding", @bug}]
+
+  test "the report shows what the persona found", ~M{conn, test_plan} do
+    conn
+    |> run(test_plan, [
+      {:model, "claude-sonnet-5-6"},
+      {"start_step", %{step: 1}},
+      {"click", %{ref: "e3"}},
+      result(1, "met"),
+      result(2, "not_met"),
+      {"report_finding", %{@bug | title: "The heading is misspelled", reproduction: "seen_once"}},
+      {"report_finding", Map.put(@bug, :expected_result, 2)},
+      {"report_finding", %{@bug | type: "suggestion", title: "Focus the title field"}},
+      {"report_finding", %{@bug | type: "plan_correction", title: "The button says Save"}},
+      result(3, "not_reached"),
+      {:usage_usd, 0.214},
+      {"finish_run", %{}}
+    ])
+    |> assert_has(
+      "h1",
+      [text: "2 bugs. 1 of 3 expected results not met, and 1 not reached."] ++ @wait
+    )
+    |> assert_has("main p", text: "2 bugs 1 met 1 not met 1 not reached")
+    # A bug that broke an expected result comes first.
+    |> assert_has("article:nth-of-type(1) h3", text: "Saving gives no message")
+    |> assert_has("article:nth-of-type(1)", text: "Reproduced")
+    |> assert_has("article:nth-of-type(1) p", text: "Expected: A message says")
+    |> assert_has("article:nth-of-type(1) p", text: "Happened: The list appears")
+    |> assert_has("article:nth-of-type(1) li:nth-of-type(2)", text: "Press Save.")
+    |> assert_has("article:nth-of-type(1) img[src$='-after.png']")
+    |> assert_has("article:nth-of-type(2)", text: "Seen once")
+    |> assert_has("main li", text: ~s(the list shows "Milk". Met))
+    |> assert_has("main li", text: "a message says that it was saved. Not met")
+    |> assert_has("main li", text: ~s("Milk" is crossed out. Not reached))
+    |> assert_has("main p", text: "Focus the title field")
+    |> assert_has("main p", text: "The button says Save")
+    |> assert_has("dd", text: "about $0.21 of usage")
+    |> assert_has("dd", text: "1280 × 800")
+    |> assert_has("dd", text: "claude-sonnet-5-6")
+    |> assert_has("dd", text: "QA tester")
+    |> assert_has("nav a", text: "Add a to-do 1 of 3 not met, 1 of 3 not reached, 2 bugs")
+  end
+
+  # An event of a script that waits until the test calls `go_on/1`.
+  defp hold(name) do
+    test = self()
+
+    fn _call ->
+      send(test, {name, self()})
+      receive do: (:go_on -> :ok)
+    end
+  end
+
+  defp held(name) do
+    assert_receive {^name, holder}, 15_000
+    holder
+  end
+
+  test "the screen shows how the walk is going", ~M{conn, test_plan} do
+    session =
+      run(conn, test_plan, [
+        {"start_step", %{step: 1}},
+        result(1, "met"),
+        {"report_finding", @bug},
+        {:usage_usd, 0.214},
+        hold(:first),
+        result(2, "met"),
+        {"start_step", %{step: 2}},
+        hold(:second),
+        result(3, "met"),
+        {"finish_run", %{}}
+      ])
+
+    first = held(:first)
+
+    session
+    |> assert_has("h1", [text: "Running now"] ++ @wait)
+    |> assert_has("p",
+      text: " so far, about $0.21 of usage. It stops itself at 10 minutes or $5."
+    )
+    |> assert_has("h2[aria-current=step]", text: "1. Save a to-do")
+    |> assert_has("main div", text: ~s(the list shows "Milk". Met), exact: true)
+    |> assert_has("main div", text: "a message says that it was saved. Now", exact: true)
+    |> assert_has("p", text: "Bug: Saving gives no message")
+    # The clock goes on although nothing happens.
+    |> assert_has("nav a", text: "Add a to-do Running, 0:03", timeout: 8_000)
+
+    send(first, :go_on)
+    second = held(:second)
+    assert_has(session, "h2[aria-current=step]", text: "2. Finish it")
+    send(second, :go_on)
+    assert_has(session, "h1", [text: "1 bug. All 3 expected results met."] ++ @wait)
+  end
+
+  test "a test plan without numbered headings has its numbered list as steps",
+       ~M{conn, test_plan} do
+    {:ok, test_plan} =
+      TestPlans.update_text(test_plan, """
+      # Add a to-do
+
+      1. Open the form.
+         Expected: it is empty,
+         and it has the focus.
+      2. Save it.
+         - Expect: the list shows it.
+      """)
+
+    session = run(conn, test_plan, [{"start_step", %{step: 2}}, hold(:held)])
+    _holder = held(:held)
+
+    session
+    |> assert_has("h2", [text: "1. Open the form."] ++ @wait)
+    |> assert_has("main div", text: "it is empty, and it has the focus.", exact: true)
+    |> assert_has("h2[aria-current=step]", text: "2. Save it.")
+    |> assert_has("main div", text: "the list shows it. Now", exact: true)
+    |> click_button("Stop")
+    |> assert_has("h1", [text: "2 of 2 expected results not reached."] ++ @wait)
+  end
+
+  describe "a tool" do
+    test "refuses a number that the test plan does not have, and arguments that are wrong",
+         ~M{conn, test_plan} do
+      {_name, result} = result(9, "met")
+
+      assert [
+               {:error, no_result},
+               {:error, no_result_for_bug},
+               {:error, no_step},
+               {:error, "There is no tool named read_file."},
+               {:error, "Missing or wrong: status."},
+               {:error, "Missing or wrong: ref."},
+               {:error, unfinished}
+             ] =
+               answers(conn, test_plan, [
+                 {"record_result", result},
+                 {"report_finding", Map.put(@bug, :expected_result, 0)},
+                 {"start_step", %{step: 3}},
+                 {"read_file", %{path: "mix.exs"}},
+                 {"record_result", %{result | status: "fine"}},
+                 {"click", %{}},
+                 {"finish_run", %{}}
+               ])
+
+      assert no_result =~ "no expected result 9. It has 3"
+      assert no_result_for_bug =~ "no expected result 0"
+      assert no_step =~ "no step 3"
+      assert unfinished =~ "no record yet: 1, 2, 3."
+    end
+
+    test "marks the text of the app, so that the app can't speak as MonkeyPilot",
+         ~M{conn, test_plan} do
+      assert [{:ok, first}, {:ok, second}] =
+               answers(conn, test_plan, [{"read_page", %{}}, {"read_page", %{}}])
+
+      marked =
+        ~r/\A\[The app's own text begins, (\w+)\]\n.*heading "To-dos".*\n\[The app's own text ends, \1\]\z/s
+
+      assert [_all, mark] = Regex.run(marked, first)
+      assert [_all, other_mark] = Regex.run(marked, second)
+      assert mark != other_mark
+    end
+  end
+
+  # Plays `calls` and returns the text of each result.
+  defp answers(conn, test_plan, calls) do
+    test = self()
+
+    script =
+      for {tool, arguments} <- calls,
+          do: fn call -> send(test, {:answer, call.(tool, arguments)}) end
+
+    conn |> run(test_plan, script) |> assert_has("h1", [text: "Failed."] ++ @wait)
+
+    for _call <- calls do
+      assert_received {:answer, answer}
+      answer
+    end
+  end
+
+  describe "failed browser actions" do
+    setup do
+      FakeBrowser.use_with(
+        perform: fn
+          {:click, "gone"} -> {:error, :unknown_ref, "There is no element gone."}
+          _command -> :ok
+        end
+      )
+    end
+
+    test "tell the persona to move on after three in a row", ~M{conn, test_plan} do
+      calls = clicks(2, "gone") ++ clicks(1, "e3") ++ clicks(2, "gone")
+      answers = answers(conn, test_plan, calls ++ [{"read_page", %{}}, {"click", %{ref: "gone"}}])
+
+      assert ["no", "no", "ok", "no", "no", "ok", "move on"] ==
+               Enum.map(answers, fn
+                 {:ok, _text} -> "ok"
+                 {:error, text} -> if text =~ "move on to the next", do: "move on", else: "no"
+               end)
+    end
+
+    @tag :capture_log
+    test "include one that crashes, and the browser goes on", ~M{conn, test_plan} do
+      FakeBrowser.use_with(
+        perform: fn
+          {:click, _ref} -> raise "Broken"
+          _command -> :ok
+        end
+      )
+
+      calls = [{"click", %{ref: "e3"}}, {"read_page", %{}}]
+      assert [{:error, broken}, {:ok, _page}] = answers(conn, test_plan, calls)
+      assert broken =~ "The action broke"
+    end
+
+    test "end the run after ten in a row", ~M{conn, test_plan} do
+      script = [result(1, "met") | clicks(10, "gone")] ++ [result(2, "met"), hold(:held)]
+
+      conn
+      |> run(test_plan, script)
+      |> assert_has("h1", [text: "Stopped after 10 failed browser actions in a row."] ++ @wait)
+      |> assert_has("h1", text: "2 of 3 expected results not reached.")
+      |> assert_has("nav a", text: "Add a to-do Stopped, 2 of 3 not reached")
+    end
+  end
+
+  defp clicks(count, ref), do: List.duplicate({"click", %{ref: ref}}, count)
+
+  # What a run that ends early still says.
+  defp assert_partial_report(session, headline) do
+    session
+    |> assert_has("h1", [text: headline] ++ @wait)
+    |> assert_has("h1", text: "1 bug. 2 of 3 expected results not reached.")
+    |> assert_has("article h3", text: "Saving gives no message")
+    |> assert_has("main li", text: ~s(the list shows "Milk". Met))
+    |> refute_has("p", text: "Nothing was tested")
+  end
+
+  defp assert_ends(process) do
+    monitor = Process.monitor(process)
+    assert_receive {:DOWN, ^monitor, :process, _pid, _reason}, 15_000
+  end
+
+  describe "a walk that ends early" do
+    test "at the usage limit says so", ~M{conn, test_plan} do
+      conn
+      |> run(test_plan, @some ++ [result(1, "met"), {:end, {:error, :usage_limit}}])
+      |> assert_partial_report("Stopped at the $5 usage limit.")
+      |> assert_has("nav a", text: "Stopped, 2 of 3 not reached, 1 bug")
+    end
+
+    test "at the time limit says so, and stops the AI tool", ~M{conn, test_plan} do
+      ProcessConfig.put(:walk_limits, %{time_ms: 1_500, usage_usd: 5})
+      session = run(conn, test_plan, @some ++ [result(1, "met"), hold(:held)])
+      assert_ends(held(:held))
+      assert_partial_report(session, "Stopped at the 0-minute limit.")
+    end
+
+    test "because the AI tool did not finish is failed", ~M{conn, test_plan} do
+      conn
+      |> run(test_plan, @some ++ [result(1, "met"), {:end, :ok}])
+      |> assert_partial_report("Failed. Your AI tool stopped before the end of the test plan.")
+      |> assert_has("nav a", text: "Add a to-do Failed")
+      |> assert_has("main a", text: "Try again")
+    end
+
+    test "because the AI tool broke is failed, and says why", ~M{conn, test_plan} do
+      failed = {:end, {:error, {:failed, "Service unavailable"}}}
+
+      conn
+      |> run(test_plan, @some ++ [result(1, "met"), failed])
+      |> assert_partial_report("Failed. Your AI tool stopped working.")
+      |> assert_has("p", text: "It said: Service unavailable")
+    end
+
+    @tag :capture_log
+    test "because the code around the AI tool crashed is failed", ~M{conn, test_plan} do
+      conn
+      |> run(test_plan, @some ++ [result(1, "met"), fn _call -> raise "Broken" end])
+      |> assert_partial_report("Failed. Your AI tool stopped working.")
+    end
+
+    test "because the browser is gone is failed", ~M{conn, test_plan} do
+      FakeBrowser.use_with(
+        perform: fn
+          {:click, _ref} -> {:error, :closed, "The browser is closed."}
+          _command -> :ok
+        end
+      )
+
+      conn
+      |> run(test_plan, @some ++ [result(1, "met"), {"click", %{ref: "e3"}}, hold(:held)])
+      |> assert_partial_report("Failed. The test browser stopped.")
+    end
+
+    test "because the user stopped it during an action ends at once", ~M{conn, test_plan} do
+      test = self()
+
+      FakeBrowser.use_with(
+        perform: fn
+          {:click, _ref} ->
+            send(test, {:clicking, self()})
+            Process.sleep(:infinity)
+
+          _command ->
+            :ok
+        end
+      )
+
+      session = run(conn, test_plan, @some ++ [result(1, "met"), {"click", %{ref: "e3"}}])
+      clicking = held(:clicking)
+
+      session
+      |> assert_has("h1", [text: "Running now"] ++ @wait)
+      |> click_button("Stop")
+      |> assert_has("h1", text: "You stopped this run.", timeout: 2_000)
+      |> assert_partial_report("You stopped this run.")
+
+      assert_ends(clicking)
+    end
+
+    test "because the user quit MonkeyPilot is stopped", ~M{conn, test_plan} do
+      session = run(conn, test_plan, @some ++ [result(1, "met"), hold(:held)])
+      ai_tool = held(:held)
+      path = PhoenixTest.Driver.current_path(session)
+      :ok = stop_supervised(TestRuns)
+      assert_ends(ai_tool)
+
+      conn |> visit(path) |> assert_partial_report("Stopped, because you quit MonkeyPilot.")
+    end
+
+    @tag :capture_log
+    test "because MonkeyPilot crashed is failed after the next launch",
+         ~M{conn, test_plan, data_folder, test_runs} do
+      session = run(conn, test_plan, @some ++ [result(1, "met"), hold(:held)])
+      ai_tool = held(:held)
+      path = PhoenixTest.Driver.current_path(session)
+      Process.exit(test_runs, :kill)
+      assert_ends(ai_tool)
+      start_supervised!({TestRuns, [data_folder]}, id: :next_launch)
+
+      conn |> visit(path) |> assert_partial_report("Failed. MonkeyPilot was cut off.")
+    end
+
+    test "because its test plan was deleted leaves nothing running",
+         ~M{conn, target_app, test_plan} do
+      deleting =
+        conn |> visit(~p"/test-plans/#{test_plan}") |> click_button("Delete test plan")
+
+      session = run(conn, test_plan, [{"start_step", %{step: 1}}, hold(:held)])
+      ai_tool = held(:held)
+      click_button(deleting, "[role=alertdialog] button", "Delete test plan")
+
+      assert_ends(ai_tool)
+      assert_has(session, "[role=alert]", text: "The test plan was deleted.")
+
+      # Nothing of the deleted run is in the way.
+      other = TestPlans.create_from_outline(target_app)
+
+      conn
+      |> run(other, [result(1, "met"), {"finish_run", %{}}])
+      |> assert_has("h1", [text: "The expected result was met. No bugs."] ++ @wait)
+    end
+  end
+
+  test "a run that the persona finished stays finished, whatever its AI tool does after",
+       ~M{conn, test_plan} do
+    finish = [result(1, "met"), result(2, "met"), result(3, "met"), {"finish_run", %{}}]
+
+    session = run(conn, test_plan, finish ++ [hold(:held), {:end, {:error, :usage_limit}}])
+    send(held(:held), :go_on)
+    assert_has(session, "h1", [text: "All 3 expected results met. No bugs."] ++ @wait)
+  end
+end

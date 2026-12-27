@@ -144,7 +144,10 @@ defmodule MonkeyPilotWeb.StartTestRunLive do
             label={gettext("Label (optional)")}
           />
           <p class="text-text-quiet">
-            {gettext("The run keeps its own copy of the test plan.")}
+            {gettext(
+              "The run keeps its own copy of the test plan. It stops at %{limits} of usage.",
+              limits: TestRunText.limits(TestRuns.limits())
+            )}
           </p>
           <div class="flex flex-wrap items-center gap-2">
             <Joystick.button

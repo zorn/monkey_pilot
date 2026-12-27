@@ -14,7 +14,8 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
   # Real commands run, and the computer can be busy.
   @wait [timeout: 15_000]
 
-  @no_walk "MonkeyPilot can't follow a test plan yet."
+  # What the fake AI tool does without a script of its own.
+  @report "The expected result was met. No bugs."
 
   setup ~M{conn, tmp_dir} do
     FakeAiTool.use_with(readiness: :ready)
@@ -47,7 +48,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
 
   defp data(stand_in), do: File.read!(Path.join(stand_in.folder, "data"))
 
-  test "gets the target app ready step by step, and claims no test",
+  test "gets the target app ready step by step, and then the walk begins",
        ~M{conn, stand_in, target_app, test_plan} do
     hold_reset(target_app)
 
@@ -67,12 +68,11 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
     release_reset(stand_in)
 
     session
-    |> assert_has("h1", [text: "Stopped. #{@no_walk}"] ++ @wait)
-    |> assert_has("p", text: "Nothing was tested.")
+    |> assert_has("h1", [text: @report] ++ @wait)
     |> assert_has("dd", text: "Did not change during the run")
     |> assert_has("nav a[aria-current=page]", text: "Today")
     |> assert_has("nav a", text: "v1.4 candidate, ")
-    |> assert_has("nav a", text: "Untitled test plan Stopped")
+    |> assert_has("nav a", text: "Untitled test plan All met")
 
     assert data(stand_in) == "fresh"
     assert StandInApp.read_page(stand_in.port) == {:ok, "fresh"}
@@ -94,7 +94,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
       |> click_link("nav a", "Settings")
 
     release_reset(stand_in)
-    assert_has(session, "nav a", [text: "Untitled test plan Stopped"] ++ @wait)
+    assert_has(session, "nav a", [text: "Untitled test plan All met"] ++ @wait)
   end
 
   test "a failed command ends the run, and the report shows what it said",
@@ -156,7 +156,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
 
       assert data(stand_in) == "old"
       send(installer, :go_on)
-      assert_has(session, "h1", [text: @no_walk] ++ @wait)
+      assert_has(session, "h1", [text: @report] ++ @wait)
     end
 
     test "can be stopped while it downloads", ~M{conn, stand_in, test_plan} do
@@ -210,7 +210,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
     setup ~M{conn, target_app, test_plan} do
       hold_reset(target_app)
       other = TestPlans.create_from_outline(target_app)
-      {:ok, _other} = TestPlans.update_text(other, "# Finish a to-do")
+      {:ok, _other} = TestPlans.update_text(other, "# Finish a to-do\n\n**Expect:** it is done.")
       waiting = visit(conn, ~p"/test-plans/#{test_plan}/runs/new")
       {:ok, other: other, waiting: waiting}
     end
@@ -231,7 +231,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
       |> assert_has("button[disabled]", text: "Reset and run")
 
       release_reset(stand_in)
-      assert_has(running, "h1", [text: @no_walk] ++ @wait)
+      assert_has(running, "h1", [text: @report] ++ @wait)
 
       other_plan |> click_link("nav a", "Run") |> assert_has("h1", text: "Start a run")
 
@@ -250,7 +250,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
       |> assert_has("h2", text: "MonkeyPilot is already starting a target app")
 
       release_reset(stand_in)
-      assert_has(running, "h1", [text: @no_walk] ++ @wait)
+      assert_has(running, "h1", [text: @report] ++ @wait)
     end
 
     test "from a window that confirms at the same moment is refused",
@@ -280,7 +280,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
         |> assert_has("nav .joystick-status", text: "Getting ready", count: 1)
 
       release_reset(stand_in)
-      assert_has(home, "nav .joystick-status", [text: "Stopped", count: 1] ++ @wait)
+      assert_has(home, "nav .joystick-status", [text: "All met", count: 1] ++ @wait)
       assert_has(home, "nav .joystick-status", text: "Never run", count: 1)
     end
   end
@@ -334,15 +334,15 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
     release_reset(stand_in)
 
     session
-    |> assert_has("h1", [text: @no_walk] ++ @wait)
+    |> assert_has("h1", [text: @report] ++ @wait)
     |> assert_has("dd", text: "Changed during the run, to other at ")
   end
 
   describe "deleting" do
     test "a test plan counts its runs, and deletes them with their screenshots",
          ~M{conn, test_plan} do
-      conn |> run(test_plan, "v1") |> assert_has("h1", [text: @no_walk] ++ @wait)
-      session = conn |> run(test_plan) |> assert_has("h1", [text: @no_walk] ++ @wait)
+      conn |> run(test_plan, "v1") |> assert_has("h1", [text: @report] ++ @wait)
+      session = conn |> run(test_plan) |> assert_has("h1", [text: @report] ++ @wait)
 
       path = PhoenixTest.Driver.current_path(session)
       capture = "/captures/#{Path.basename(path)}/001-after.png"
@@ -365,7 +365,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
 
     test "a target app counts its runs, and deletes them with their screenshots",
          ~M{conn, target_app, test_plan} do
-      session = conn |> run(test_plan, "v1") |> assert_has("h1", [text: @no_walk] ++ @wait)
+      session = conn |> run(test_plan, "v1") |> assert_has("h1", [text: @report] ++ @wait)
 
       capture =
         "/captures/#{Path.basename(PhoenixTest.Driver.current_path(session))}/001-after.png"

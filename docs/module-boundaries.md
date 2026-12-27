@@ -25,7 +25,7 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot.AiTool` | `lib/monkey_pilot/ai_tool.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.Captures` | `lib/monkey_pilot/captures.ex` | — | `MonkeyPilot.DataFolder` |
 | `MonkeyPilot.Browser` | `lib/monkey_pilot/browser.ex` | `Action`, `Page` | `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `Playwright` |
-| `MonkeyPilot.TestRuns` | `lib/monkey_pilot/test_runs.ex` | `Step`, `TestRun` | `MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.Repo`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans` |
+| `MonkeyPilot.TestRuns` | `lib/monkey_pilot/test_runs.ex` | `Action`, `ExpectedResult`, `Finding`, `PlanOutline`, `Step`, `TestRun` | `MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans` |
 | `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.AiTool`, `MonkeyPilot.Captures`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans`, `MonkeyPilot.TestRuns` |
 | `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestRuns`, `MonkeyPilotWeb` |
 | `Storybook` | `lib/storybook.ex` | — | Not checked |

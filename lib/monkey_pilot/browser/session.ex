@@ -46,6 +46,8 @@ defmodule MonkeyPilot.Browser.Session do
 
   @spec close(pid()) :: :ok
   def close(session) do
+    # An action can take as long as its limit, and nobody waits for this one any more.
+    send(session, :closing)
     GenServer.stop(session, :normal, :infinity)
   catch
     :exit, _reason -> :ok
@@ -124,15 +126,38 @@ defmodule MonkeyPilot.Browser.Session do
   defp run(command, state) do
     task = Task.async(fn -> state.implementation.perform(state.browser, command) end)
 
-    case Task.yield(task, limit(command)) || Task.shutdown(task, :brutal_kill) do
+    case await(task, state.opener, limit(command)) do
       {:ok, performed} ->
         performed
 
-      {:exit, reason} ->
+      {:crashed, reason} ->
         {Action.fail(new_action(command), :failed, "The action broke: #{inspect(reason)}"), %{}}
 
-      nil ->
-        {Action.fail(new_action(command), :timeout, "The page stopped responding."), %{}}
+      {:give_up, reason, message} ->
+        _ = Task.shutdown(task, :brutal_kill)
+        {Action.fail(new_action(command), reason, message), %{}}
+    end
+  end
+
+  # Unlike `Task.yield/2`, it also ends when nobody needs the action any more.
+  defp await(%Task{ref: ref}, opener, limit) do
+    receive do
+      # The message that the task ended follows, and `handle_info/2` ignores it.
+      {^ref, performed} ->
+        {:ok, performed}
+
+      {:DOWN, ^ref, :process, _pid, reason} ->
+        {:crashed, reason}
+
+      :closing ->
+        {:give_up, :closed, "The browser is closed."}
+
+      {:DOWN, _monitor, :process, ^opener, _reason} = message ->
+        # For `handle_info/2`, which ends this process.
+        send(self(), message)
+        {:give_up, :closed, "The browser is closed."}
+    after
+      limit -> {:give_up, :timeout, "The page stopped responding."}
     end
   end
 

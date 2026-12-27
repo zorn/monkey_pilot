@@ -32,6 +32,8 @@ defmodule MonkeyPilotWeb.Frame do
   alias MonkeyPilotWeb.TestRunText
   alias Phoenix.LiveView.Socket
 
+  @tick_ms 1_000
+
   @spec on_mount(:default, map() | :not_mounted_at_router, map(), Socket.t()) ::
           {:cont, Socket.t()}
   def on_mount(:default, _params, _session, socket) do
@@ -76,6 +78,12 @@ defmodule MonkeyPilotWeb.Frame do
     {:halt, socket |> load() |> refresh.()}
   end
 
+  # The clock of a walk goes on without a change to it.
+  defp handle_info({__MODULE__, :tick}, socket) do
+    refresh = Map.get(socket.private, :frame_refresh, & &1)
+    {:halt, socket |> put_private(:frame_ticking, false) |> load() |> refresh.()}
+  end
+
   defp handle_info(_message, socket), do: {:cont, socket}
 
   defp load(socket) do
@@ -92,7 +100,19 @@ defmodule MonkeyPilotWeb.Frame do
     socket
     |> assign(:target_apps, target_apps)
     |> assign(:run_in_progress, TestRuns.in_progress())
+    |> tick()
   end
+
+  defp tick(%{assigns: %{run_in_progress: %{state: :running}}} = socket) do
+    if connected?(socket) and not Map.get(socket.private, :frame_ticking, false) do
+      _timer = Process.send_after(self(), {__MODULE__, :tick}, @tick_ms)
+      put_private(socket, :frame_ticking, true)
+    else
+      socket
+    end
+  end
+
+  defp tick(socket), do: socket
 
   defp entry(test_plan, last_runs) do
     last_run = last_runs[test_plan.id]

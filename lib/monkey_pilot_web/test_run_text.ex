@@ -6,21 +6,52 @@ defmodule MonkeyPilotWeb.TestRunText do
   use Gettext, backend: MonkeyPilotWeb.Gettext
 
   alias MonkeyPilot.TargetApps.Release
+  alias MonkeyPilot.TestRuns.Finding
   alias MonkeyPilot.TestRuns.TestRun
   alias MonkeyPilotWeb.TestPlanStatus
 
-  @doc "Returns the facts of a test run that its status line needs. No run can test anything yet."
+  @doc """
+  Returns the facts of a test run that its status line and its opening sentence need. An
+  expected result without a record was not reached.
+  """
   @spec facts(TestRun.t()) :: TestPlanStatus.last_run()
-  def facts(%TestRun{test_plan_text: text, state: state}) do
+  def facts(%TestRun{expected_results: expected_results, findings: findings} = run) do
+    counts = Enum.frequencies_by(expected_results, &(&1.status || :not_reached))
+
     %{
-      test_plan_text: text,
-      state: state,
-      seconds: 0,
-      met: 0,
-      not_met: 0,
-      not_reached: 0,
-      bugs: 0
+      test_plan_text: run.test_plan_text,
+      state: run.state,
+      seconds: run.seconds || 0,
+      met: Map.get(counts, :met, 0),
+      not_met: Map.get(counts, :not_met, 0),
+      not_reached: Map.get(counts, :not_reached, 0),
+      bugs: Enum.count(findings, &(&1.type == :bug))
     }
+  end
+
+  @doc """
+  Says how long a walk took, and what it used. The usage is an estimate, so it is always
+  "about".
+  """
+  @spec took(TestRun.t()) :: String.t()
+  def took(run) do
+    clock = TestPlanStatus.clock(run.seconds || 0)
+    time = if run.ended_at, do: clock, else: gettext("%{time} so far", time: clock)
+
+    if run.usage_usd,
+      do: gettext("%{time}, about %{usage} of usage", time: time, usage: dollars(run.usage_usd)),
+      else: time
+  end
+
+  defp dollars(usd), do: "$" <> :erlang.float_to_binary(usd / 1, decimals: 2)
+
+  @doc "Says where a walk stops by itself."
+  @spec limits(%{time_ms: pos_integer(), usage_usd: number()}) :: String.t()
+  def limits(%{time_ms: time_ms, usage_usd: usage}) do
+    gettext("%{minutes} minutes or $%{usage}",
+      minutes: div(time_ms, :timer.minutes(1)),
+      usage: usage
+    )
   end
 
   @doc "Returns the status line of a test run, whatever its test plan says now."
@@ -112,8 +143,82 @@ defmodule MonkeyPilotWeb.TestRunText do
   def headline(%TestRun{cause: :user}), do: gettext("You stopped this run.")
   def headline(%TestRun{cause: :quit}), do: gettext("Stopped, because you quit MonkeyPilot.")
 
-  def headline(%TestRun{cause: :no_walk_yet}),
-    do: gettext("Stopped. MonkeyPilot can't follow a test plan yet.")
+  def headline(%TestRun{cause: :time_limit, cause_detail: minutes}),
+    do: gettext("Stopped at the %{minutes}-minute limit.", minutes: minutes)
+
+  def headline(%TestRun{cause: :usage_limit, cause_detail: usage}),
+    do: gettext("Stopped at the $%{usage} usage limit.", usage: usage)
+
+  def headline(%TestRun{cause: :failed_actions, cause_detail: count}) do
+    gettext("Stopped after %{count} failed browser actions in a row.", count: count)
+  end
+
+  def headline(%TestRun{state: :finished}), do: gettext("Finished.")
+
+  @doc """
+  The sentence that opens a report: how the run ended, unless it finished, and what it
+  found. It gives counts and no verdict.
+  """
+  @spec opening(TestRun.t()) :: String.t()
+  def opening(%TestRun{walk_started_at: nil} = run), do: headline(run)
+
+  def opening(%TestRun{state: :finished} = run) do
+    facts = facts(run)
+
+    case {bugs(facts), shortfall(facts)} do
+      {nil, nil} when facts.met == 0 ->
+        gettext("No bugs. The test plan has no expected results.")
+
+      {bugs, nil} when facts.met == 0 ->
+        "#{bugs} " <> gettext("The test plan has no expected results.")
+
+      {bugs, nil} ->
+        # Good news first, and a bug first of all.
+        met =
+          ngettext(
+            "The expected result was met.",
+            "All %{count} expected results met.",
+            facts.met
+          )
+
+        if bugs, do: "#{bugs} #{met}", else: "#{met} " <> gettext("No bugs.")
+
+      {bugs, shortfall} ->
+        "#{bugs || gettext("No bugs.")} #{shortfall}"
+    end
+  end
+
+  # What it found is not all there is, so it does not say "No bugs."
+  def opening(run) do
+    facts = facts(run)
+    [headline(run), bugs(facts), shortfall(facts)] |> Enum.filter(& &1) |> Enum.join(" ")
+  end
+
+  defp bugs(%{bugs: 0}), do: nil
+  defp bugs(%{bugs: count}), do: ngettext("1 bug.", "%{count} bugs.", count)
+
+  defp shortfall(%{not_met: 0, not_reached: 0}), do: nil
+
+  defp shortfall(%{met: met, not_met: not_met, not_reached: not_reached}) do
+    total = met + not_met + not_reached
+
+    words =
+      cond do
+        not_reached == 0 -> gettext("not met")
+        not_met == 0 -> gettext("not reached")
+        true -> gettext("not met, and %{count} not reached", count: not_reached)
+      end
+
+    count = if not_met > 0, do: not_met, else: not_reached
+
+    ngettext(
+      "%{part} of %{count} expected result %{words}.",
+      "%{part} of %{count} expected results %{words}.",
+      total,
+      part: count,
+      words: words
+    )
+  end
 
   defp failure(:reset_failed), do: gettext("The reset command didn't work.")
   defp failure(:start_failed), do: gettext("The start command didn't work.")
@@ -124,14 +229,32 @@ defmodule MonkeyPilotWeb.TestRunText do
   defp failure(:busy), do: gettext("MonkeyPilot was testing commands.")
   defp failure(:no_browser), do: gettext("The test browser couldn't be downloaded.")
   defp failure(:browser_failed), do: gettext("The test browser couldn't open the app.")
+  defp failure(:browser_lost), do: gettext("The test browser stopped.")
+  defp failure(:ai_tool_failed), do: gettext("Your AI tool stopped working.")
+
+  defp failure(:ai_tool_unfinished),
+    do: gettext("Your AI tool stopped before the end of the test plan.")
+
   defp failure(:crashed), do: gettext("MonkeyPilot was cut off.")
 
-  @doc "Says that nothing was tested, and why."
-  @spec nothing_tested(TestRun.t(), target_app_name :: String.t()) :: String.t()
-  def nothing_tested(%TestRun{cause: :no_walk_yet}, name) do
-    gettext("Nothing was tested. MonkeyPilot only got %{name} ready and opened it.", name: name)
-  end
+  @doc "Names the type of a finding, as the start of a line."
+  @spec finding_type(Finding.t()) :: String.t()
+  def finding_type(%Finding{type: :bug}), do: gettext("Bug:")
+  def finding_type(%Finding{type: :suggestion}), do: gettext("Suggestion:")
+  def finding_type(%Finding{type: :plan_correction}), do: gettext("Plan correction:")
 
+  @doc "Says whether the persona saw a bug more than once, or `nil` when that does not apply."
+  @spec reproduction(Finding.t()) :: String.t() | nil
+  def reproduction(%Finding{reproduction: :reproduced}), do: gettext("Reproduced")
+  def reproduction(%Finding{reproduction: :seen_once}), do: gettext("Seen once")
+
+  def reproduction(%Finding{reproduction: :tried_and_failed}),
+    do: gettext("Seen once, not reproduced")
+
+  def reproduction(%Finding{}), do: nil
+
+  @doc "Says that nothing was tested, and why. It is for a run whose walk never began."
+  @spec nothing_tested(TestRun.t(), target_app_name :: String.t()) :: String.t()
   def nothing_tested(%TestRun{cause: cause}, name)
       when cause in [:no_browser, :browser_failed] do
     gettext("Nothing was tested, because MonkeyPilot couldn't open %{name} in the test browser.",
@@ -172,5 +295,12 @@ defmodule MonkeyPilotWeb.TestRunText do
   def detail(%TestRun{cause: :already_answers}),
     do: gettext("MonkeyPilot only stops what it started. Stop the other app, then try again.")
 
-  def detail(%TestRun{cause_detail: detail}), do: detail
+  # What the AI tool said is not MonkeyPilot's own sentence.
+  def detail(%TestRun{cause: :ai_tool_failed, cause_detail: message}) when message != nil,
+    do: gettext("It said: %{message}", message: message)
+
+  def detail(%TestRun{state: :failed, cause_detail: detail}), do: detail
+
+  # The headline says it.
+  def detail(_run), do: nil
 end

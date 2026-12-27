@@ -45,7 +45,7 @@ defmodule MonkeyPilot.TestRuns.Step do
   end
 
   @doc "Ends every step that is not over, because the test run is."
-  @spec finish([t()], :failed | :stopped) :: [t()]
+  @spec finish([t()], :finished | :failed | :stopped) :: [t()]
   def finish(steps, state) do
     Enum.map(steps, fn
       %{status: :now} = step -> %{step | status: state}

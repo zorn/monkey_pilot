@@ -37,6 +37,7 @@ defmodule MonkeyPilotWeb.StartTestRunLiveTest do
     session
     |> click_link("Run")
     |> assert_has("p", text: "main, as expected, at #{commit}. 4 files have uncommitted changes.")
+    |> assert_has("p", text: "It stops at 10 minutes or $5 of usage.")
     |> assert_has("p", text: "Leave the repo alone until the run ends")
     |> refute_has("h2", text: "bananas is not on main")
   end
@@ -98,7 +99,10 @@ defmodule MonkeyPilotWeb.StartTestRunLiveTest do
     end
 
     test "when something began to answer after the screen opened", ~M{session, stand_in} do
-      session = click_link(session, "Run")
+      # The screen looks for the app when it opens, and nothing on it shows when that is done.
+      session =
+        session |> click_link("Run") |> unwrap(&Phoenix.LiveViewTest.render_async(&1, 5_000))
+
       :ok = StandInApp.start_by_hand!(stand_in)
 
       session

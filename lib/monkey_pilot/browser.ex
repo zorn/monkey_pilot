@@ -73,8 +73,14 @@ defmodule MonkeyPilot.Browser do
   @doc "Stops the browser, and leaves none of its processes behind."
   @callback stop(browser :: term()) :: :ok
 
+  @viewport %{width: 1280, height: 800}
+
   # The longest that `wait/2` waits.
   @longest_wait_ms 10_000
+
+  @doc "The size of the page area in every browser, in CSS pixels."
+  @spec viewport() :: %{width: pos_integer(), height: pos_integer()}
+  def viewport, do: @viewport
 
   @doc "Says whether MonkeyPilot has its browser. If not, `install/1` downloads it."
   @spec installed?() :: boolean()
@@ -108,7 +114,10 @@ defmodule MonkeyPilot.Browser do
     end
   end
 
-  @doc "Closes the browser. It is fine when it is closed already."
+  @doc """
+  Closes the browser. An action in progress ends at once, as failed. It is fine when the
+  browser is closed already.
+  """
   @spec close(t()) :: :ok
   defdelegate close(browser), to: Session
 
