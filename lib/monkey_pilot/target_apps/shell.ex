@@ -7,14 +7,17 @@ defmodule MonkeyPilot.TargetApps.Shell do
   confuse another app, because it can hold a `PORT` or a `MIX_ENV`.
   """
 
+  alias MonkeyPilot.Command
+  alias MonkeyPilot.ProcessConfig
+
   # Settings of the user's session, which no app owns.
   @kept ~w(HOME USER LOGNAME LANG TMPDIR SSH_AUTH_SOCK)
 
-  # `env -i` drops these too, but not for itself.
-  @secrets [{"SECRET_KEY_BASE", nil}, {"RELEASE_COOKIE", nil}]
-
   # What a login shell starts from, before its own setup adds more.
   @path "/usr/bin:/bin:/usr/sbin:/sbin"
+
+  # A login shell normally answers within a second, but its setup can hang.
+  @login_shell_limit_ms 10_000
 
   @doc "Finds a shell by its name, such as `fish`, or by its full path."
   @spec find(String.t()) :: {:ok, Path.t()} | :error
@@ -28,18 +31,24 @@ defmodule MonkeyPilot.TargetApps.Shell do
   # A desktop app does not get the user's own `PATH`, but their login shell does.
   #
   # The user's own session names the login shell.
-  # sobelow_skip ["CI.System"]
   defp ask_login_shell(shell) do
-    login_shell = System.get_env("SHELL")
+    login_shell = ProcessConfig.get(:login_shell, System.get_env("SHELL"))
 
     if login_shell && shell =~ ~r/\A[\w.+-]+\z/ do
       [program | arguments] = arguments(login_shell, "command -v #{shell}", :no_input)
-      {output, _status} = System.cmd(program, arguments, env: @secrets, stderr_to_stdout: true)
+      limit_ms = ProcessConfig.get(:login_shell_limit_ms, @login_shell_limit_ms)
 
-      # The shell's own setup can print something first.
-      path = output |> String.split("\n", trim: true) |> List.last("")
-      if Path.type(path) == :absolute, do: System.find_executable(path)
+      case Command.run(program, arguments, time_limit_ms: limit_ms) do
+        {:ok, output} -> last_path(output)
+        :timed_out -> nil
+      end
     end
+  end
+
+  # The shell's own setup can print something first.
+  defp last_path(output) do
+    path = output |> String.split("\n", trim: true) |> List.last("")
+    if Path.type(path) == :absolute, do: System.find_executable(path)
   end
 
   @doc """

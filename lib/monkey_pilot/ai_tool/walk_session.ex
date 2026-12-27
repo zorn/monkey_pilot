@@ -8,8 +8,8 @@ defmodule MonkeyPilot.AiTool.WalkSession do
   # target app's code either. See ADR 0004.
 
   alias MonkeyPilot.AiTool
-  alias MonkeyPilot.AiTool.Command
   alias MonkeyPilot.AiTool.McpServer
+  alias MonkeyPilot.Command
 
   @server "monkey_pilot"
 
@@ -33,10 +33,10 @@ defmodule MonkeyPilot.AiTool.WalkSession do
 
   @doc """
   Runs the session with `executable`, and stops everything it started when it ends.
-  `folders` is its `PATH`.
+  `env` is what `MonkeyPilot.Command` takes.
   """
-  @spec run(AiTool.walk(), Path.t(), [Path.t()]) :: AiTool.walk_end()
-  def run(walk, executable, folders) do
+  @spec run(AiTool.walk(), Path.t(), [{String.t(), String.t() | nil}]) :: AiTool.walk_end()
+  def run(walk, executable, env) do
     {keeper, monitor, server, folder} = prepare(walk)
     config = Path.join(folder, "mcp.json")
     write_private!(config, Jason.encode!(config(server)))
@@ -45,7 +45,7 @@ defmodule MonkeyPilot.AiTool.WalkSession do
       Command.reduce_lines(
         executable,
         arguments(walk, config),
-        [folders: folders, cd: Path.join(folder, "empty")],
+        [env: env, cd: Path.join(folder, "empty")],
         %__MODULE__{report: walk.report},
         &read/2
       )

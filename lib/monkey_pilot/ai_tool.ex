@@ -14,7 +14,7 @@ defmodule MonkeyPilot.AiTool do
   reaches the real Claude Code by accident.
   """
 
-  use Boundary, top_level?: true, deps: [MonkeyPilot.ProcessConfig]
+  use Boundary, top_level?: true, deps: [MonkeyPilot.Command, MonkeyPilot.ProcessConfig]
 
   alias MonkeyPilot.ProcessConfig
 

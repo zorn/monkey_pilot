@@ -17,12 +17,13 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | Boundary | Declared in | Exports | May depend on |
 |---|---|---|---|
 | `MonkeyPilot` | `lib/monkey_pilot.ex` | — | — |
+| `MonkeyPilot.Command` | `lib/monkey_pilot/command.ex` | — | — |
 | `MonkeyPilot.ProcessConfig` | `lib/monkey_pilot/process_config.ex` | — | — |
 | `MonkeyPilot.Repo` | `lib/monkey_pilot/repo.ex` | — | `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.DataFolder` | `lib/monkey_pilot/data_folder.ex` | — | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
-| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `Preparation`, `Release`, `SettingsSuggester`, `SettingsSuggestion`, `TargetApp` | `MonkeyPilot.AiTool`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
+| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `Preparation`, `Release`, `SettingsSuggester`, `SettingsSuggestion`, `TargetApp` | `MonkeyPilot.AiTool`, `MonkeyPilot.Command`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
 | `MonkeyPilot.TestPlans` | `lib/monkey_pilot/test_plans.ex` | `TestPlan` | `MonkeyPilot.DataFolder`, `MonkeyPilot.Repo`, `MonkeyPilot.TargetApps` |
-| `MonkeyPilot.AiTool` | `lib/monkey_pilot/ai_tool.ex` | — | `MonkeyPilot.ProcessConfig` |
+| `MonkeyPilot.AiTool` | `lib/monkey_pilot/ai_tool.ex` | — | `MonkeyPilot.Command`, `MonkeyPilot.ProcessConfig` |
 | `MonkeyPilot.Captures` | `lib/monkey_pilot/captures.ex` | — | `MonkeyPilot.DataFolder` |
 | `MonkeyPilot.Browser` | `lib/monkey_pilot/browser.ex` | `Action`, `Page` | `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `Playwright` |
 | `MonkeyPilot.TestRuns` | `lib/monkey_pilot/test_runs.ex` | `Action`, `ExpectedResult`, `Finding`, `PlanOutline`, `Step`, `TestRun` | `MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans` |
@@ -30,7 +31,7 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestRuns`, `MonkeyPilotWeb` |
 | `Storybook` | `lib/storybook.ex` | — | Not checked |
 
-`MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans`, and `MonkeyPilot.TestRuns` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
+`MonkeyPilot.AiTool`, `MonkeyPilot.Browser`, `MonkeyPilot.Captures`, `MonkeyPilot.DataFolder`, `MonkeyPilot.TargetApps`, `MonkeyPilot.TestPlans`, and `MonkeyPilot.TestRuns` are domain contexts. `MonkeyPilot.Command`, `MonkeyPilot.ProcessConfig`, and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
 
 In a test build, every module in `test/support/`, such as `MonkeyPilot.TestDataFolder`, is a top-level boundary too.
 
