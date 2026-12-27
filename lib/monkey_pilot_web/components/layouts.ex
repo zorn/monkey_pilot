@@ -35,6 +35,7 @@ defmodule MonkeyPilotWeb.Layouts do
     default: nil,
     doc: "the sidebar entry of this screen, as `Joystick.sidebar` takes it"
 
+  slot :column, doc: "a second column, between the sidebar and the content"
   slot :inner_block, required: true
 
   @spec app(Socket.assigns()) :: Rendered.t()
@@ -44,12 +45,15 @@ defmodule MonkeyPilotWeb.Layouts do
       <:sidebar>
         <Joystick.sidebar
           target_apps={@target_apps}
-          target_app_path={&~p"/target-apps/#{&1}"}
+          target_app_path={&~p"/target-apps/#{&1.id}"}
+          test_plan_path={&~p"/test-plans/#{&1.id}"}
+          new_test_plan_path={&~p"/target-apps/#{&1.id}/test-plans/new"}
           add_target_app_path={~p"/target-apps/new"}
           settings_path={~p"/settings"}
           current={@current}
         />
       </:sidebar>
+      <:column :if={@column != []}>{render_slot(@column)}</:column>
       {render_slot(@inner_block)}
     </Joystick.window>
 

@@ -22,7 +22,12 @@ defmodule MonkeyPilotWeb do
   """
 
   use Boundary,
-    deps: [MonkeyPilot.AiTool, MonkeyPilot.ProcessConfig, MonkeyPilot.TargetApps],
+    deps: [
+      MonkeyPilot.AiTool,
+      MonkeyPilot.ProcessConfig,
+      MonkeyPilot.TargetApps,
+      MonkeyPilot.TestPlans
+    ],
     exports: [Endpoint, Telemetry]
 
   @spec static_paths() :: [String.t()]
