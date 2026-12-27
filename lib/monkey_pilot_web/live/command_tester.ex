@@ -35,12 +35,12 @@ defmodule MonkeyPilotWeb.CommandTester do
   @doc "Shows the latest news about the test in the component `id`."
   @spec report(Socket.t(), String.t(), Preparation.t() | down()) :: Socket.t()
   def report(socket, id, %Preparation{} = preparation) do
-    send_update(__MODULE__, id: id, preparation: preparation)
+    _ = send_update(__MODULE__, id: id, preparation: preparation)
     socket
   end
 
   def report(socket, id, {:DOWN, monitor, :process, _pid, _reason}) do
-    send_update(__MODULE__, id: id, down: monitor)
+    _ = send_update(__MODULE__, id: id, down: monitor)
     socket
   end
 

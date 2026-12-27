@@ -42,7 +42,7 @@ defmodule MonkeyPilot.Command do
           | {:cd, Path.t()}
 
   @doc """
-  Runs `executable` and returns everything it wrote to standard output, also when it
+  Runs `executable` and returns everything it wrote to standard output, even when it
   failed, or `:timed_out`.
   """
   @spec run(Path.t(), [String.t()], [option()]) :: {:ok, String.t()} | :timed_out
@@ -86,7 +86,7 @@ defmodule MonkeyPilot.Command do
                 read_lines(port, [unfinished_next], accumulator, function)
 
               {:halt, accumulator} ->
-                stop(port)
+                _ = stop(port)
                 accumulator
             end
         end
@@ -131,7 +131,7 @@ defmodule MonkeyPilot.Command do
       {^port, {:exit_status, _status}} -> {:ok, IO.iodata_to_binary(output)}
     after
       max(deadline - System.monotonic_time(:millisecond), 0) ->
-        stop(port)
+        _ = stop(port)
         :timed_out
     end
   end
@@ -139,11 +139,12 @@ defmodule MonkeyPilot.Command do
   # Its shell notices, and stops the program with everything it started.
   defp stop(port) do
     # It raises when the program has just ended by itself.
-    try do
-      Port.close(port)
-    rescue
-      ArgumentError -> true
-    end
+    _ =
+      try do
+        Port.close(port)
+      rescue
+        ArgumentError -> true
+      end
 
     forget(port)
   end

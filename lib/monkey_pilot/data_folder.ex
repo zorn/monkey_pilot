@@ -61,7 +61,7 @@ defmodule MonkeyPilot.DataFolder do
     with {:ok, path} <- locate(),
          folder = new(path),
          {:ok, supervisor} <- start_link(folder) do
-      Application.put_env(:monkey_pilot, :data_folder, folder)
+      :ok = Application.put_env(:monkey_pilot, :data_folder, folder)
       {:ok, supervisor}
     end
   end

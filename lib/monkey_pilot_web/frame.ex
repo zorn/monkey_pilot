@@ -38,11 +38,12 @@ defmodule MonkeyPilotWeb.Frame do
           {:cont, Socket.t()}
   def on_mount(:default, _params, _session, socket) do
     # Before the list is loaded, so that no change falls between the two.
-    if connected?(socket) do
-      :ok = TargetApps.subscribe()
-      :ok = TestPlans.subscribe()
-      :ok = TestRuns.subscribe()
-    end
+    _ =
+      if connected?(socket) do
+        :ok = TargetApps.subscribe()
+        :ok = TestPlans.subscribe()
+        :ok = TestRuns.subscribe()
+      end
 
     {:cont, socket |> load() |> attach_hook(:frame, :handle_info, &handle_info/2)}
   end

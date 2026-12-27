@@ -117,17 +117,18 @@ defmodule MonkeyPilot.TargetApps do
         end
       end)
 
-    with {:ok, _target_app} <- result do
-      :ok = SettingsSuggester.discard()
-      :ok = DataFolder.broadcast(@topic, {__MODULE__, :changed})
-    end
+    _ =
+      with {:ok, _target_app} <- result do
+        :ok = SettingsSuggester.discard()
+        :ok = DataFolder.broadcast(@topic, {__MODULE__, :changed})
+      end
 
     result
   end
 
   @doc """
   Changes a target app that exists. Settings that `attrs` leaves out stay as they are,
-  also when they changed after `target_app` was loaded.
+  even when they changed after `target_app` was loaded.
 
   A new folder is checked as in `create_target_app/1`.
   """
@@ -140,16 +141,18 @@ defmodule MonkeyPilot.TargetApps do
       # Another window can remove the target app at any time.
       |> Repo.update(stale_error_field: :id)
 
-    with {:ok, _target_app} <- result, do: DataFolder.broadcast(@topic, {__MODULE__, :changed})
+    _ =
+      with {:ok, _target_app} <- result, do: DataFolder.broadcast(@topic, {__MODULE__, :changed})
+
     result
   end
 
   @doc """
-  Removes a target app with everything that MonkeyPilot keeps about it, and stops it
-  when MonkeyPilot started it. Its folder and its repo stay as they are.
+  Removes a target app with its test plans and test runs, and stops it when MonkeyPilot
+  started it. Its folder and its repo stay as they are.
 
-  A screen uses `remove_target_app/1` of `MonkeyPilot.TestRuns` instead, which also
-  deletes what its test runs captured.
+  This leaves the captures of its test runs. A screen uses `remove_target_app/1` of
+  `MonkeyPilot.TestRuns` instead, which deletes those too.
   """
   @spec remove_target_app(TargetApp.t()) :: :ok
   def remove_target_app(%TargetApp{} = target_app) do

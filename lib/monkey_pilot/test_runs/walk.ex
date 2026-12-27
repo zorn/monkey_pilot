@@ -219,7 +219,7 @@ defmodule MonkeyPilot.TestRuns.Walk do
   end
 
   defp over(state, reason) do
-    send(state.starter, {__MODULE__, reason})
+    _ = send(state.starter, {__MODULE__, reason})
     %{state | over?: true}
   end
 

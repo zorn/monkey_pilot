@@ -58,7 +58,10 @@ defmodule MonkeyPilot.TestRuns.Runner do
     finished?: false
   ]
 
-  @typedoc "What a test run needs. The process gets the saved run in the message `{ref, run}`."
+  @typedoc """
+  What a test run needs. `report_to` is the caller and a ref. The caller gets the saved
+  run in the message `{ref, run}`.
+  """
   @type options() :: %{
           folder: DataFolder.t(),
           test_plan_id: integer(),
@@ -126,7 +129,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
   defp insert(%{report_to: {caller, ref}} = options) do
     case Repo.transact(fn -> insert_run(options) end, mode: :immediate) do
       {:ok, run} ->
-        send(caller, {ref, run})
+        _ = send(caller, {ref, run})
         {:ok, %__MODULE__{run: run, target_app: options.target_app}, {:continue, :begin}}
 
       {:error, :test_plan_deleted} ->
@@ -358,7 +361,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
        do: finish(state, :stopped, %{cause: :user})
 
   defp end_preparation(state, %{result: :ready}) do
-    send(self(), :open_browser)
+    _ = send(self(), :open_browser)
     {:noreply, save_steps(state, Step.update(state.run.steps, open_browser: :now))}
   end
 
@@ -430,17 +433,17 @@ defmodule MonkeyPilot.TestRuns.Runner do
 
   # Gives up what this process holds. The persona goes first, so that it does nothing more.
   defp release(state) do
-    if state.install, do: Task.shutdown(state.install, :brutal_kill)
-    if state.session, do: Task.shutdown(state.session, :brutal_kill)
-    if state.walk, do: stop_walk(state.walk)
-    if state.browser, do: :ok = Browser.close(state.browser)
+    _ = if state.install, do: Task.shutdown(state.install, :brutal_kill)
+    _ = if state.session, do: Task.shutdown(state.session, :brutal_kill)
+    _ = if state.walk, do: stop_walk(state.walk)
+    _ = if state.browser, do: :ok = Browser.close(state.browser)
     %{state | install: nil, session: nil, walk: nil, browser: nil}
   end
 
   # It can be in the middle of an action, which would hold up a polite request.
   defp stop_walk(walk) do
     monitor = Process.monitor(walk)
-    Process.exit(walk, :kill)
+    _ = Process.exit(walk, :kill)
     receive do: ({:DOWN, ^monitor, :process, ^walk, _reason} -> :ok)
   end
 

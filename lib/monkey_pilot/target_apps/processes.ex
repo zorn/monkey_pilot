@@ -68,7 +68,7 @@ defmodule MonkeyPilot.TargetApps.Processes do
         force(known, now() + @kill_ms)
 
       true ->
-        signal("TERM", pids -- asked)
+        :ok = signal("TERM", pids -- asked)
         Process.sleep(@poll_ms)
         ask_to_stop(merge(known, family), pids ++ asked, deadline)
     end
@@ -78,7 +78,7 @@ defmodule MonkeyPilot.TargetApps.Processes do
     family = family(known, running())
 
     if family != [] and now() < deadline do
-      signal("KILL", Enum.map(family, & &1.pid))
+      :ok = signal("KILL", Enum.map(family, & &1.pid))
       Process.sleep(@poll_ms)
       force(merge(known, family), deadline)
     else
@@ -91,7 +91,10 @@ defmodule MonkeyPilot.TargetApps.Processes do
   defp signal(name, pids) do
     pids = Enum.map(pids, &Integer.to_string/1)
     # A process can end first, and then `kill` complains.
-    if pids != [], do: System.cmd("kill", ["-#{name}" | pids], env: @env, stderr_to_stdout: true)
+    _ =
+      if pids != [],
+        do: System.cmd("kill", ["-#{name}" | pids], env: @env, stderr_to_stdout: true)
+
     :ok
   end
 
