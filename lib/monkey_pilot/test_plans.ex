@@ -67,6 +67,7 @@ defmodule MonkeyPilot.TestPlans do
     test_plan
   end
 
+  @doc "Deletes a test plan."
   @spec delete_test_plan(TestPlan.t()) :: :ok
   def delete_test_plan(%TestPlan{} = test_plan) do
     _ = Repo.delete!(test_plan)
