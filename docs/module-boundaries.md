@@ -17,11 +17,17 @@ Every module belongs to exactly one boundary, chosen by its name. Each boundary 
 | Boundary | Declared in | Exports | May depend on |
 |---|---|---|---|
 | `MonkeyPilot` | `lib/monkey_pilot.ex` | — | — |
-| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | — |
-| `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilotWeb` |
+| `MonkeyPilot.ProcessConfig` | `lib/monkey_pilot/process_config.ex` | — | — |
+| `MonkeyPilot.Repo` | `lib/monkey_pilot/repo.ex` | — | `MonkeyPilot.ProcessConfig` |
+| `MonkeyPilot.DataFolder` | `lib/monkey_pilot/data_folder.ex` | — | `MonkeyPilot.ProcessConfig`, `MonkeyPilot.Repo` |
+| `MonkeyPilot.TargetApps` | `lib/monkey_pilot/target_apps.ex` | `TargetApp` | `MonkeyPilot.Repo` |
+| `MonkeyPilotWeb` | `lib/monkey_pilot_web.ex` | `Endpoint`, `Telemetry` | `MonkeyPilot.TargetApps` |
+| `MonkeyPilot.Application` | `lib/monkey_pilot/application.ex` | — | `MonkeyPilot.DataFolder`, `MonkeyPilotWeb` |
 | `Storybook` | `lib/storybook.ex` | — | Not checked |
 
-The app has no domain contexts yet, so the web layer depends on nothing.
+`MonkeyPilot.DataFolder` and `MonkeyPilot.TargetApps` are domain contexts. `MonkeyPilot.ProcessConfig` and `MonkeyPilot.Repo` are shared infrastructure that any context may depend on. The web layer never depends on `MonkeyPilot.Repo`, so a screen reaches the database only through a context.
+
+In a test build, `MonkeyPilot.TestDataFolder` and each test case in `test/support/` are top-level boundaries too.
 
 A boundary's root module is always callable by a boundary that depends on it. That module is the public API. `exports` only adds more modules to the public surface, such as the structs a context hands to its callers.
 
@@ -29,7 +35,7 @@ The root `MonkeyPilot` boundary exports nothing, and nothing depends on it. It h
 
 A boundary can depend only on a sibling, its parent, or a dependency of an ancestor, and it sees only what that boundary exports. A module left inside the root `MonkeyPilot` boundary is therefore unreachable. That is why each context is a top-level boundary, even though its name sits under `MonkeyPilot.*`.
 
-`MonkeyPilot.Application` is top-level so that it can depend on `MonkeyPilotWeb` to build the supervision tree.
+`MonkeyPilot.Application` is top-level so that it can depend on `MonkeyPilot.DataFolder` and `MonkeyPilotWeb` to build the supervision tree.
 
 `Storybook` claims the modules that Phoenix Storybook compiles from the stories in `storybook/`. They only present components in development, so their calls are not checked.
 
@@ -44,14 +50,16 @@ A boundary can depend only on a sibling, its parent, or a dependency of an ances
 
    ```elixir
    defmodule MonkeyPilot.TestPlans do
-     use Boundary, top_level?: true, deps: [], exports: [TestPlan]
+     use Boundary, top_level?: true, deps: [MonkeyPilot.Repo], exports: [TestPlan]
    end
    ```
+
+   Add `MonkeyPilot.DataFolder` to its `deps` when it sends messages between processes or keeps files.
 
 3. Add it to the `deps` of each boundary that calls it, for example in `lib/monkey_pilot_web.ex`:
 
    ```elixir
-   use Boundary, deps: [MonkeyPilot.TestPlans], exports: [Endpoint, Telemetry]
+   use Boundary, deps: [MonkeyPilot.TargetApps, MonkeyPilot.TestPlans], exports: [Endpoint, Telemetry]
    ```
 
 4. If the context needs a module from the root `MonkeyPilot` boundary, such as `MonkeyPilot.Mailer`, promote that module to a top-level leaf boundary instead of exporting it from `MonkeyPilot`.

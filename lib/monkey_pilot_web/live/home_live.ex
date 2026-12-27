@@ -11,7 +11,7 @@ defmodule MonkeyPilotWeb.HomeLive do
   @spec render(Socket.assigns()) :: Rendered.t()
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} target_apps={@target_apps}>
       <div class="flex max-w-[720px] flex-col gap-3">
         <h1>{gettext("Find the bugs before your users do")}</h1>
         <p class="text-[15.5px]">

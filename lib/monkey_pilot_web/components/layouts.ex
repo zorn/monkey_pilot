@@ -20,12 +20,16 @@ defmodule MonkeyPilotWeb.Layouts do
 
   ## Examples
 
-      <Layouts.app flash={@flash}>
+      <Layouts.app flash={@flash} target_apps={@target_apps}>
         <h1>Content</h1>
       </Layouts.app>
 
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
+
+  attr :target_apps, :list,
+    required: true,
+    doc: "the target apps, which `MonkeyPilotWeb.Frame` assigns"
 
   slot :inner_block, required: true
 
@@ -33,7 +37,7 @@ defmodule MonkeyPilotWeb.Layouts do
   def app(assigns) do
     ~H"""
     <Joystick.window>
-      <:sidebar><Joystick.sidebar /></:sidebar>
+      <:sidebar><Joystick.sidebar target_apps={@target_apps} /></:sidebar>
       {render_slot(@inner_block)}
     </Joystick.window>
 

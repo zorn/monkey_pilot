@@ -172,6 +172,16 @@ defmodule MonkeyPilot.MixProject do
       # https://hexdocs.pm/elixirkit/tauri.html and ADR 0001.
       {:elixirkit, github: "livebook-dev/elixirkit"},
 
+      # The SQLite database inside the data folder. See ADR 0005.
+      {:ecto_sql, "~> 3.15"},
+      {:ecto_sqlite3, "~> 0.27.0"},
+      # Used by itself too, to lock the data folder and to back up its database.
+      {:exqlite, "~> 0.44.0"},
+
+      # Lets a test own what is global in the running app, such as the data
+      # folder. See `MonkeyPilot.ProcessConfig`.
+      {:process_tree, "~> 0.3.0"},
+
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},
@@ -225,6 +235,13 @@ defmodule MonkeyPilot.MixProject do
     ]
   end
 
+  defp explain_migrations(_args) do
+    Mix.raise("""
+    MonkeyPilot migrates its own database when it starts, after it locks the data \
+    folder and makes a backup. Restart the app to run a new migration.\
+    """)
+  end
+
   # Aliases are shortcuts or tasks specific to the current project.
   # For example, to install project dependencies and perform other setup tasks, run:
   #
@@ -246,6 +263,7 @@ defmodule MonkeyPilot.MixProject do
         "esbuild monkey_pilot --minify",
         "phx.digest"
       ],
+      "ecto.migrate": &explain_migrations/1,
       # Mirrors every check CI runs, fastest first, except the pull request
       # title lint. The steps that call actionlint, Betterleaks, and cargo need
       # those tools installed (see the README).

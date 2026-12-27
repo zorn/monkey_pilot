@@ -4,7 +4,10 @@
 //! on it once Phoenix reports that it is ready. All UI is Phoenix LiveView. See
 //! `.claude/rules/rust-tauri.md` and `docs/adr/0001-desktop-first-tauri-shell.md`.
 
+use std::sync::{Arc, Mutex};
+
 use tauri::Manager;
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,12 +15,17 @@ pub fn run() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let app_handle = app.handle().clone();
+            let refusal = Arc::new(Mutex::new(None));
+            let received_refusal = refusal.clone();
 
             pubsub.subscribe("messages", move |msg| {
                 if let Some(port) = ready_port(msg) {
                     create_window(&app_handle, port);
+                } else if let Some(reason) = refusal_reason(msg) {
+                    *received_refusal.lock().unwrap() = Some(reason);
                 } else {
                     println!("[rust] {}", String::from_utf8_lossy(msg));
                 }
@@ -29,6 +37,17 @@ pub fn run() {
                 let mut command = elixir_command(&app_handle);
                 command.env("ELIXIRKIT_PUBSUB", pubsub.url());
                 let status = command.status().expect("failed to start Elixir");
+
+                // An app opened from the Finder has no terminal to print this in.
+                let reason = refusal.lock().unwrap().take();
+                if let Some(reason) = reason {
+                    app_handle
+                        .dialog()
+                        .message(reason)
+                        .title("MonkeyPilot can't start")
+                        .kind(MessageDialogKind::Error)
+                        .blocking_show();
+                }
 
                 app_handle.exit(status.code().unwrap_or(1));
             });
@@ -46,6 +65,12 @@ fn ready_port(msg: &[u8]) -> Option<u16> {
         .strip_prefix("ready:")?
         .parse()
         .ok()
+}
+
+/// The reason in a `refused:<reason>` message, or `None` for any other message.
+fn refusal_reason(msg: &[u8]) -> Option<String> {
+    let reason = std::str::from_utf8(msg).ok()?.strip_prefix("refused:")?;
+    Some(reason.to_owned())
 }
 
 fn create_window(app_handle: &tauri::AppHandle, port: u16) {
@@ -99,6 +124,15 @@ mod tests {
     fn other_messages_are_not_ready() {
         assert_eq!(ready_port(b"hello"), None);
         assert_eq!(ready_port(b"already:14123"), None);
+    }
+
+    #[test]
+    fn the_refused_message_carries_the_reason() {
+        assert_eq!(
+            refusal_reason("refused:In use: “data”".as_bytes()),
+            Some("In use: “data”".to_owned())
+        );
+        assert_eq!(refusal_reason(b"ready:14123"), None);
     }
 
     #[test]

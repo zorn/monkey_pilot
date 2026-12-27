@@ -1,0 +1,69 @@
+defmodule MonkeyPilot.TestDataFolder do
+  @moduledoc """
+  Gives each test a data folder of its own, with a real SQLite database.
+
+  Migrating a database for every test would be slow, so `create_template!/0`
+  migrates one for the whole test run, and `open/1` writes a copy of it into each
+  test's `:tmp_dir`. ExUnit empties that folder before the test and leaves it
+  afterward, so the database of a failed test is there to read.
+
+  Use it through `MonkeyPilot.DataCase`, `MonkeyPilotWeb.ConnCase`, or
+  `MonkeyPilotWeb.FeatureCase`.
+  """
+
+  use Boundary, top_level?: true, deps: [MonkeyPilot.DataFolder, MonkeyPilot.Repo]
+
+  alias MonkeyPilot.DataFolder
+  alias MonkeyPilot.Repo
+
+  @doc "Migrates the template database. `test_helper.exs` calls it once."
+  @spec create_template!() :: :ok
+  def create_template! do
+    # In a process of its own, so that no test finds the template's data folder
+    # by looking through the processes above it.
+    template = Task.await(Task.async(&migrate_template!/0), :infinity)
+    :persistent_term.put(__MODULE__, template)
+  end
+
+  defp migrate_template! do
+    path = Path.join(System.tmp_dir!(), "monkey_pilot_template_#{System.pid()}")
+    # In case a killed test run left one behind under the same process id.
+    _ = File.rm_rf!(path)
+    folder = DataFolder.new(path)
+    {:ok, supervisor} = DataFolder.start_link(folder)
+    :ok = DataFolder.adopt(folder)
+
+    # Moves everything out of the write-ahead log and into the one file.
+    %{rows: [[0, _, _]]} = Repo.query!("PRAGMA wal_checkpoint(TRUNCATE)")
+    :ok = Supervisor.stop(supervisor)
+
+    template = File.read!(database(path))
+    _ = File.rm_rf!(path)
+    template
+  end
+
+  @doc """
+  A setup callback that opens the test's own data folder, `tmp_dir/data`, and
+  returns it as `:data_folder`.
+  """
+  @spec open(%{tmp_dir: Path.t()}) :: %{data_folder: DataFolder.t()}
+  def open(%{tmp_dir: tmp_dir}) do
+    path = Path.join(tmp_dir, "data")
+    File.mkdir_p!(path)
+    File.write!(database(path), :persistent_term.get(__MODULE__))
+
+    folder = DataFolder.new(path, repo: unique_repo())
+    _ = ExUnit.Callbacks.start_supervised!({DataFolder, folder})
+    :ok = DataFolder.adopt(folder)
+
+    %{data_folder: folder}
+  end
+
+  @doc "A name for the database process of one more data folder."
+  @spec unique_repo() :: atom()
+  # An atom is never freed, but a test run makes only a few hundred of these.
+  # credo:disable-for-next-line Credo.Check.Warning.UnsafeToAtom
+  def unique_repo, do: Module.concat(Repo, "Test#{System.unique_integer([:positive])}")
+
+  defp database(path), do: Path.join(path, "monkey_pilot.db")
+end

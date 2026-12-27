@@ -13,9 +13,10 @@ MonkeyPilot uses [Tauri v2](https://tauri.app/) to package the Phoenix LiveView 
 2. Rust starts the Elixir process (see dev and release below) and passes the PubSub URL in the `ELIXIRKIT_PUBSUB` environment variable.
 3. Once the endpoint is up, `MonkeyPilot.Application` sends `"ready:<port>"`, with the port Phoenix listens on, on the `"messages"` PubSub channel.
 4. Rust responds with `create_window()`, which opens the `main` WebView window on `http://127.0.0.1:<port>`. Only `config/runtime.exs` decides the port. The shell never works it out itself. A worktree on another port therefore opens its own app.
-5. When the shell exits, `ElixirKit.PubSub`'s `on_exit` stops the Elixir app with it.
+5. When the app can't use its data folder, it sends `"refused:<reason>"` instead and stops. Rust then shows the reason in a native dialog and exits.
+6. When the shell exits, `ElixirKit.PubSub`'s `on_exit` stops the Elixir app with it.
 
-The UI is entirely Phoenix LiveView. Tauri adds nothing but the native window.
+The UI is entirely Phoenix LiveView. Tauri adds nothing but the native window and that dialog.
 
 ## ElixirKit
 
@@ -40,6 +41,8 @@ Do not add another channel, such as Tauri commands or a custom socket, without a
   The release gets `PHX_SERVER=true`, `PHX_HOST=127.0.0.1`, and a placeholder `SECRET_KEY_BASE`.
 
 `tauri.conf.json` bundles `target/rel` as a resource, and the Tauri build script fails when that folder is missing. `beforeDevCommand` creates it for `cargo tauri dev`. Before a plain `cargo` command, such as `cargo clippy`, run `mkdir -p tauri/target/rel` once.
+
+Every release build counts as a development build for now, because nothing sets the `:official_release` config yet. It keeps its data in `MonkeyPilot Dev`. Never set that config to try out a build, because it opens the installed app's real data. See [ADR 0006](../../docs/adr/0006-real-data-needs-a-release.md).
 
 ## Rust guidelines
 

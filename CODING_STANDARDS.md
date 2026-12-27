@@ -24,6 +24,12 @@ The list starts small on purpose. It grows from conventions the code actually fo
 
 - **Phoenix v1.8 conventions**, such as the `<Layouts.app flash={@flash} ...>` wrapper and the `<.icon>` component, are in [`AGENTS.md`](AGENTS.md), with the Phoenix usage rules it links.
 
+## Data
+
+- **Add a migration with `mix ecto.gen.migration <name>`, and restart the app to run it.** MonkeyPilot migrates its own database when it starts, after it locks the data folder and makes a backup. `mix ecto.migrate` refuses to run, because it would skip both.
+
+- **Everything global belongs to a data folder.** That covers the database, files, limits, and PubSub topics. Send messages with `subscribe/1` and `broadcast/2` in `MonkeyPilot.DataFolder`, never with `Phoenix.PubSub`. A long-lived process is given its data folder when it starts, as that module's docs show.
+
 ## Visual language
 
 - **The look of the app** has its rules in [`docs/visual-language/README.md`](docs/visual-language/README.md) and its exact values in `look.css` beside it. Read the README before you build or change UI.
@@ -49,6 +55,8 @@ Joystick is the component library in `lib/monkey_pilot_web/joystick/`. Phoenix S
 ## Testing
 
 - **Every test module runs `async: true`.** A synchronous test module holds up the suite, because ExUnit runs those one at a time after the asynchronous ones finish. Credo's `Refactor.PassAsyncInTestCases` check requires the option.
+
+- **Each test has its own data folder.** Use `MonkeyPilotWeb.FeatureCase` to drive the screens, which suits most tests, `MonkeyPilotWeb.ConnCase` for a bare request, and `MonkeyPilot.DataCase` for a context's API. Each test gets a real, migrated SQLite database, so there is no Ecto sandbox. To swap another global setting, such as a fake, read it with `MonkeyPilot.ProcessConfig` and `put/2` the fake in the test.
 
 - **Test observable behavior through the narrowest public surface.** Prefer a context's public API over its internal modules. Those tests survive refactors.
 

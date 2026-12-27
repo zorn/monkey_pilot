@@ -13,6 +13,15 @@ defmodule Storybook.Composites.Sidebar do
         attributes: %{add_target_app_path: "/", settings_path: "/"}
       },
       %Variation{
+        id: :target_apps,
+        description: "Two target apps, before they have a screen",
+        attributes: %{
+          target_apps: [%{name: "Flick"}, %{name: "Remember the Bananas"}],
+          add_target_app_path: "/",
+          settings_path: "/"
+        }
+      },
+      %Variation{
         id: :current,
         description: "On the Settings screen",
         attributes: %{add_target_app_path: "/", settings_path: "/", current: :settings}
