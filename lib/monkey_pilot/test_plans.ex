@@ -64,19 +64,23 @@ defmodule MonkeyPilot.TestPlans do
   end
 
   @doc """
-  Saves a new text for a test plan. Any text will do, even an empty one. It returns
-  `:error` when the test plan is gone, because another window can delete it any time.
+  Saves a new text for a test plan. Any text will do, even an empty one.
+
+  It replaces only the text that `test_plan` has. It returns `:error` when another window
+  saved a different one since, or deleted the test plan.
   """
   @spec update_text(TestPlan.t(), String.t()) :: {:ok, TestPlan.t()} | :error
-  def update_text(%TestPlan{} = test_plan, text) do
-    changeset = Ecto.Changeset.change(test_plan, text: text)
+  def update_text(%TestPlan{id: id, text: loaded}, text) do
+    # The condition is part of the write, so no other save fits in between.
+    query =
+      from plan in TestPlan, where: plan.id == ^id and plan.text in ^[loaded, text], select: plan
 
-    case Repo.update(changeset, stale_error_field: :id) do
-      {:ok, test_plan} ->
+    case Repo.update_all(query, set: [text: text, updated_at: DateTime.utc_now(:second)]) do
+      {1, [test_plan]} ->
         :ok = broadcast()
         {:ok, test_plan}
 
-      {:error, _changeset} ->
+      {0, []} ->
         :error
     end
   end

@@ -37,7 +37,6 @@ defmodule MonkeyPilotWeb.Joystick do
   defdelegate dialog(assigns), to: Elements.Dialog
   defdelegate field(assigns), to: Elements.Field
   defdelegate flash(assigns), to: Elements.Flash
-  defdelegate markdown_editor(assigns), to: Elements.MarkdownEditor
   defdelegate message(assigns), to: Elements.Message
   defdelegate note(assigns), to: Elements.Note
   defdelegate option(assigns), to: Elements.Option
@@ -51,6 +50,7 @@ defmodule MonkeyPilotWeb.Joystick do
   defdelegate preparation_steps(assigns), to: Composites.PreparationSteps
   defdelegate sidebar(assigns), to: Composites.Sidebar
   defdelegate target_app_fields(assigns), to: Composites.TargetAppFields
+  defdelegate test_plan_editor(assigns), to: Composites.TestPlanEditor
   defdelegate walk_progress(assigns), to: Composites.WalkProgress
   defdelegate window(assigns), to: Layouts.Window
 end
