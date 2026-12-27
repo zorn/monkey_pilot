@@ -63,6 +63,7 @@ defmodule MonkeyPilot.TestDataFolder do
     # Temporary, so that a test can crash it and look at what is left.
     lifecycle = Supervisor.child_spec({TargetApps, [folder]}, restart: :temporary)
     lifecycle = ExUnit.Callbacks.start_supervised!(lifecycle)
+    _ = ExUnit.Callbacks.start_supervised!({TargetApps.SettingsSuggester, [folder]})
     %{data_folder: folder, lifecycle: lifecycle}
   end
 

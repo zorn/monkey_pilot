@@ -10,12 +10,23 @@ defmodule MonkeyPilot.TargetApps do
   `prepare/1` brings a target app to its starting state, and leaves it running. A
   process of this module's `child_spec/1` does the work, and needs a data folder. It
   stops the target app when it ends, so quitting MonkeyPilot stops it too.
+
+  ## Suggesting settings
+
+  `suggest_settings/1` has the AI tool read the repo of a new target app, and puts what
+  it suggests in the draft. `MonkeyPilot.TargetApps.SettingsSuggester` does the work, and
+  needs a data folder too.
   """
 
   use Boundary,
     top_level?: true,
-    deps: [MonkeyPilot.DataFolder, MonkeyPilot.ProcessConfig, MonkeyPilot.Repo],
-    exports: [Preparation, TargetApp]
+    deps: [
+      MonkeyPilot.AiTool,
+      MonkeyPilot.DataFolder,
+      MonkeyPilot.ProcessConfig,
+      MonkeyPilot.Repo
+    ],
+    exports: [Preparation, SettingsSuggester, SettingsSuggestion, TargetApp]
 
   import Ecto.Query
 
@@ -27,10 +38,11 @@ defmodule MonkeyPilot.TargetApps do
   alias MonkeyPilot.TargetApps.Lifecycle
   alias MonkeyPilot.TargetApps.LocalURL
   alias MonkeyPilot.TargetApps.Preparation
+  alias MonkeyPilot.TargetApps.SettingsSuggester
+  alias MonkeyPilot.TargetApps.SettingsSuggestion
   alias MonkeyPilot.TargetApps.TargetApp
 
   @topic "target_apps"
-  @draft_id 1
 
   @doc """
   The process that starts and stops target apps, for a supervisor. The argument is a
@@ -81,7 +93,11 @@ defmodule MonkeyPilot.TargetApps do
         end
       end)
 
-    with {:ok, _target_app} <- result, do: DataFolder.broadcast(@topic, {__MODULE__, :changed})
+    with {:ok, _target_app} <- result do
+      :ok = SettingsSuggester.discard()
+      :ok = DataFolder.broadcast(@topic, {__MODULE__, :changed})
+    end
+
     result
   end
 
@@ -152,23 +168,58 @@ defmodule MonkeyPilot.TargetApps do
     Enum.filter([:shell, :start_command, :reset_command], &is_nil(Map.fetch!(target_app, &1)))
   end
 
-  @doc "Returns what the user filled in for a new target app so far, or `nil`."
-  @spec get_draft() :: %{String.t() => String.t()} | nil
+  @doc """
+  Returns the half-filled form for a new target app: its values in `:attrs`, and in
+  `:suggestion` what came of `suggest_settings/1`. That is `:reading` while the AI tool
+  reads the repo, and `nil` when it did not for this folder.
+  """
+  @spec get_draft() :: %{
+          attrs: Draft.attrs(),
+          suggestion: :reading | SettingsSuggestion.t() | nil
+        }
   def get_draft do
-    with %Draft{attrs: attrs} <- Repo.get(Draft, @draft_id), do: attrs
+    # In this order. A suggestion that arrives in between is then in the draft.
+    reading? = SettingsSuggester.reading?()
+    draft = Draft.get()
+    %{attrs: draft.attrs, suggestion: draft.suggestion || if(reading?, do: :reading)}
   end
 
-  @doc "Keeps the form for a new target app as it is, mistakes included."
-  @spec save_draft(%{String.t() => String.t()}) :: :ok
-  def save_draft(attrs) do
-    _ =
-      Repo.insert!(%Draft{id: @draft_id, attrs: attrs},
-        on_conflict: {:replace, [:attrs, :updated_at]},
-        conflict_target: :id
-      )
+  @doc """
+  Keeps changes to the form for a new target app, mistakes included, and returns all of
+  its values. Fields that `changes` leaves out stay as they are.
 
-    :ok
+  Another folder takes back what the AI tool suggested for the earlier one, and stops it
+  when it still reads that one.
+  """
+  @spec change_draft(Draft.attrs()) :: Draft.attrs()
+  def change_draft(changes) do
+    earlier = Draft.get().attrs["folder"]
+    draft = Draft.update(&Draft.change(&1, changes))
+    if draft.attrs["folder"] != earlier, do: SettingsSuggester.discard()
+    draft.attrs
   end
+
+  @doc """
+  Has the AI tool read the repo in the draft's folder and suggest the settings that are
+  still empty. The AI tool must be ready, so check that first.
+
+  It does nothing when it already did this for the folder, or when no setting is empty.
+  Pass `again: true` to ask once more. A suggestion fills only empty fields, and nobody
+  has to wait for it. `subscribe_to_draft/0` says when it is there.
+  """
+  @spec suggest_settings(again: boolean()) :: :ok
+  def suggest_settings(options \\ [again: false]), do: SettingsSuggester.suggest(options)
+
+  @doc "Stops the AI tool while it reads the repo for `suggest_settings/1`."
+  @spec stop_suggesting_settings() :: :ok
+  defdelegate stop_suggesting_settings, to: SettingsSuggester, as: :stop
+
+  @doc """
+  Sends the caller the message `{MonkeyPilot.TargetApps, :draft_changed}` whenever the AI
+  tool starts or stops working on the draft. What the user types is not announced.
+  """
+  @spec subscribe_to_draft() :: :ok
+  defdelegate subscribe_to_draft, to: SettingsSuggester, as: :subscribe
 
   @doc """
   Stops the target app that runs now, then resets and starts `target_app`, which has

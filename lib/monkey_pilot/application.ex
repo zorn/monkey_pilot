@@ -58,7 +58,8 @@ defmodule MonkeyPilot.Application do
       [
         %{id: DataFolder, type: :supervisor, start: {__MODULE__, :open_data_folder, []}},
         # Stops what an earlier session left running.
-        {TargetApps, []}
+        {TargetApps, []},
+        {TargetApps.SettingsSuggester, []}
       ]
     else
       []
