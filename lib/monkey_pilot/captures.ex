@@ -38,12 +38,14 @@ defmodule MonkeyPilot.Captures do
     path = Enum.join([@folder, owner, name], "/")
 
     with {:ok, file} <- file(path),
+         :ok <- check_no_link(Path.dirname(file)),
          :ok <- File.mkdir_p(Path.dirname(file)),
          :ok <- File.write(file, contents, [:exclusive]) do
       {:ok, path}
     else
       :error -> {:error, "#{inspect(path)} is not a name for a capture."}
       {:error, :eexist} -> {:error, "The capture #{path} already exists."}
+      {:error, :link} -> {:error, "Can't save #{path}, because a folder in that path is a link."}
       {:error, reason} -> {:error, "Can't save #{path}: #{:file.format_error(reason)}."}
     end
   end
@@ -62,6 +64,7 @@ defmodule MonkeyPilot.Captures do
 
   defp locate(path) do
     with {:ok, file} <- file(path),
+         :ok <- check_no_link(Path.dirname(file)),
          true <- type(Path.dirname(file)) == :directory and type(file) == :regular do
       {:ok, file}
     else
@@ -73,10 +76,13 @@ defmodule MonkeyPilot.Captures do
   @spec delete(owner()) :: :ok | {:error, String.t()}
   # sobelow_skip ["Traversal.FileModule"]
   def delete(owner) do
+    # A link in place of the owner's own folder is deleted, and not what it leads to.
     with {:ok, folder} <- owner_folder(owner),
+         :ok <- check_no_link(Path.dirname(folder)),
          {:ok, _files} <- File.rm_rf(folder) do
       :ok
     else
+      {:error, :link} -> {:error, "Can't delete #{owner}, because the captures folder is a link."}
       :error -> {:error, "#{inspect(owner)} is not an owner of captures."}
       {:error, reason, file} -> {:error, "Can't delete #{file}: #{:file.format_error(reason)}."}
     end
@@ -96,6 +102,15 @@ defmodule MonkeyPilot.Captures do
     if owner =~ @owner,
       do: {:ok, Path.join([DataFolder.current().path, @folder, owner])},
       else: :error
+  end
+
+  # The data folder itself may be a link, because the user chose it.
+  defp check_no_link(folder) do
+    cond do
+      folder == DataFolder.current().path -> :ok
+      type(folder) == :symlink -> {:error, :link}
+      true -> check_no_link(Path.dirname(folder))
+    end
   end
 
   # `lstat` describes a link itself, not what it leads to.

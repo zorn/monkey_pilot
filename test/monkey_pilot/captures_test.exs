@@ -74,6 +74,33 @@ defmodule MonkeyPilot.CapturesTest do
     assert {:ok, "1"} = Captures.read(kept)
   end
 
+  test "a link in place of an owner's folder is never followed", ~M{data_folder, tmp_dir} do
+    elsewhere = Path.join(tmp_dir, "elsewhere")
+    File.mkdir!(elsewhere)
+    File.write!(Path.join(elsewhere, "001.png"), "x")
+    File.mkdir!(Path.join(data_folder.path, "captures"))
+    File.ln_s!(elsewhere, Path.join(data_folder.path, "captures/12"))
+
+    assert {:error, message} = Captures.save("12", "002.png", "x")
+    assert message =~ "link"
+    assert Captures.read("captures/12/001.png") == :error
+    assert Captures.delete("12") == :ok
+    assert File.ls!(elsewhere) == ["001.png"]
+  end
+
+  test "a link in place of the captures folder is never followed", ~M{data_folder, tmp_dir} do
+    elsewhere = Path.join(tmp_dir, "elsewhere")
+    File.mkdir_p!(Path.join(elsewhere, "12"))
+    File.write!(Path.join(elsewhere, "12/001.png"), "x")
+    File.ln_s!(elsewhere, Path.join(data_folder.path, "captures"))
+
+    assert {:error, message} = Captures.save("12", "002.png", "x")
+    assert message =~ "link"
+    assert Captures.read("captures/12/001.png") == :error
+    assert {:error, _message} = Captures.delete("12")
+    assert File.ls!(Path.join(elsewhere, "12")) == ["001.png"]
+  end
+
   test "a bad owner deletes nothing", ~M{data_folder} do
     {:ok, kept} = Captures.save("12", "001.png", "x")
 
