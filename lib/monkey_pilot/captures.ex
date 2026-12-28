@@ -25,7 +25,7 @@ defmodule MonkeyPilot.Captures do
   @typedoc "Whose captures these are: the `capture_owner` of a test run."
   @type owner() :: String.t()
 
-  @typedoc "A path relative to the data folder, such as `captures/12/001-before.png`."
+  @typedoc "A path relative to the data folder, such as `captures/<owner>/001-before.png`."
   @type path() :: String.t()
 
   @doc """

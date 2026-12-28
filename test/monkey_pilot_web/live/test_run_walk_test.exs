@@ -3,6 +3,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
 
   alias MonkeyPilot.Browser.Page
   alias MonkeyPilot.Captures
+  alias MonkeyPilot.DataFolder
   alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.FakeBrowser
   alias MonkeyPilot.ProcessConfig
@@ -134,6 +135,33 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     :ok = TestRuns.delete_test_plan(test_plan)
     assert Captures.read("captures/#{again.capture_owner}/001-before.png") == :error
     assert Captures.read("captures/#{earlier}/kept.png") == {:ok, "from the earlier run"}
+  end
+
+  # So that the next launch deletes them if MonkeyPilot crashes now.
+  test "the captures of a deleted run stay listed while its browser can still add one",
+       ~M{conn, test_plan} do
+    test = self()
+
+    pause = fn _call ->
+      send(test, {:paused, self()})
+      receive do: (:go_on -> :ok)
+    end
+
+    run(conn, test_plan, [pause, {:model, "claude-sonnet-5-6"}, pause])
+    assert_receive {:paused, session}, 15_000
+    [%{capture_owner: owner} = run] = Repo.all(TestRun)
+    Repo.delete!(run)
+    send(session, :go_on)
+    assert_receive {:paused, ^session}, 15_000
+    # The runner has handled what came before this.
+    folder = DataFolder.current()
+    _ = folder |> DataFolder.via(TestRuns.Runner) |> :sys.get_state()
+
+    assert %{rows: [[^owner]]} = Repo.query!("SELECT owner FROM deleted_captures")
+
+    :ok = TestRuns.delete_test_plan(test_plan)
+    assert %{rows: []} = Repo.query!("SELECT owner FROM deleted_captures")
+    assert Captures.read("captures/#{owner}/001-before.png") == :error
   end
 
   test "a bug has the screenshots of the view that shows it, even when it is reported late",

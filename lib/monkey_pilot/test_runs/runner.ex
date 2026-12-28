@@ -460,9 +460,10 @@ defmodule MonkeyPilot.TestRuns.Runner do
         :ok = TestRuns.broadcast()
         %{state | run: run}
 
-      # It was deleted. `stop_if_deleted/0` is about to come, unless this was the end.
+      # It was deleted. `stop_if_deleted/0` is about to come, unless this was the end. An
+      # open browser can still save a capture, so they stay listed as deleted until then.
       {:error, _changeset} ->
-        :ok = TestRuns.delete_captures([state.run.capture_owner])
+        _ = if !state.browser, do: :ok = TestRuns.delete_captures([state.run.capture_owner])
         state
     end
   end
