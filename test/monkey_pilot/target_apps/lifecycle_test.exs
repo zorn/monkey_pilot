@@ -78,12 +78,21 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
 
       report = stand_in |> target_app(%{"reset_command" => "pwd; env; exit 1"}) |> prepare()
 
-      names = ~r/^([A-Z_]+)=/m |> Regex.scan(report.output) |> Enum.map(&List.last/1)
+      # What the computer's own setup sets in every login shell, which differs on Linux.
+      only_home = for {name, value} <- System.get_env(), do: {name, if(name == "HOME", do: value)}
+      {setup, 0} = System.cmd("/bin/sh", ["-l", "-c", "env"], env: only_home)
+
+      names = variable_names(report.output)
       assert report.output =~ stand_in.folder
       assert "HOME" in names
-      assert names -- ~w(HOME USER LOGNAME LANG TMPDIR SSH_AUTH_SOCK PATH SHELL TERM
+
+      assert (names -- variable_names(setup)) --
+               ~w(HOME USER LOGNAME LANG TMPDIR SSH_AUTH_SOCK PATH SHELL TERM
                          PWD OLDPWD SHLVL _ __CF_USER_TEXT_ENCODING) == []
     end
+
+    defp variable_names(output),
+      do: ~r/^([A-Za-z_]+)=/m |> Regex.scan(output) |> Enum.map(&List.last/1)
 
     test "run through the chosen shell", ~M{stand_in} do
       command = ~S(echo "version: ${BASH_VERSION:-none}"; exit 1)
