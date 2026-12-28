@@ -57,13 +57,16 @@ defmodule MonkeyPilot.TargetApps.Shell do
   defp limit_ms, do: ProcessConfig.get(:login_shell_limit_ms, @login_shell_limit_ms)
 
   @doc """
-  Returns the `PATH` that `shell` has in a terminal, or `nil` when it does not say so in
-  time.
+  Returns the `PATH` that `shell` has in a terminal that is open in `folder`, because some
+  tools choose their version by the folder. It returns `nil` when the shell does not say so
+  in time, and for a shell that MonkeyPilot can't set a `PATH` in, such as `tcsh`.
   """
-  @spec terminal_path(Path.t()) :: String.t() | nil
-  def terminal_path(shell) do
+  @spec terminal_path(Path.t(), Path.t()) :: String.t() | nil
+  def terminal_path(shell, folder) do
+    options = [cd: folder, time_limit_ms: limit_ms()]
+
     with true <- Path.basename(shell) in @exporting,
-         {:ok, path} <- Command.terminal_path(program(shell), time_limit_ms: limit_ms()) do
+         {:ok, path} <- Command.terminal_path(program(shell), options) do
       path
     else
       _unknown -> nil
@@ -72,7 +75,7 @@ defmodule MonkeyPilot.TargetApps.Shell do
 
   @doc """
   Starts `command` in `folder`, and returns its port. The port sends its output and
-  its exit status to the caller. `path` is what `terminal_path/1` returned.
+  its exit status to the caller. `path` is what `terminal_path/2` returned.
 
   The shell itself is not interactive, because an interactive one can move a program out
   of the process group that MonkeyPilot stops.
@@ -112,7 +115,7 @@ defmodule MonkeyPilot.TargetApps.Shell do
     ["/bin/sh", "-c", ~S(exec "$@" </dev/null), "sh" | arguments(shell, command, :open_input)]
   end
 
-  defp program(shell), do: ["/usr/bin/env", "-i"] ++ environment(shell) ++ [shell]
+  defp program(shell), do: Enum.concat([["/usr/bin/env", "-i"], environment(shell), [shell]])
 
   defp environment(shell) do
     kept = for name <- @kept, value = System.get_env(name), do: "#{name}=#{value}"

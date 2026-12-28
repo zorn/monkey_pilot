@@ -1,6 +1,6 @@
 # Check a Real Walk
 
-The tests use a fake AI tool, so they can't tell whether a real walk still works. This check runs MonkeyPilot with your own Claude Code against a scratch copy of [Flick](https://github.com/zorn/flick) that has a planted bug. Do it after a change to `MonkeyPilot.TestRuns.QaTester`, `MonkeyPilot.TestRuns.Tools`, or `MonkeyPilot.AiTool`, and before a release.
+The tests use a fake AI tool, so they can't tell whether a real walk still works. This check runs MonkeyPilot with your own Claude Code against a scratch copy of [Flick](https://github.com/zorn/flick) that has a planted bug. Do it after a change to `MonkeyPilot.TestRuns.QaTester`, `MonkeyPilot.TestRuns.Tools`, `MonkeyPilot.AiTool`, or `MonkeyPilot.Command`, and before a release.
 
 A walk of the plan below takes about a minute and $0.30 of Claude usage. MonkeyPilot stops any walk at 10 minutes or $5.
 

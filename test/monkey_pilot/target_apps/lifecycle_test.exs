@@ -112,6 +112,37 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
       assert StandInApp.read_page(stand_in.port) == {:ok, "from the tool"}
     end
 
+    test "get the tools that the shell's setup chooses for the target app's folder",
+         ~M{stand_in, tmp_dir} do
+      tools = Path.join(stand_in.folder, "tools")
+      File.mkdir!(tools)
+      executable!(Path.join(tools, "reset-tool"), "printf 'from the folder' > data")
+      setup = ~S([ -d "$PWD/tools" ] && PATH="$PWD/tools:$PATH"; export PATH)
+      shell = shell_with_setup!(tmp_dir, setup)
+
+      report =
+        stand_in
+        |> target_app(%{"shell" => shell, "reset_command" => "reset-tool"})
+        |> prepare()
+
+      assert report.result == :ready
+      assert StandInApp.read_page(stand_in.port) == {:ok, "from the folder"}
+    end
+
+    test "can be stopped at once while that setup hangs, and nothing of it is left",
+         ~M{stand_in, tmp_dir} do
+      pids = Path.join(tmp_dir, "pids")
+      shell = shell_with_setup!(tmp_dir, "sleep 60 & echo $$ $! >> '#{pids}'; wait")
+      {:ok, preparation} = TargetApps.prepare(target_app(stand_in, %{"shell" => shell}))
+      StandInApp.wait_until(fn -> File.exists?(pids) and File.read!(pids) =~ "\n" end)
+
+      :ok = TargetApps.stop_preparing(preparation)
+
+      # Far less than the 10 seconds that the shell would get.
+      assert_receive {TargetApps, %Preparation{result: :stopped}}, 2_000
+      StandInApp.wait_until(fn -> StandInApp.running(tmp_dir) == [] end)
+    end
+
     test "run without that setup when it hangs, and nothing of it is left",
          ~M{stand_in, tmp_dir} do
       pids = Path.join(tmp_dir, "pids")

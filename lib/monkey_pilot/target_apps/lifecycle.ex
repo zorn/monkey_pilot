@@ -48,6 +48,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
             preparation: nil,
             shell: nil,
             path: nil,
+            checking: nil,
             after_start: nil,
             start_limit_ms: nil,
             stop_grace_ms: @stop_grace_ms,
@@ -154,16 +155,36 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   # Each step is a message, so that a request to stop gets in between.
   @impl GenServer
   def handle_info({:check, id}, %{preparation: %{id: id}} = state) do
-    case check_target_app(state, state.preparation.target_app) do
-      {:ok, shell} ->
-        state = begin(%{state | shell: shell, path: Shell.terminal_path(shell)}, :stop)
-        state = stop_processes(state)
-        _ = send(self(), {:reset, id})
+    target_app = state.preparation.target_app
+    running = Map.take(state, [:processes, :target_app])
+
+    # In a process of its own, because the setup of a shell can hang.
+    checking =
+      Task.async(fn ->
+        with {:ok, shell} <- check_target_app(running, target_app),
+             do: {:ok, shell, Shell.terminal_path(shell, target_app.folder)}
+      end)
+
+    {:noreply, %{state | checking: checking}}
+  end
+
+  def handle_info({ref, result}, %{checking: %Task{ref: ref}} = state) do
+    _ = Process.demonitor(ref, [:flush])
+    state = %{state | checking: nil}
+
+    case result do
+      {:ok, shell, path} ->
+        state = stop_processes(begin(%{state | shell: shell, path: path}, :stop))
+        _ = send(self(), {:reset, state.preparation.id})
         {:noreply, state}
 
       {:error, failure} ->
         {:noreply, finish(state, {:failed, failure})}
     end
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, reason}, %{checking: %Task{ref: ref}} = state) do
+    {:stop, reason, state}
   end
 
   def handle_info({:reset, id}, %{preparation: %{id: id}} = state) do
@@ -290,7 +311,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   defp begin(state, step), do: report(state, Preparation.begin(state.preparation, step))
 
   defp finish(state, result) do
-    _ = if state.answer, do: Task.shutdown(state.answer, :brutal_kill)
+    for %Task{} = task <- [state.checking, state.answer], do: Task.shutdown(task, :brutal_kill)
     _ = Process.demonitor(state.monitor, [:flush])
 
     preparation = Preparation.finish(state.preparation, result)
@@ -310,7 +331,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
     # Last, so that everything is stopped when the caller hears that it ended.
     _ = report(state, preparation)
-    %{state | preparation: nil, caller: nil, monitor: nil, answer: nil}
+    %{state | preparation: nil, caller: nil, monitor: nil, checking: nil, answer: nil}
   end
 
   defp report(state, preparation) do
