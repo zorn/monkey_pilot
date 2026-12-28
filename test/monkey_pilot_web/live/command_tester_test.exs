@@ -2,6 +2,7 @@ defmodule MonkeyPilotWeb.CommandTesterTest do
   use MonkeyPilotWeb.FeatureCase, async: true
 
   alias MonkeyPilot.FakeAiTool
+  alias MonkeyPilot.GitRepo
   alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.StandInApp
   alias MonkeyPilot.TargetApps
@@ -67,6 +68,84 @@ defmodule MonkeyPilotWeb.CommandTesterTest do
     |> click_button("Test commands")
     |> click_button("Reset and test")
     |> assert_has("h2", [text: "The commands work"] ++ @wait)
+  end
+
+  describe "when the settings change while it asks" do
+    @changed "The settings changed, so nothing ran"
+
+    test "closes the question, says why, and asks about the new ones next",
+         ~M{conn, stand_in, tmp_dir} do
+      session = conn |> fill_in_form(stand_in) |> click_button("Test commands")
+
+      conn
+      |> visit(~p"/target-apps/new")
+      |> click_button("Choose another folder")
+      |> fill_in("Folder", with: GitRepo.create!(Path.join(tmp_dir, "ballots")))
+      |> click_button("Use this folder")
+
+      session
+      |> assert_question_closed()
+      |> click_button("Test commands")
+      |> refute_has("h2", text: @changed)
+      |> assert_has("[role=alertdialog] h2", text: "This erases the local data of ballots")
+
+      assert data(stand_in) == "old"
+    end
+
+    test "closes the question when the target app was created in another window",
+         ~M{conn, stand_in} do
+      session = conn |> fill_in_form(stand_in) |> click_button("Test commands")
+
+      conn
+      |> visit(~p"/target-apps/new")
+      |> click_button("Create target app")
+      |> assert_has("h1", text: "New test plan")
+
+      session
+      |> assert_question_closed()
+      |> assert_has("b", text: "No folder picked")
+
+      assert data(stand_in) == "old"
+    end
+
+    test "closes the question of a target app that exists too", ~M{conn, stand_in} do
+      {:ok, target_app} = TargetApps.create_target_app(stand_in.attrs)
+      session = conn |> visit(~p"/target-apps/#{target_app}") |> click_button("Test commands")
+
+      conn
+      |> visit(~p"/target-apps/#{target_app}")
+      |> fill_in("Reset command", with: "echo Other > data")
+
+      assert_question_closed(session)
+      assert data(stand_in) == "old"
+    end
+
+    test "keeps the question when only another setting changes", ~M{conn, stand_in} do
+      {:ok, target_app} = TargetApps.create_target_app(stand_in.attrs)
+      session = conn |> visit(~p"/target-apps/#{target_app}") |> click_button("Test commands")
+
+      conn
+      |> visit(~p"/target-apps/#{target_app}")
+      |> fill_in("Starting state", with: "Two ballots.")
+
+      session
+      |> assert_has("input", label: "Starting state", value: "Two ballots.")
+      |> click_button("Reset and test")
+      |> assert_has("h2", [text: "The commands work"] ++ @wait)
+    end
+
+    # A click on "Reset and test" can still arrive after the question closed.
+    defp assert_question_closed(session) do
+      session
+      |> assert_has("h2", text: @changed)
+      |> refute_has("[role=alertdialog]")
+      |> unwrap(fn view ->
+        view
+        |> Phoenix.LiveViewTest.with_target("#command-tester")
+        |> Phoenix.LiveViewTest.render_click("test", %{})
+      end)
+      |> refute_has("li")
+    end
   end
 
   test "needs a folder, a local URL, a shell, and both commands", ~M{conn, stand_in} do
