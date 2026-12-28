@@ -418,6 +418,33 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
     defp reopen(conn, session), do: visit(conn, PhoenixTest.Driver.current_path(session))
   end
 
+  describe "a click that arrives after its question closed" do
+    test "neither leaves nor saves", ~M{session} do
+      session =
+        session
+        |> fill_in(@editor, with: "# Vote on a ballot")
+        |> click_link("nav a", "Settings")
+        |> click_button("Keep editing")
+
+      for click <- ["discard_and_leave", "save_and_leave"] do
+        session
+        |> send_click(click)
+        |> assert_has("[role=status]", text: "Unsaved changes")
+        |> assert_has("textarea", text: "# Vote on a ballot")
+      end
+    end
+
+    test "deletes nothing", ~M{conn, session} do
+      session
+      |> click_button("Delete test plan")
+      |> click_button("[role=alertdialog] button", "Cancel")
+      |> send_click("delete")
+      |> assert_has("h1", text: "Test plan")
+
+      conn |> visit(~p"/") |> assert_has("nav a", text: "Untitled test plan")
+    end
+  end
+
   test "shows the new name of its target app", ~M{conn, session, target_app} do
     conn |> visit(~p"/target-apps/#{target_app}") |> fill_in("Name", with: "Ballots")
 

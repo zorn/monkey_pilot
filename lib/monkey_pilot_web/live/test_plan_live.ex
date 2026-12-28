@@ -247,6 +247,11 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     {:noreply, assign(socket, :leaving_to, nil)}
   end
 
+  # A click can arrive after its question closed.
+  def handle_event(answer, _params, %{assigns: %{leaving_to: nil}} = socket)
+      when answer in ["discard_and_leave", "save_and_leave"],
+      do: {:noreply, socket}
+
   def handle_event("discard_and_leave", _params, socket), do: {:noreply, leave(socket)}
 
   def handle_event("save_and_leave", _params, socket) do
@@ -262,11 +267,14 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     {:noreply, assign(socket, :deleting, false)}
   end
 
+  def handle_event("delete", _params, %{assigns: %{deleting: false}} = socket),
+    do: {:noreply, socket}
+
   # Every window that shows the test plan leaves this screen in `refresh/1`, and so does
   # this one. It has no edit to keep, because the user chose to delete it.
   def handle_event("delete", _params, %{assigns: %{test_plan: test_plan}} = socket) do
     :ok = TestRuns.delete_test_plan(test_plan)
-    {:noreply, assign_text(socket, test_plan.text)}
+    {:noreply, socket |> assign(:deleting, false) |> assign_text(test_plan.text)}
   end
 
   defp refresh(%{assigns: %{target_app: before, test_plan: test_plan}} = socket) do
