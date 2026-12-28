@@ -54,11 +54,41 @@ defmodule MonkeyPilot.DataFolder.Location do
     """
   end
 
-  # Compares the files themselves and not only their paths, because a link or
-  # another capitalization can lead to the same folder.
+  # Compares the files themselves and not only their paths, because another
+  # capitalization can lead to the same folder. A link can lead to a folder inside
+  # this one, whose parents are then not those in the path.
   defp inside?(path, folder) do
-    folder_identity = identity(folder)
-    path |> with_parents() |> Enum.any?(&(identity(&1) == folder_identity))
+    folder_identity = folder |> follow_links() |> identity()
+    path |> follow_links() |> with_parents() |> Enum.any?(&(identity(&1) == folder_identity))
+  end
+
+  # As many as macOS follows before it gives up.
+  @max_links 32
+
+  defp follow_links(path) do
+    [root | names] = Path.split(path)
+    follow_links(names, root, @max_links)
+  end
+
+  defp follow_links([], folder, _links), do: folder
+
+  defp follow_links([".." | names], folder, links),
+    do: follow_links(names, Path.dirname(folder), links)
+
+  defp follow_links([name | names], folder, links) do
+    path = Path.join(folder, name)
+
+    case File.read_link(path) do
+      {:ok, target} when links > 0 ->
+        case Path.split(target) do
+          ["/" | target] -> follow_links(target ++ names, "/", links - 1)
+          target -> follow_links(target ++ names, folder, links - 1)
+        end
+
+      # Not a link, not there, or a circle of links, which nothing can open.
+      _other ->
+        follow_links(names, path, links)
+    end
   end
 
   defp with_parents(path) do

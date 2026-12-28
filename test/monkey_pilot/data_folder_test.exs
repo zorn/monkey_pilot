@@ -96,6 +96,40 @@ defmodule MonkeyPilot.DataFolderTest do
         assert {:error, _reason} = DataFolder.locate(~M{platform_folder, override})
       end
     end
+
+    test "the refusal sees through a link to a folder inside it", context do
+      ~M{platform_folder, installed, tmp_dir} = context
+      File.mkdir_p!(Path.join(installed, "inside/deeper"))
+      links = Path.join(tmp_dir, "links")
+      File.mkdir!(links)
+
+      targets = %{
+        "to a folder" => Path.join(installed, "inside"),
+        "to a missing folder" => Path.join(installed, "missing"),
+        "relative" => "../Application Support/MonkeyPilot/inside",
+        "to a link" => "to a folder",
+        "up again" => "to a folder/deeper/.."
+      }
+
+      for {name, target} <- targets, do: File.ln_s!(target, Path.join(links, name))
+
+      for name <- Map.keys(targets), rest <- ["", "new/data"] do
+        override = links |> Path.join(name) |> Path.join(rest)
+        assert {:error, _reason} = DataFolder.locate(~M{platform_folder, override}), override
+      end
+    end
+
+    test "a link to any other folder is fine, and a circle of links ends", context do
+      ~M{platform_folder, tmp_dir} = context
+      File.mkdir!(Path.join(tmp_dir, "other"))
+      File.ln_s!("other", Path.join(tmp_dir, "link"))
+      File.ln_s!("circle", Path.join(tmp_dir, "circle"))
+
+      for name <- ["link", "circle"] do
+        override = Path.join(tmp_dir, name)
+        assert DataFolder.locate(~M{platform_folder, override}) == {:ok, override}
+      end
+    end
   end
 
   describe "start_link/1" do
