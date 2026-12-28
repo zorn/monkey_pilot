@@ -111,29 +111,19 @@ defmodule MonkeyPilot.AiTool.ClaudeCode do
     end
   end
 
-  # The shell runs as an interactive one too, because many people set their `PATH`
-  # in a file that only an interactive shell reads. Its profile may print
-  # something, so the two marks show where the answer is. The command has to work
-  # in fish as well as in zsh and bash.
   defp login_shell_folders do
-    command = "echo MONKEY_PILOT_PATH; printenv PATH; echo MONKEY_PILOT_END"
-
-    with {:ok, output} <- run(login_shell(), ["-l", "-i", "-c", command], own_folders()),
-         [_, path] <- Regex.run(~r/MONKEY_PILOT_PATH\r?\n(.+?)\r?\nMONKEY_PILOT_END/, output) do
-      {:ok, String.split(path, ":", trim: true)}
-    else
-      _no_usable_answer -> :error
-    end
+    with {:ok, path} <- Command.terminal_path([login_shell()], options(own_folders())),
+         do: {:ok, String.split(path, ":", trim: true)}
   end
 
   defp login_shell, do: setting(:shell, System.get_env("SHELL", "/bin/sh"))
 
   defp own_folders, do: "PATH" |> System.get_env("") |> String.split(":", trim: true)
 
-  defp run(executable, args, folders) do
-    limit = setting(:time_limit_ms, @time_limit_ms)
-    Command.run(executable, args, env: environment(folders), time_limit_ms: limit)
-  end
+  defp run(executable, args, folders), do: Command.run(executable, args, options(folders))
+
+  defp options(folders),
+    do: [env: environment(folders), time_limit_ms: setting(:time_limit_ms, @time_limit_ms)]
 
   defp environment(folders) do
     parent_session =

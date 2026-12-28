@@ -53,6 +53,27 @@ defmodule MonkeyPilot.Command do
   end
 
   @doc """
+  Asks a shell for the `PATH` that it has in a terminal. `shell` is the program and its
+  first arguments. It returns `:error` when the shell gives no answer in time.
+
+  The shell runs as an interactive one too, because many people set their `PATH` in a file
+  that only an interactive shell reads, such as `~/.zshrc`.
+  """
+  @spec terminal_path([String.t(), ...], [option()]) :: {:ok, String.t()} | :error
+  def terminal_path([program | arguments], options) do
+    # The setup may print something, so the two marks show where the answer is. This has
+    # to work in fish as well as in zsh and bash.
+    command = "echo MONKEY_PILOT_PATH; printenv PATH; echo MONKEY_PILOT_END"
+
+    with {:ok, output} <- run(program, arguments ++ ["-l", "-i", "-c", command], options),
+         [_, path] <- Regex.run(~r/MONKEY_PILOT_PATH\r?\n(.+?)\r?\nMONKEY_PILOT_END/, output) do
+      {:ok, path}
+    else
+      _no_usable_answer -> :error
+    end
+  end
+
+  @doc """
   Runs `executable`, and calls `function` with each line that it writes to standard output,
   as it comes, and the accumulator. It has no time limit. When `function` returns
   `{:halt, accumulator}`, the program is stopped.

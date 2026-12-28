@@ -34,6 +34,20 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
     preparation |> reports() |> hd()
   end
 
+  defp executable!(path, script) do
+    File.write!(path, "#!/bin/sh\n#{script}\n")
+    File.chmod!(path, 0o755)
+    path
+  end
+
+  # A shell whose setup file is read only when it is interactive, as zsh reads `~/.zshrc`.
+  defp shell_with_setup!(folder, setup) do
+    executable!(Path.join(folder, "bash"), """
+    case " $* " in *" -i "*) #{setup} ;; esac
+    exec /bin/sh "$@"\
+    """)
+  end
+
   test "resets and starts a target app, and reports each step", ~M{stand_in} do
     {:ok, preparation} = stand_in |> target_app() |> TargetApps.prepare()
     reports = preparation |> reports() |> Enum.reverse()
@@ -80,6 +94,33 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
 
         assert report.output =~ expected
       end
+    end
+
+    test "find a tool that only the setup of an interactive shell knows",
+         ~M{stand_in, tmp_dir} do
+      tools = Path.join(tmp_dir, "a developer's tools")
+      File.mkdir!(tools)
+      executable!(Path.join(tools, "reset-tool"), "printf 'from the tool' > data")
+      shell = shell_with_setup!(tmp_dir, "PATH=\"#{tools}:$PATH\"; export PATH; echo Welcome")
+
+      report =
+        stand_in
+        |> target_app(%{"shell" => shell, "reset_command" => "reset-tool"})
+        |> prepare()
+
+      assert report.result == :ready
+      assert StandInApp.read_page(stand_in.port) == {:ok, "from the tool"}
+    end
+
+    test "run without that setup when it hangs, and nothing of it is left",
+         ~M{stand_in, tmp_dir} do
+      pids = Path.join(tmp_dir, "pids")
+      shell = shell_with_setup!(tmp_dir, "sleep 60 & echo $$ $! >> '#{pids}'; wait")
+      ProcessConfig.put(:login_shell_limit_ms, 3_000)
+
+      assert prepare(target_app(stand_in, %{"shell" => shell})).result == :ready
+      assert length(String.split(File.read!(pids))) == 2
+      StandInApp.wait_until(fn -> StandInApp.running(tmp_dir) == [] end)
     end
 
     test "do not run when the shell is not on this computer", ~M{stand_in} do

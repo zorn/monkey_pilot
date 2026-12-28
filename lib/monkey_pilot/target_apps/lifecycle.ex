@@ -47,6 +47,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
             output: "",
             preparation: nil,
             shell: nil,
+            path: nil,
             after_start: nil,
             start_limit_ms: nil,
             stop_grace_ms: @stop_grace_ms,
@@ -155,7 +156,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
   def handle_info({:check, id}, %{preparation: %{id: id}} = state) do
     case check_target_app(state, state.preparation.target_app) do
       {:ok, shell} ->
-        state = begin(%{state | shell: shell}, :stop)
+        state = begin(%{state | shell: shell, path: Shell.terminal_path(shell)}, :stop)
         state = stop_processes(state)
         _ = send(self(), {:reset, id})
         {:noreply, state}
@@ -272,7 +273,7 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
   defp run(state, command, input) do
     target_app = state.preparation.target_app
-    port = Shell.open(state.shell, command, target_app.folder, input)
+    port = Shell.open(state.shell, state.path, command, target_app.folder, input)
 
     # A quick command can end first.
     started =
