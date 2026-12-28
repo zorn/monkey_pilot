@@ -2,7 +2,7 @@ defmodule MonkeyPilot.Captures do
   @moduledoc """
   The files that a test run captures, such as screenshots.
 
-  This is the only code that reads, writes, or deletes them. A capture
+  This is the only code that reads, writes, moves, or deletes them. A capture
   belongs to an owner, which is the id of its test run, and lives in the caller's
   data folder under `captures/<owner>/<name>`. That relative path is what the
   database stores, and `/` in front of it makes the URL that serves the capture.
@@ -79,6 +79,26 @@ defmodule MonkeyPilot.Captures do
       Enum.filter(names, &(&1 =~ @owner and type(Path.join(captures, &1)) == :directory))
     else
       _none -> []
+    end
+  end
+
+  @doc """
+  Makes room for the captures of a new `owner`. Any that it has already are kept in a
+  folder of another name, next to it.
+  """
+  @spec set_aside(owner()) :: :ok | {:error, String.t()}
+  # sobelow_skip ["Traversal.FileModule"]
+  def set_aside(owner) do
+    aside = "#{owner}-#{System.os_time(:microsecond)}"
+
+    with {:ok, folder} <- owner_folder(owner),
+         {:ok, aside} <- owner_folder(aside),
+         :ok <- File.rename(folder, aside) do
+      :ok
+    else
+      :error -> {:error, "#{inspect(owner)} is not an owner of captures."}
+      {:error, :enoent} -> :ok
+      {:error, reason} -> {:error, "Can't move #{owner}: #{:file.format_error(reason)}."}
     end
   end
 

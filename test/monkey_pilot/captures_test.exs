@@ -74,6 +74,22 @@ defmodule MonkeyPilot.CapturesTest do
     assert {:ok, "1"} = Captures.read(kept)
   end
 
+  test "captures that an owner has already are set aside, and kept", ~M{data_folder} do
+    assert Captures.set_aside("12") == :ok
+    {:ok, path} = Captures.save("12", "001.png", "first")
+    {:ok, other} = Captures.save("13", "001.png", "other")
+
+    assert Captures.set_aside("12") == :ok
+    assert Captures.read(path) == :error
+    assert {:ok, ^path} = Captures.save("12", "001.png", "second")
+    assert Captures.set_aside("12") == :ok
+
+    assert {:ok, "other"} = Captures.read(other)
+    kept = Path.wildcard(Path.join(data_folder.path, "captures/12-*/001.png"))
+    assert kept |> Enum.map(&File.read!/1) |> Enum.sort() == ["first", "second"]
+    assert {:error, _message} = Captures.set_aside("../captures")
+  end
+
   test "a bad owner deletes nothing", ~M{data_folder} do
     {:ok, kept} = Captures.save("12", "001.png", "x")
 

@@ -2,6 +2,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
   use MonkeyPilotWeb.FeatureCase, async: true
 
   alias MonkeyPilot.Browser.Page
+  alias MonkeyPilot.Captures
   alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.FakeBrowser
   alias MonkeyPilot.ProcessConfig
@@ -103,6 +104,18 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     |> assert_has("dd", text: "claude-sonnet-5-6")
     |> assert_has("dd", text: "QA tester")
     |> assert_has("nav a", text: "Add a to-do 1 of 3 not met, 1 of 3 not reached, 2 bugs")
+  end
+
+  test "a run works when captures of another run with its number are left",
+       ~M{conn, test_plan} do
+    # As after the user went back to an older copy of the database.
+    {:ok, path} = Captures.save("1", "001-before.png", "from the other run")
+
+    conn
+    |> run(test_plan, [result(1, "met"), result(2, "met"), result(3, "met"), {"finish_run", %{}}])
+    |> assert_has("h1", text: "No bugs", timeout: 15_000)
+
+    assert Captures.read(path) == {:ok, FakeBrowser.image()}
   end
 
   test "a bug has the screenshots of the view that shows it, even when it is reported late",
