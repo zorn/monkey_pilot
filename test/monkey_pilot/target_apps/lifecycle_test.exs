@@ -303,6 +303,14 @@ defmodule MonkeyPilot.TargetApps.LifecycleTest do
       assert StandInApp.running(stand_in.folder) == []
     end
 
+    test "is stopped when its start command ends and leaves it behind", ~M{stand_in} do
+      leave = "SILENT=1 ./serve >/dev/null 2>&1 & until [ -s pids ]; do sleep 0.05; done; exit 3"
+
+      report = stand_in |> target_app(%{"start_command" => leave}) |> prepare()
+      assert report.result == {:failed, {:command_failed, :start, 3}}
+      assert StandInApp.running(stand_in.folder) == []
+    end
+
     test "is stopped by the next launch after a crash", ~M{stand_in} = context do
       assert prepare(target_app(stand_in)).result == :ready
       assert length(StandInApp.running(stand_in.folder)) == 2

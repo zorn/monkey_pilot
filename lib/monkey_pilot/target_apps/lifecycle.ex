@@ -110,7 +110,8 @@ defmodule MonkeyPilot.TargetApps.Lifecycle do
 
   @impl GenServer
   def handle_continue(:stop_leftovers, state) do
-    {:noreply, stop_processes(%{state | processes: StartedProcess.all()})}
+    :ok = Processes.stop_recorded(StartedProcess.all(), state.stop_grace_ms)
+    {:noreply, record(%{state | processes: StartedProcess.all()}, [])}
   end
 
   @impl GenServer

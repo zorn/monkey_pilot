@@ -36,11 +36,12 @@ defmodule MonkeyPilot.TargetApps.Processes do
   Adds what the `known` processes started since, and drops what ended.
 
   A process that ended stays when its process group still runs, because the group
-  goes by its id.
+  goes by its id. The system does not use an id again while a group has it.
   """
   @spec refresh([identity()]) :: [identity()]
   def refresh(known) do
-    family = family(known, running())
+    running = running()
+    family = family(known ++ orphans(known, running), running)
     groups = MapSet.new(family, & &1.group)
     living = Enum.map(family, &identity/1)
     leaders = Enum.filter(known, fn {pid, _started_at} -> pid in groups end)
@@ -54,7 +55,20 @@ defmodule MonkeyPilot.TargetApps.Processes do
   """
   @spec stop([identity()], non_neg_integer()) :: :ok
   def stop([], _grace_ms), do: :ok
-  def stop(known, grace_ms), do: ask_to_stop(known, [], now() + grace_ms)
+
+  def stop(known, grace_ms) do
+    # Once here, so that a group whose first process ended is part of the family.
+    ask_to_stop(refresh(known), [], now() + grace_ms)
+  end
+
+  @doc """
+  Like `stop/2`, for processes that an earlier session recorded.
+
+  Since then, the system can have used the id of a process that ended for another
+  group. This therefore needs one recorded process that still runs.
+  """
+  @spec stop_recorded([identity()], non_neg_integer()) :: :ok
+  def stop_recorded(known, grace_ms), do: ask_to_stop(known, [], now() + grace_ms)
 
   defp ask_to_stop(known, asked, deadline) do
     family = family(known, running())
@@ -96,6 +110,16 @@ defmodule MonkeyPilot.TargetApps.Processes do
         do: System.cmd("kill", ["-#{name}" | pids], env: @env, stderr_to_stdout: true)
 
     :ok
+  end
+
+  # What is left of the groups that known processes began, after those ended.
+  defp orphans(known, running) do
+    known_pids = MapSet.new(known, fn {pid, _started_at} -> pid end)
+    running_pids = MapSet.new(running, & &1.pid)
+
+    for %{group: group} = process <- running,
+        group in known_pids and group not in running_pids,
+        do: identity(process)
   end
 
   # The known processes that still run, everything below them, and the rest of their
