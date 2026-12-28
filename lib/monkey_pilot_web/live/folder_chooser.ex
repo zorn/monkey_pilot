@@ -88,7 +88,14 @@ defmodule MonkeyPilotWeb.FolderChooser do
   end
 
   def handle_event("use_typed", %{"path" => path}, socket) do
-    {:noreply, socket |> assign_path(path) |> use_folder(String.trim(path))}
+    # A name can end in a space, but a pasted path can also have one too many.
+    path =
+      case TargetApps.inspect_folder(path) do
+        {:error, problem} when problem in [:missing, :not_a_full_path] -> String.trim(path)
+        _exists -> path
+      end
+
+    {:noreply, socket |> assign_path(path) |> use_folder(path)}
   end
 
   @impl Phoenix.LiveComponent

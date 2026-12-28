@@ -74,6 +74,34 @@ defmodule MonkeyPilotWeb.FolderChooserTest do
       |> assert_has("input", label: "Name", value: "web")
     end
 
+    test "can have a name that ends in a space, beside one without", ~M{conn, repo} do
+      _repo = GitRepo.create!(repo <> " ", branch: "trunk")
+
+      conn
+      |> visit(~p"/target-apps/new")
+      |> choose_folder(repo <> " ")
+      |> assert_has("input", label: "Expected branch", value: "trunk")
+    end
+
+    test "is refused by its exact name, and not swapped for the one without the space",
+         ~M{conn} do
+      outside = GitRepo.outside_any_repo!()
+      GitRepo.create!(Path.join(outside, "app"))
+      File.mkdir!(Path.join(outside, "app "))
+
+      conn
+      |> visit(~p"/target-apps/new")
+      |> choose_folder(Path.join(outside, "app "))
+      |> assert_has(".joystick-mistake", text: "This folder is not in a Git repo.")
+    end
+
+    test "is found when the pasted path has spaces around it", ~M{conn, repo} do
+      conn
+      |> visit(~p"/target-apps/new")
+      |> choose_folder("  #{repo} ")
+      |> assert_has("input", label: "Name", value: "flick")
+    end
+
     test "is refused with a reason outside a Git repo", ~M{conn} do
       conn
       |> visit(~p"/target-apps/new")
