@@ -306,6 +306,18 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
       |> assert_has("textarea", text: @mine)
     end
 
+    test "an edit that is undone keeps its text and the question", ~M{conn, session} do
+      {text, version} = {text(session), version(session)}
+      session = fill_in(session, @editor, with: @mine)
+      save_in_another_window(conn, session)
+
+      session
+      |> send_edit(text, version)
+      |> assert_has("h2", text: @conflict)
+      |> assert_has("textarea", text: "Untitled test plan")
+      |> assert_has("[role=status]", text: "Unsaved changes")
+    end
+
     test "an edit sent just after the user kept it does not ask again", ~M{conn, session} do
       version = version(session)
       session = fill_in(session, @editor, with: @mine)
@@ -415,7 +427,37 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
       |> assert_has("nav a", text: "Vote on a ballot")
     end
 
-    defp reopen(conn, session), do: visit(conn, PhoenixTest.Driver.current_path(session))
+    # The browser gives up on sending its form when the connection drops again meanwhile.
+    test "an edit is not taken for one of the new text when the form never came",
+         ~M{conn, session} do
+      save_in_another_window(conn, session)
+      session = reopen(conn, session)
+
+      session
+      |> send_edit(@mine, version(session))
+      |> assert_has("h2", text: @conflict)
+      |> assert_has("textarea", text: @mine)
+    end
+
+    test "an edit typed just before the screen heard about the form does not ask",
+         ~M{conn, session} do
+      version = version(session)
+      session = reopen(conn, session)
+      unknown = version(session)
+
+      session
+      |> send_edit(@mine, version)
+      |> send_edit(@mine <> " again", unknown)
+      |> refute_has("h2", text: @conflict)
+      |> assert_has("textarea", text: @mine <> " again")
+    end
+
+    # A screen that the browser connects again, unlike a new visit.
+    defp reopen(conn, session) do
+      conn
+      |> Phoenix.LiveViewTest.put_connect_params(%{"_mounts" => 1})
+      |> visit(PhoenixTest.Driver.current_path(session))
+    end
   end
 
   describe "a click that arrives after its question closed" do

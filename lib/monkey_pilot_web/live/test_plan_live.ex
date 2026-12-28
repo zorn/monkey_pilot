@@ -41,10 +41,19 @@ defmodule MonkeyPilotWeb.TestPlanLive do
      |> Frame.on_change(&refresh/1)}
   end
 
+  # The form has this one until its text arrives after a lost connection. When it never
+  # does, nobody knows which text the next edit started from, so that edit is in conflict.
+  @unknown_version ""
+
   @impl Phoenix.LiveView
   @spec render(Socket.assigns()) :: Rendered.t()
   def render(assigns) do
-    assigns = assign(assigns, unsaved: unsaved?(assigns), conflict: conflict?(assigns))
+    assigns =
+      assign(assigns,
+        unsaved: unsaved?(assigns),
+        conflict: conflict?(assigns),
+        unknown_version: @unknown_version
+      )
 
     ~H"""
     <Layouts.app
@@ -129,7 +138,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
         form={@form}
         label={gettext("Test plan, in Markdown")}
         saved={@test_plan.text}
-        version={@started_from}
+        version={if @reconnecting, do: @unknown_version, else: @started_from}
         reconnecting={@reconnecting}
         outline_display={outline(@text)}
         phx-change="edit"
@@ -209,7 +218,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   @impl Phoenix.LiveView
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
   def handle_event("edit", params, socket) do
-    {:noreply, socket |> assign(:reconnecting, false) |> edit(params)}
+    {:noreply, socket |> edit(params) |> assign(:reconnecting, false)}
   end
 
   def handle_event("save", params, socket) do
@@ -352,16 +361,21 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   # a lost connection. Without a look at the version, saving that edit would undo the
   # other one without a word.
   defp edit(socket, %{"text" => text, "version" => version}) do
-    %{test_plan: saved, kept_from: kept_from} = socket.assigns
+    %{test_plan: saved, kept_from: kept_from, reconnecting: reconnecting} = socket.assigns
 
     cond do
-      # After a lost connection, the browser also sends a text that nobody changed.
-      text == saved.text or version(text) == version ->
+      text == saved.text ->
         assign_saved(socket, saved)
 
-      # Sent just before the browser heard that the user kept the edit.
-      version in kept_from ->
+      # Sent just before the browser heard that the user kept the edit, or that its form
+      # arrived after a lost connection.
+      version in kept_from or (version == @unknown_version and not reconnecting) ->
         assign_text(socket, text)
+
+      # The browser also sends a text that nobody changed. During a question, it is an edit
+      # that the user undid, and the question stays.
+      version(text) == version and not conflict?(socket.assigns) ->
+        assign_saved(socket, saved)
 
       true ->
         socket |> assign_text(text) |> assign(:started_from, version)
