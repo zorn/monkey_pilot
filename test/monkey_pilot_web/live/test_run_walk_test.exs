@@ -147,7 +147,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
       receive do: (:go_on -> :ok)
     end
 
-    run(conn, test_plan, [pause, {:model, "claude-sonnet-5-6"}, pause])
+    screen = run(conn, test_plan, [pause, {:model, "claude-sonnet-5-6"}, pause])
     assert_receive {:paused, session}, 15_000
     [%{capture_owner: owner} = run] = Repo.all(TestRun)
     Repo.delete!(run)
@@ -162,6 +162,7 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     :ok = TestRuns.delete_test_plan(test_plan)
     assert %{rows: []} = Repo.query!("SELECT owner FROM deleted_captures")
     assert Captures.read("captures/#{owner}/001-before.png") == :error
+    assert_has(screen, "[role=alert]", text: "The test plan was deleted.")
   end
 
   test "a bug has the screenshots of the view that shows it, even when it is reported late",

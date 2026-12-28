@@ -452,11 +452,16 @@ defmodule MonkeyPilotWeb.TestPlanLiveTest do
       |> assert_has("textarea", text: @mine <> " again")
     end
 
-    # A screen that the browser connects again, unlike a new visit.
     defp reopen(conn, session) do
-      conn
-      |> Phoenix.LiveViewTest.put_connect_params(%{"_mounts" => 1})
-      |> visit(PhoenixTest.Driver.current_path(session))
+      session = visit(conn, PhoenixTest.Driver.current_path(session))
+
+      # LiveView's test helpers connect every screen as if for the first time.
+      :sys.replace_state(session.view.pid, fn state ->
+        %{state | socket: Phoenix.Component.assign(state.socket, :reconnecting, true)}
+      end)
+
+      # Shows it.
+      send_click(session, "keep_test_plan")
     end
   end
 
