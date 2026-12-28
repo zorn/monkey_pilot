@@ -16,8 +16,10 @@ defmodule MonkeyPilotWeb.Browser.TestPlanEditorTest do
   alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.GitRepo
   alias MonkeyPilot.ProcessConfig
+  alias MonkeyPilot.StandInApp
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
+  alias Phoenix.LiveView
 
   @moduletag :browser
   # The first run downloads the browser.
@@ -88,6 +90,56 @@ defmodule MonkeyPilotWeb.Browser.TestPlanEditorTest do
     {:ok, action} = Browser.press_key(browser, "Shift")
     assert action.page.snapshot =~ ~r/textbox.*# Count the votes/s
     assert action.page.snapshot =~ "No unsaved changes"
+  end
+
+  describe "after a lost connection" do
+    test "an edit and its cursor stay, and the user chooses", ~M{browser, action, test_plan} do
+      editor = ref(action, "textbox")
+      {:ok, _action} = Browser.click(browser, editor)
+      {:ok, _action} = Browser.fill(browser, editor, "# Vote on a ballot")
+      {:ok, _action} = Browser.press_key(browser, "ArrowLeft")
+      lose_connection_during(fn -> TestPlans.update_text(test_plan, "# Count the votes") end)
+
+      wait_for(browser, "This test plan changed in another window")
+      {:ok, action} = Browser.press_key(browser, "X")
+      assert action.page.snapshot =~ ~r/textbox.*# Vote on a balloXt/s
+      assert action.page.snapshot =~ "Unsaved changes"
+
+      {:ok, action} = Browser.click(browser, ref(action, ~s(button "Keep my edit")))
+      {:ok, _action} = Browser.click(browser, ref(action, ~s(button "Save")))
+      assert TestPlans.get_test_plan!(test_plan.id).text == "# Vote on a balloXt"
+    end
+
+    test "a field with the cursor but no edit shows the new text",
+         ~M{browser, action, test_plan} do
+      {:ok, _action} = Browser.click(browser, ref(action, "textbox"))
+      lose_connection_during(fn -> TestPlans.update_text(test_plan, "# Count the votes") end)
+
+      wait_for(browser, ~r/textbox.*# Count the votes/s)
+      {:ok, action} = Browser.read(browser)
+      assert action.page.snapshot =~ "No unsaved changes"
+      refute action.page.snapshot =~ "changed in another window"
+    end
+  end
+
+  # The screen's process hears nothing of the change, and then ends. The browser connects
+  # again by itself, as it does after any lost connection.
+  defp lose_connection_during(change) do
+    [pid] =
+      for %{pid: pid, view: MonkeyPilotWeb.TestPlanLive} <- LiveView.Debug.list_liveviews(),
+          {:ok, %{endpoint: AppServer}} <- [LiveView.Debug.socket(pid)],
+          do: pid
+
+    :ok = :sys.suspend(pid)
+    {:ok, _changed} = change.()
+    Process.exit(pid, :kill)
+  end
+
+  defp wait_for(browser, text) do
+    StandInApp.wait_until(fn ->
+      {:ok, action} = Browser.read(browser)
+      action.page.snapshot =~ text
+    end)
   end
 
   # The page's snapshot names each element that can be used.

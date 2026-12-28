@@ -9,6 +9,9 @@ defmodule MonkeyPilotWeb.CommandTester do
   It puts its button in the row around it, and everything else on a row below. The
   target app need not be saved.
 
+  The test runs exactly what the question showed. When the settings change before the
+  user answers, the question closes and the component says why.
+
   The screen hears how the test goes, and when the process that runs it crashes, so it
   passes both on:
 
@@ -44,11 +47,22 @@ defmodule MonkeyPilotWeb.CommandTester do
     socket
   end
 
+  # What a test uses, so another one of these needs another question.
+  @tested_settings [:folder, :url, :shell, :start_command, :reset_command]
+
+  # `asking` is the target app that the question shows, or `nil` without a question.
   @impl Phoenix.LiveComponent
   @spec mount(Socket.t()) :: {:ok, Socket.t()}
   def mount(socket) do
     {:ok,
-     assign(socket, asking: false, busy: false, crashed: false, preparation: nil, monitor: nil)}
+     assign(socket,
+       asking: nil,
+       changed: false,
+       busy: false,
+       crashed: false,
+       preparation: nil,
+       monitor: nil
+     )}
   end
 
   @impl Phoenix.LiveComponent
@@ -66,7 +80,26 @@ defmodule MonkeyPilotWeb.CommandTester do
   def update(%{preparation: _ended} = assigns, socket),
     do: {:ok, socket |> assign(assigns) |> stop_watching()}
 
-  def update(assigns, socket), do: {:ok, assign(socket, assigns)}
+  def update(assigns, socket), do: {:ok, socket |> assign(assigns) |> check_question()}
+
+  defp check_question(%{assigns: %{asking: nil}} = socket), do: socket
+
+  defp check_question(%{assigns: %{asking: asked, target_app: target_app}} = socket) do
+    if Map.take(asked, @tested_settings) == Map.take(target_app, @tested_settings) do
+      socket
+    else
+      # The result of an earlier test would contradict "nothing ran".
+      preparation = if running?(socket.assigns.preparation), do: socket.assigns.preparation
+
+      assign(socket,
+        asking: nil,
+        changed: true,
+        busy: false,
+        crashed: false,
+        preparation: preparation
+      )
+    end
+  end
 
   @impl Phoenix.LiveComponent
   @spec render(Socket.assigns()) :: Rendered.t()
@@ -83,17 +116,17 @@ defmodule MonkeyPilotWeb.CommandTester do
       <Joystick.dialog
         :if={@asking}
         id={"#{@id}-question"}
-        title={gettext("This erases the local data of %{name}", name: name(@target_app))}
+        title={gettext("This erases the local data of %{name}", name: name(@asking))}
         on_cancel={JS.push("cancel", target: @myself)}
         alert
       >
         <p>
           {gettext("MonkeyPilot runs these commands, and then stops %{name} again:",
-            name: name(@target_app)
+            name: name(@asking)
           )}
         </p>
-        <p><code class="wrap-anywhere">{@target_app.reset_command}</code></p>
-        <p><code class="wrap-anywhere">{@target_app.start_command}</code></p>
+        <p><code class="wrap-anywhere">{@asking.reset_command}</code></p>
+        <p><code class="wrap-anywhere">{@asking.start_command}</code></p>
         <p class="text-text-quiet">{gettext("You can't undo the reset.")}</p>
         <:actions>
           <Joystick.button phx-click="cancel" phx-target={@myself}>
@@ -106,11 +139,18 @@ defmodule MonkeyPilotWeb.CommandTester do
       </Joystick.dialog>
 
       <div
-        :if={@busy or @crashed or @preparation}
+        :if={@changed or @busy or @crashed or @preparation}
         id={"#{@id}-progress"}
         aria-live="polite"
         class="order-last mt-1 flex basis-full flex-col gap-3"
       >
+        <Joystick.message
+          :if={@changed}
+          kind={:warn}
+          title={gettext("The settings changed, so nothing ran")}
+        >
+          {gettext("Check them, then test the commands again.")}
+        </Joystick.message>
         <Joystick.message
           :if={@busy}
           kind={:warn}
@@ -224,22 +264,25 @@ defmodule MonkeyPilotWeb.CommandTester do
 
   @impl Phoenix.LiveComponent
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
-  def handle_event("ask", _params, socket) do
-    {:noreply, assign(socket, :asking, testable?(socket.assigns.target_app))}
+  def handle_event("ask", _params, %{assigns: %{target_app: target_app}} = socket) do
+    asking = if testable?(target_app), do: target_app
+    {:noreply, assign(socket, asking: asking, changed: false)}
   end
 
-  def handle_event("cancel", _params, socket), do: {:noreply, assign(socket, :asking, false)}
+  def handle_event("cancel", _params, socket), do: {:noreply, assign(socket, :asking, nil)}
 
-  # A second click can arrive after the dialog closed.
-  def handle_event("test", _params, %{assigns: %{asking: true}} = socket) do
+  # A click can arrive after the dialog closed.
+  def handle_event("test", _params, %{assigns: %{asking: nil}} = socket), do: {:noreply, socket}
+
+  def handle_event("test", _params, %{assigns: %{asking: asked}} = socket) do
     # From before the test starts, so that no crash falls in between.
-    socket = assign(socket, asking: false, crashed: false, monitor: TargetApps.monitor())
+    socket = assign(socket, asking: nil, crashed: false, monitor: TargetApps.monitor())
 
     # A test run needs its target app for as long as it goes on.
     result =
       if TestRuns.in_progress(),
         do: {:error, :busy},
-        else: TargetApps.test_commands(socket.assigns.target_app)
+        else: TargetApps.test_commands(asked)
 
     case result do
       {:ok, preparation} ->
@@ -249,8 +292,6 @@ defmodule MonkeyPilotWeb.CommandTester do
         {:noreply, socket |> assign(preparation: nil, busy: true) |> stop_watching()}
     end
   end
-
-  def handle_event("test", _params, socket), do: {:noreply, socket}
 
   def handle_event("stop", _params, socket) do
     :ok = TargetApps.stop_preparing(socket.assigns.preparation)
