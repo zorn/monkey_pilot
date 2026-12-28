@@ -7,6 +7,11 @@ defmodule MonkeyPilotWeb.TestPlanLive do
 
   Another window can also save the test plan. The screen then shows the new text. With an
   unsaved edit it keeps that, and asks which of the two texts the user wants.
+
+  The form carries the version of the saved text that the edit started from. The browser
+  sends it back with each edit, and also when it opens the screen again after a lost
+  connection. An edit that started from another text than the saved one is in conflict
+  with it, until the user chooses.
   """
   use MonkeyPilotWeb, :live_view
 
@@ -29,7 +34,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
      socket
      |> assign(:target_app, TargetApps.get_target_app!(test_plan.target_app_id))
      |> assign(leaving_to: nil, deleting: false, removed: nil)
-     |> assign(conflict: false, replaced: [])
+     |> assign(:reconnecting, reconnected?(socket))
      |> assign_saved(test_plan)
      |> assign_runs()
      |> AiToolReadiness.check()
@@ -39,7 +44,7 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   @impl Phoenix.LiveView
   @spec render(Socket.assigns()) :: Rendered.t()
   def render(assigns) do
-    assigns = assign(assigns, :unsaved, assigns.text != assigns.test_plan.text)
+    assigns = assign(assigns, unsaved: unsaved?(assigns), conflict: conflict?(assigns))
 
     ~H"""
     <Layouts.app
@@ -98,8 +103,13 @@ defmodule MonkeyPilotWeb.TestPlanLive do
           )}
           <:action>
             <div class="flex flex-col gap-2">
-              <Joystick.button phx-click="keep_edit">{gettext("Keep my edit")}</Joystick.button>
-              <Joystick.button phx-click={JS.focus() |> JS.push("use_other")}>
+              <Joystick.button phx-click="keep_edit" phx-value-version={version(@test_plan)}>
+                {gettext("Keep my edit")}
+              </Joystick.button>
+              <Joystick.button
+                phx-click={JS.focus() |> JS.push("use_other")}
+                phx-value-version={version(@test_plan)}
+              >
                 {gettext("Use the other version")}
               </Joystick.button>
             </div>
@@ -119,7 +129,8 @@ defmodule MonkeyPilotWeb.TestPlanLive do
         form={@form}
         label={gettext("Test plan, in Markdown")}
         saved={@test_plan.text}
-        version={version(@test_plan)}
+        version={@started_from}
+        reconnecting={@reconnecting}
         outline_display={outline(@text)}
         phx-change="edit"
         phx-submit="save"
@@ -197,7 +208,9 @@ defmodule MonkeyPilotWeb.TestPlanLive do
 
   @impl Phoenix.LiveView
   @spec handle_event(String.t(), map(), Socket.t()) :: {:noreply, Socket.t()}
-  def handle_event("edit", params, socket), do: {:noreply, edit(socket, params)}
+  def handle_event("edit", params, socket) do
+    {:noreply, socket |> assign(:reconnecting, false) |> edit(params)}
+  end
 
   def handle_event("save", params, socket) do
     {_result, socket} = socket |> edit(params) |> save()
@@ -205,13 +218,25 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   end
 
   def handle_event("cancel", _params, socket) do
-    {:noreply, assign_text(socket, socket.assigns.test_plan.text)}
+    {:noreply, assign_saved(socket, socket.assigns.test_plan)}
   end
 
-  def handle_event("keep_edit", _params, socket), do: {:noreply, assign(socket, :conflict, false)}
+  # Both answers are about the text that the user saw. Without a question about that text,
+  # they do nothing.
+  def handle_event(answer, %{"version" => version}, socket)
+      when answer in ["keep_edit", "use_other"] do
+    %{test_plan: saved, started_from: started_from, kept_from: kept_from} = socket.assigns
 
-  def handle_event("use_other", _params, socket) do
-    {:noreply, assign_saved(socket, socket.assigns.test_plan)}
+    cond do
+      not conflict?(socket.assigns) or version != version(saved) ->
+        {:noreply, socket}
+
+      answer == "keep_edit" ->
+        {:noreply, assign(socket, started_from: version, kept_from: [started_from | kept_from])}
+
+      answer == "use_other" ->
+        {:noreply, assign_saved(socket, saved)}
+    end
   end
 
   def handle_event("leave", %{"to" => path}, socket) do
@@ -258,16 +283,16 @@ defmodule MonkeyPilotWeb.TestPlanLive do
   defp take_in(%{assigns: %{test_plan: %{text: text}}} = socket, %{text: text}), do: socket
 
   defp take_in(socket, stored) do
-    %{test_plan: shown, text: text, replaced: replaced} = socket.assigns
+    %{test_plan: shown, text: text} = socket.assigns
 
     if text in [shown.text, stored.text] do
-      socket |> assign_saved(stored) |> assign(:replaced, [version(shown) | replaced])
+      assign_saved(socket, stored)
     else
       # An open question no longer fits.
       assign(socket,
         page_title: TestPlans.title(stored),
         test_plan: stored,
-        conflict: true,
+        kept_from: [],
         leaving_to: nil
       )
     end
@@ -309,24 +334,43 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     gettext("%{name} was removed in another window", name: target_app.name)
   end
 
+  # The browser then sends its form next.
+  defp reconnected?(socket),
+    do: connected?(socket) and get_connect_params(socket)["_mounts"] > 0
+
   defp leave(socket), do: push_navigate(socket, to: socket.assigns.leaving_to)
 
-  # The browser can send an edit just before it shows a text from another window. Without
-  # a look at the version, saving that edit would undo the other one without a word.
+  # The browser can send an edit just before it shows a text from another window, or after
+  # a lost connection. Without a look at the version, saving that edit would undo the
+  # other one without a word.
   defp edit(socket, %{"text" => text, "version" => version}) do
-    %{test_plan: saved, replaced: replaced, conflict: conflict} = socket.assigns
-    outdated? = version in replaced and version != version(saved)
+    %{test_plan: saved, kept_from: kept_from} = socket.assigns
 
-    socket
-    |> assign_text(text)
-    |> assign(:conflict, (conflict or outdated?) and text != saved.text)
+    cond do
+      # After a lost connection, the browser also sends a text that nobody changed.
+      text == saved.text or version(text) == version ->
+        assign_saved(socket, saved)
+
+      # Sent just before the browser heard that the user kept the edit.
+      version in kept_from ->
+        assign_text(socket, text)
+
+      true ->
+        socket |> assign_text(text) |> assign(:started_from, version)
+    end
   end
 
-  defp save(%{assigns: %{conflict: true}} = socket), do: {:error, socket}
+  defp unsaved?(%{text: text, test_plan: saved}), do: text != saved.text
 
-  defp save(%{assigns: %{test_plan: test_plan, text: text}} = socket) do
-    case TestPlans.update_text(test_plan, text) do
-      {:ok, test_plan} -> {:ok, assign_saved(socket, test_plan)}
+  defp conflict?(%{started_from: started_from, test_plan: saved} = assigns),
+    do: unsaved?(assigns) and started_from != version(saved)
+
+  defp save(%{assigns: %{test_plan: test_plan, text: text} = assigns} = socket) do
+    with false <- conflict?(assigns),
+         {:ok, test_plan} <- TestPlans.update_text(test_plan, text) do
+      {:ok, assign_saved(socket, test_plan)}
+    else
+      true -> {:error, socket}
       # Another window saved or deleted the test plan. The edit stays.
       :error -> {:error, refresh(socket)}
     end
@@ -337,15 +381,16 @@ defmodule MonkeyPilotWeb.TestPlanLive do
     |> assign(
       page_title: TestPlans.title(test_plan),
       test_plan: test_plan,
-      conflict: false,
-      replaced: []
+      started_from: version(test_plan.text),
+      kept_from: []
     )
     |> assign_text(test_plan.text)
   end
 
   defp assign_text(socket, text), do: assign(socket, text: text, form: to_form(%{"text" => text}))
 
-  defp version(%{text: text}), do: text |> :erlang.phash2() |> Integer.to_string()
+  defp version(%{text: text}), do: version(text)
+  defp version(text), do: text |> :erlang.phash2() |> Integer.to_string()
 
   # As a run counts them.
   defp outline(text) do

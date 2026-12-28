@@ -29,8 +29,15 @@ defmodule MonkeyPilotWeb.Joystick.Composites.TestPlanEditor do
   attr :version, :string,
     required: true,
     doc: """
-    Names the saved text. The form's events send it back as `version`, so it tells which
-    saved text the browser had when the user typed
+    Names the saved text that the edit started from. The form's events send it back as
+    `version`, also after a lost connection
+    """
+
+  attr :reconnecting, :boolean,
+    default: false,
+    doc: """
+    Whether the form is back after a lost connection, and its text has not arrived yet. A
+    field with the focus then keeps what it shows
     """
 
   attr :outline_display, :string, required: true, doc: "What the plan has, such as `2 steps`"
@@ -63,11 +70,12 @@ defmodule MonkeyPilotWeb.Joystick.Composites.TestPlanEditor do
             >
             </div>
             <%!-- LiveView leaves a field with the focus alone. Without an unsaved edit, it
-            must still show a text that another window saved. --%>
+            must still show a text that another window saved. After a lost connection,
+            nobody knows yet whether it has one. --%>
             <textarea
               id={"#{@id}-field"}
               name={@form[:text].name}
-              phx-patch-focused={!@unsaved}
+              phx-patch-focused={!@unsaved and !@reconnecting}
               aria-label={@label}
               spellcheck="false"
               data-saved={@saved}
