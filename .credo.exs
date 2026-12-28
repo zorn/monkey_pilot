@@ -23,7 +23,9 @@
         #
         included: [
           "lib/",
+          "priv/repo/",
           "src/",
+          "storybook/",
           "test/",
           "web/",
           "apps/*/lib/",
@@ -117,7 +119,9 @@
           # and keep `NestedFunctionCalls` disabled, so the two never disagree.
           {Credo.Check.Readability.SinglePipe, []},
           {Credo.Check.Readability.SpaceAfterCommas, []},
-          {Credo.Check.Readability.Specs, []},
+          # A story only fills in Phoenix Storybook's callbacks.
+          {Credo.Check.Readability.Specs,
+           [files: %{excluded: ["priv/repo/migrations/", "storybook/"]}]},
           {Credo.Check.Readability.StrictModuleLayout, []},
           {Credo.Check.Readability.StringSigils, []},
           {Credo.Check.Readability.TrailingBlankLine, []},
@@ -206,17 +210,15 @@
           #
           ## Jump.CredoChecks (https://github.com/Jump-App/credo_checks)
           ##
-          ## Catches weak or vacuous tests and LiveView anti-patterns. The
-          ## migration and changeset checks (PreferTextColumns,
-          ## PreferChangeOverUpDownMigrations, AvoidModifyingStructBeforeChangeset)
-          ## and UseObanProWorker are left out, because MonkeyPilot has no Ecto or
-          ## Oban yet.
+          ## Catches weak or vacuous tests and LiveView anti-patterns. 
+          ## UseObanProWorker is left out, because MonkeyPilot has no Oban.
           #
           {Jump.CredoChecks.AssertElementSelectorCanNeverFail, []},
           {Jump.CredoChecks.AssertReceiveTimeout,
            min_assert_receive_timeout: 1_000, max_refute_receive_timeout: 100},
           {Jump.CredoChecks.AvoidFunctionLevelElse, []},
           {Jump.CredoChecks.AvoidLoggerConfigureInTest, []},
+          {Jump.CredoChecks.AvoidModifyingStructBeforeChangeset, []},
           # A Plug test with no UI to assert against can opt out with
           # `@moduletag :plug_test`.
           {Jump.CredoChecks.AvoidSocketAssignsInTest, []},
@@ -236,6 +238,8 @@
           {Jump.CredoChecks.LiveViewPubSubRequiresConnected, []},
           {Jump.CredoChecks.NoManualContentDisposition, []},
           {Jump.CredoChecks.NoWordSigilInterpolation, []},
+          {Jump.CredoChecks.PreferChangeOverUpDownMigrations, []},
+          {Jump.CredoChecks.PreferTextColumns, []},
           {Jump.CredoChecks.SafeBinaryToTerm, []},
           {Jump.CredoChecks.TestHasNoAssertions, []},
           {Jump.CredoChecks.TooManyAssertions, max_assertions: 20},

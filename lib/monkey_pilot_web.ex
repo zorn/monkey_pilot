@@ -21,7 +21,16 @@ defmodule MonkeyPilotWeb do
   call in `deps`. See `docs/module-boundaries.md`.
   """
 
-  use Boundary, deps: [], exports: [Endpoint, Telemetry]
+  use Boundary,
+    deps: [
+      MonkeyPilot.AiTool,
+      MonkeyPilot.Captures,
+      MonkeyPilot.ProcessConfig,
+      MonkeyPilot.TargetApps,
+      MonkeyPilot.TestPlans,
+      MonkeyPilot.TestRuns
+    ],
+    exports: [Endpoint, Telemetry]
 
   @spec static_paths() :: [String.t()]
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)
@@ -97,10 +106,11 @@ defmodule MonkeyPilotWeb do
 
       # HTML escaping functionality
       import Phoenix.HTML
-      # Core UI components
+      # Icons and form errors
       import MonkeyPilotWeb.CoreComponents
 
       # Common modules used in templates
+      alias MonkeyPilotWeb.Joystick
       alias MonkeyPilotWeb.Layouts
       alias Phoenix.LiveView.JS
 

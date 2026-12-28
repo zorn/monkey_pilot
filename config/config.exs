@@ -8,7 +8,18 @@
 import Config
 
 config :monkey_pilot,
+  ecto_repos: [MonkeyPilot.Repo],
   generators: [timestamp_type: :utc_datetime]
+
+# The data folder says where the database is, so there is no path here.
+config :monkey_pilot, MonkeyPilot.Repo,
+  # A transaction that only starts to write halfway fails at once when another
+  # process is writing. One that asks to write from the start waits its turn.
+  default_transaction_mode: :immediate,
+  busy_timeout: 5_000
+
+# The AI tool. See `MonkeyPilot.AiTool`.
+config :monkey_pilot, ai_tool: MonkeyPilot.AiTool.ClaudeCode
 
 # Configure the endpoint
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
@@ -55,6 +66,13 @@ config :tailwind,
     ),
     cd: Path.expand("..", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
+  ],
+  storybook: [
+    args: ~w(
+      --input=assets/css/storybook.css
+      --output=priv/static/assets/css/storybook.css
+    ),
+    cd: Path.expand("..", __DIR__)
   ]
 
 # Configure Elixir's Logger

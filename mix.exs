@@ -15,8 +15,9 @@ defmodule MonkeyPilot.MixProject do
       # sees every cross-module call. See docs/module-boundaries.md.
       compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
       # Checks modules named as plain values too, such as a Gettext backend
-      # passed to `use Gettext`, not only function calls and structs.
-      boundary: [default: [check: [aliases: true]]],
+      # passed to `use Gettext`, not only function calls and structs. Playwright is
+      # checked so that only `MonkeyPilot.Browser` can call it.
+      boundary: [default: [check: [aliases: true, apps: [:playwright]]]],
       listeners: [Phoenix.CodeReloader],
 
       # Routes `mix test --cover` and the `mix coveralls.*` tasks through
@@ -41,9 +42,9 @@ defmodule MonkeyPilot.MixProject do
         extras: extras(),
         groups_for_extras: groups_for_extras(),
         groups_for_modules: groups_for_modules(),
-        # The module-boundaries guide names this hidden (`@moduledoc false`)
-        # module, so ExDoc must not try to autolink it.
-        skip_code_autolink_to: ["MonkeyPilot.Application"]
+        # The module-boundaries guide names these hidden (`@moduledoc false`)
+        # modules, so ExDoc must not try to autolink them.
+        skip_code_autolink_to: ["MonkeyPilot.Application", "Storybook"]
       ]
     ]
   end
@@ -56,6 +57,8 @@ defmodule MonkeyPilot.MixProject do
       "docs/ubiquitous_language.md",
       "docs/module-boundaries.md",
       "docs/testing-coverage.md",
+      "docs/browser-tests.md",
+      "docs/real-walk.md",
       "docs/command-line-history.md",
       "docs/adr/about.md"
     ] ++ Enum.sort(Path.wildcard("docs/adr/0*.md"))
@@ -72,6 +75,7 @@ defmodule MonkeyPilot.MixProject do
   defp groups_for_modules do
     [
       Core: [MonkeyPilot, ~r/^MonkeyPilot\./],
+      Joystick: [~r/^MonkeyPilotWeb\.Joystick/],
       Web: [MonkeyPilotWeb, ~r/^MonkeyPilotWeb/]
     ]
   end
@@ -123,6 +127,15 @@ defmodule MonkeyPilot.MixProject do
       # code it is sent, so keep it dev-only. See the README.
       {:tidewave, "~> 0.9", only: :dev},
 
+      # Shows each Joystick component on its own page at `/storybook`. The desktop
+      # release does not ship it, so nothing in `lib` may need it in prod. See
+      # `MonkeyPilotWeb.Storybook`.
+      {:phoenix_storybook, "~> 1.5", only: [:dev, :test]},
+      # Phoenix Storybook's Markdown library, held below 0.16. From there it
+      # no longer brings its own parser, so a clean build of Phoenix Storybook
+      # fails. Remove this line once a Phoenix Storybook release handles that.
+      {:mdex, "~> 0.15.4", only: [:dev, :test]},
+
       # For test-driven development: `mix test.watch` reruns tests on save.
       {:mix_test_watch, "~> 1.4", only: [:dev, :test], runtime: false},
 
@@ -162,9 +175,25 @@ defmodule MonkeyPilot.MixProject do
       # https://hexdocs.pm/elixirkit/tauri.html and ADR 0001.
       {:elixirkit, github: "livebook-dev/elixirkit"},
 
+      # The SQLite database inside the data folder. See ADR 0005.
+      {:ecto_sql, "~> 3.15"},
+      {:ecto_sqlite3, "~> 0.27.0"},
+      # Used by itself too, to lock the data folder and to back up its database.
+      {:exqlite, "~> 0.44.0"},
+
+      # Lets a test own what is global in the running app, such as the data
+      # folder. See `MonkeyPilot.ProcessConfig`.
+      {:process_tree, "~> 0.3.0"},
+
+      # Drives the real browser. Only `MonkeyPilot.Browser.Chromium` calls it. The
+      # Hex package named `playwright` is a different library.
+      {:playwright, "~> 1.66.0", hex: :playwright_ex},
+
       # The Phoenix web framework and LiveView, plus dev and test companions.
       {:phoenix, "~> 1.8.19"},
       {:phoenix_html, "~> 4.1"},
+      # Turns a changeset into a form, and a missing record into a 404.
+      {:phoenix_ecto, "~> 4.7"},
       {:phoenix_live_view, "~> 1.2.0"},
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_dashboard, "~> 0.9.1"},
@@ -215,6 +244,13 @@ defmodule MonkeyPilot.MixProject do
     ]
   end
 
+  defp explain_migrations(_args) do
+    Mix.raise("""
+    MonkeyPilot migrates its own database when it starts, after it locks the data \
+    folder and makes a backup. Restart the app to run a new migration.\
+    """)
+  end
+
   # Aliases are shortcuts or tasks specific to the current project.
   # For example, to install project dependencies and perform other setup tasks, run:
   #
@@ -225,12 +261,18 @@ defmodule MonkeyPilot.MixProject do
     [
       setup: ["deps.get", "assets.setup", "assets.build"],
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
-      "assets.build": ["compile", "tailwind monkey_pilot", "esbuild monkey_pilot"],
+      "assets.build": [
+        "compile",
+        "tailwind monkey_pilot",
+        "tailwind storybook",
+        "esbuild monkey_pilot"
+      ],
       "assets.deploy": [
         "tailwind monkey_pilot --minify",
         "esbuild monkey_pilot --minify",
         "phx.digest"
       ],
+      "ecto.migrate": &explain_migrations/1,
       # Mirrors every check CI runs, fastest first, except the pull request
       # title lint. The steps that call actionlint, Betterleaks, and cargo need
       # those tools installed (see the README).

@@ -22,17 +22,47 @@ The list starts small on purpose. It grows from conventions the code actually fo
 
 - **Discard an ignored return with `_ = expr`.** When a call's result does not matter, bind it to `_` so the choice is explicit.
 
-- **Phoenix v1.8 conventions**, such as the `<Layouts.app flash={@flash} ...>` wrapper and the `<.input>` and `<.icon>` components, are in [`AGENTS.md`](AGENTS.md), with the Phoenix usage rules it links.
+- **Phoenix v1.8 conventions**, such as the `<Layouts.app flash={@flash} ...>` wrapper and the `<.icon>` component, are in [`AGENTS.md`](AGENTS.md), with the Phoenix usage rules it links.
+
+## Data
+
+- **Add a migration with `mix ecto.gen.migration <name>`, and restart the app to run it.** MonkeyPilot migrates its own database when it starts, after it locks the data folder and makes a backup. `mix ecto.migrate` refuses to run, because it would skip both.
+
+- **Everything global belongs to a data folder.** That covers the database, files, limits, and PubSub topics. Send messages with `subscribe/1` and `broadcast/2` in `MonkeyPilot.DataFolder`, never with `Phoenix.PubSub`. A long-lived process is given its data folder when it starts, as that module's docs show. When there may be only one of a process in each data folder, name it with `via/2`.
 
 ## Visual language
 
 - **The look of the app** has its rules in [`docs/visual-language/README.md`](docs/visual-language/README.md) and its exact values in `look.css` beside it. Read the README before you build or change UI.
 
+## Joystick
+
+Joystick is the component library in `lib/monkey_pilot_web/joystick/`. Phoenix Storybook shows it at `/storybook` in development.
+
+- **A component goes in one of three tiers.** Elements are the smallest parts and know nothing of the domain. Composites know the domain. Layouts arrange whatever they are given.
+
+- **A component is not done until it has a story** in the same tier under `storybook/`. A test fails when one is missing.
+
+- **The library holds only what the app renders.** A component arrives with the first screen that needs it.
+
+- **An attribute that takes an already formatted value ends in `_display`.**
+
+- **Colors are named by their job.** `joystick.css` takes its values from the visual language's `look.css`, and Tailwind's own palette is turned off. Add a color there with a name for its job, and to the Colors story.
+
+- **There is no npm.** Outside JS and CSS is vendored in `assets/vendor/`.
+
+- **Storybook gets the app's Content-Security-Policy**, which blocks a story with `container: :iframe`. Give a story that needs a certain size a styled `:div` container.
+
 ## Testing
 
 - **Every test module runs `async: true`.** A synchronous test module holds up the suite, because ExUnit runs those one at a time after the asynchronous ones finish. Credo's `Refactor.PassAsyncInTestCases` check requires the option.
 
+- **Each test has its own data folder.** Use `MonkeyPilotWeb.FeatureCase` to drive the screens, which suits most tests, `MonkeyPilotWeb.ConnCase` for a bare request, and `MonkeyPilot.DataCase` for a context's API. Each test gets a real, migrated SQLite database, so there is no Ecto sandbox. To swap another global setting, such as a fake, read it with `MonkeyPilot.ProcessConfig` and `put/2` the fake in the test.
+
 - **Test observable behavior through the narrowest public surface.** Prefer a context's public API over its internal modules. Those tests survive refactors.
+
+- **The real browser has its own suite,** `mix test --only browser`, which `mix precommit` and CI leave out. Every other test gets a fake browser. See [`docs/browser-tests.md`](docs/browser-tests.md) for the changes that need it.
+
+- **A change to what the persona is told, to its tools, or to how the AI tool runs needs a real walk.** The tests use a fake AI tool, so they can't judge it. See [`docs/real-walk.md`](docs/real-walk.md).
 
 - **Coverage is a local tool, not a gate.** See [`docs/testing-coverage.md`](docs/testing-coverage.md).
 

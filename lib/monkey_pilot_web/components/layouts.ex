@@ -15,151 +15,97 @@ defmodule MonkeyPilotWeb.Layouts do
   embed_templates "layouts/*"
 
   @doc """
-  Renders your app layout.
-
-  This function is typically invoked from every template,
-  and it often contains your application menu, sidebar,
-  or similar.
+  Renders the app's frame, with the sidebar on the left and the screen's own
+  content beside it. Every screen starts with it.
 
   ## Examples
 
-      <Layouts.app flash={@flash}>
+      <Layouts.app flash={@flash} target_apps={@target_apps}>
         <h1>Content</h1>
       </Layouts.app>
 
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
 
-  attr :current_scope, :map,
-    default: nil,
-    doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
+  attr :target_apps, :list,
+    required: true,
+    doc: "the target apps, which `MonkeyPilotWeb.Frame` assigns"
 
+  attr :current, :any,
+    default: nil,
+    doc: "the sidebar entry of this screen, as `Joystick.sidebar` takes it"
+
+  attr :ask_first, :boolean,
+    default: false,
+    doc: """
+    whether the sidebar sends the event `leave` with a path as `to`, instead of
+    opening the screen. Use it while the user has something unsaved
+    """
+
+  slot :column, doc: "a second column, between the sidebar and the content"
   slot :inner_block, required: true
 
   @spec app(Socket.assigns()) :: Rendered.t()
   def app(assigns) do
     ~H"""
-    <header class="flex items-center px-4 py-2 sm:px-6 lg:px-8">
-      <div class="flex-1">
-        <a href="/" class="flex-1 flex w-fit items-center gap-2">
-          <img src={~p"/images/logo.svg"} width="36" />
-          <span class="text-sm font-semibold">v{Application.spec(:phoenix, :vsn)}</span>
-        </a>
-      </div>
-      <div class="flex-none">
-        <ul class="flex px-1 space-x-4 items-center">
-          <li>
-            <a href="https://phoenixframework.org/" class="hover:underline">Website</a>
-          </li>
-          <li>
-            <a href="https://github.com/phoenixframework/phoenix" class="hover:underline">GitHub</a>
-          </li>
-          <li>
-            <.theme_toggle />
-          </li>
-          <li>
-            <a href="https://phoenix.hexdocs.pm/overview.html" class="font-semibold hover:underline">
-              Get Started <span aria-hidden="true">&rarr;</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </header>
-
-    <main class="px-4 py-20 sm:px-6 lg:px-8">
-      <div class="mx-auto max-w-2xl space-y-4">
-        {render_slot(@inner_block)}
-      </div>
-    </main>
+    <Joystick.window>
+      <:sidebar>
+        <Joystick.sidebar
+          target_apps={@target_apps}
+          target_app_path={&~p"/target-apps/#{&1.id}"}
+          test_plan_path={&~p"/test-plans/#{&1.id}"}
+          new_test_plan_path={&~p"/target-apps/#{&1.id}/test-plans/new"}
+          add_target_app_path={~p"/target-apps/new"}
+          settings_path={~p"/settings"}
+          current={@current}
+          ask_first={@ask_first}
+        />
+      </:sidebar>
+      <:column :if={@column != []}>{render_slot(@column)}</:column>
+      {render_slot(@inner_block)}
+    </Joystick.window>
 
     <.flash_group flash={@flash} />
     """
   end
 
   @doc """
-  Shows the flash group with standard titles and content.
+  Shows the flash messages, and says so when the page loses its connection.
 
   ## Examples
 
       <.flash_group flash={@flash} />
   """
   attr :flash, :map, required: true, doc: "the map of flash messages"
-  attr :id, :string, default: "flash-group", doc: "the optional id of flash container"
 
   @spec flash_group(Socket.assigns()) :: Rendered.t()
   def flash_group(assigns) do
     ~H"""
-    <div id={@id} aria-live="polite">
-      <.flash kind={:info} flash={@flash} />
-      <.flash kind={:error} flash={@flash} />
+    <div id="flash-group" aria-live="polite" class="fixed top-4 right-4 z-50 grid w-96 gap-3">
+      <Joystick.flash kind={:info} flash={@flash} />
+      <Joystick.flash kind={:error} flash={@flash} />
 
-      <.flash
+      <Joystick.flash
         id="client-error"
         kind={:error}
-        title={gettext("We can't find the internet")}
-        phx-disconnected={
-          show(".phx-client-error #client-error")
-          |> JS.remove_attribute("hidden", to: ".phx-client-error #client-error")
-        }
-        phx-connected={hide("#client-error") |> JS.set_attribute({"hidden", ""})}
+        title={gettext("Lost the connection to MonkeyPilot")}
+        phx-disconnected={JS.remove_attribute("hidden", to: ".phx-client-error #client-error")}
+        phx-connected={JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
-      </.flash>
+        {gettext("Trying to reconnect")}
+      </Joystick.flash>
 
-      <.flash
+      <Joystick.flash
         id="server-error"
         kind={:error}
         title={gettext("Something went wrong!")}
-        phx-disconnected={
-          show(".phx-server-error #server-error")
-          |> JS.remove_attribute("hidden", to: ".phx-server-error #server-error")
-        }
-        phx-connected={hide("#server-error") |> JS.set_attribute({"hidden", ""})}
+        phx-disconnected={JS.remove_attribute("hidden", to: ".phx-server-error #server-error")}
+        phx-connected={JS.set_attribute({"hidden", ""})}
         hidden
       >
-        {gettext("Attempting to reconnect")}
-        <.icon name="hero-arrow-path" class="ml-1 size-3 motion-safe:animate-spin" />
-      </.flash>
-    </div>
-    """
-  end
-
-  @doc """
-  Renders the system, light, and dark theme toggle.
-
-  See <head> in root.html.heex which applies the theme before page load.
-  """
-  @spec theme_toggle(Socket.assigns()) :: Rendered.t()
-  def theme_toggle(assigns) do
-    ~H"""
-    <div class="relative flex flex-row items-center border rounded-full">
-      <div class="absolute w-1/3 h-full rounded-full bg-current/20 left-0 [[data-theme=light]_&]:left-1/3 [[data-theme=dark]_&]:left-2/3 [[data-theme-source=system]_&]:!left-0 transition-[left]" />
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="system"
-      >
-        <.icon name="hero-computer-desktop-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="light"
-      >
-        <.icon name="hero-sun-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
-
-      <button
-        class="flex p-2 cursor-pointer w-1/3"
-        phx-click={JS.dispatch("phx:set-theme")}
-        data-phx-theme="dark"
-      >
-        <.icon name="hero-moon-micro" class="size-4 opacity-75 hover:opacity-100" />
-      </button>
+        {gettext("Trying to reconnect")}
+      </Joystick.flash>
     </div>
     """
   end

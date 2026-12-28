@@ -8,6 +8,10 @@
 // stylesheet does not load, or when a LiveView does not connect. A picture of a
 // half-loaded page looks like a bug in the page itself. It does not look inside
 // frames from another site.
+//
+// It only mentions a stylesheet from another site that the page's own
+// Content-Security-Policy blocks, because nobody ever sees the page with it.
+// Every Storybook page has one, for a web font.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -254,6 +258,11 @@ async function screenshot() {
     if (method === "Network.loadingFailed" && !kept) {
       const { loaderId, from } = requests.get(params.requestId) ?? {};
       const reason = params.blockedReason ?? params.errorText;
+      const outside = from && new URL(from).origin !== new URL(url).origin;
+      if (params.type === "Stylesheet" && reason === "csp" && outside) {
+        console.error(`Note: the page's own policy blocks ${from}.`);
+        return;
+      }
       report(params.requestId, loaderId, `${from} did not load: ${reason}.`);
     }
   });

@@ -1,4 +1,4 @@
-MonkeyPilot is an open source QA tool for small teams without a tester. Automated test personas walk a web or mobile app before each release, following plain-English test plans that live in the app's repo. Each run captures screenshots, recordings, and bug reports that cite the app's code, and the runs build an archive of how the app changes from release to release. MonkeyPilot is built with Elixir and Phoenix LiveView, and it ships first as a desktop app in a Tauri shell. The app module is `MonkeyPilot` and the web module is `MonkeyPilotWeb`.
+MonkeyPilot is an open source QA tool for small teams without a tester. Automated test personas walk a web or mobile app before each release, following plain-English test plans. MonkeyPilot keeps the test plans for now, and moving them into the app's repo is a later goal. Each run captures screenshots, recordings, and bug reports that cite the app's code, and the runs build an archive of how the app changes from release to release. MonkeyPilot is built with Elixir and Phoenix LiveView, and it ships first as a desktop app in a Tauri shell. The app module is `MonkeyPilot` and the web module is `MonkeyPilotWeb`.
 
 ## Project guidelines
 
@@ -27,24 +27,19 @@ The Tidewave MCP server connects you to the running dev app. Prefer it to guessi
 - `get_logs` reads the app's logs. Use it after a request misbehaves
 - `get_docs` and `get_source_location` look up docs and source for the exact dependency versions this project uses
 
-Every call needs the `port` of the running app. Use the `PORT` set in the shell that started the server. Without one, use the `PORT` in `.env.worktree` at the project root. The worktrunk hooks in zorn/dotfiles write that file in each git worktree. Without either, use 4000. Another worktree or app may be running on that port, so a call that connects can still reach the wrong app. Before you trust any result, run `File.cwd!()` through `project_eval` and check that it returns your own project root. If the path differs, or a call cannot connect, ask for the right port. Do not try others.
+Every call needs the `port` of the running app. Use the `PORT` set in the shell that started the server. Without one, use the `PORT` in `.env.worktree` at the project root. The worktrunk hooks in zorn/dotfiles write that file in each git worktree. Without either, use 4140. Another worktree or app may be running on that port, so a call that connects can still reach the wrong app. Before you trust any result, run `File.cwd!()` through `project_eval` and check that it returns your own project root. If the path differs, or a call cannot connect, ask for the right port. Do not try others.
 
 ### Taking a screenshot
 
-`bin/screenshot <url> <output.png> [width] [height]` saves a picture of a page from the running app, and it fails when the page, a frame in it, or a stylesheet does not load, or when a LiveView does not connect. Use it to check how a change looks, instead of writing a browser script. Save the picture outside the repo.
+`bin/screenshot <url> <output.png> [width] [height]` saves a picture of a page from the running app, and it fails when the page, a frame in it, or a stylesheet does not load, or when a LiveView does not connect. Use it to check how a change looks, instead of writing a browser script. A component is on its own page under `/storybook`, such as `/storybook/elements/button`. Save the picture outside the repo.
 
 ### Phoenix v1.8 guidelines
 
 - **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
 - The `MyAppWeb.Layouts` module is aliased in the `my_app_web.ex` file, so you can use it without needing to alias it again
-- Anytime you run into errors with no `current_scope` assign:
-  - You failed to follow the Authenticated Routes guidelines, or you failed to pass `current_scope` to `<Layouts.app>`
-  - **Always** fix the `current_scope` error by moving your routes to the proper `live_session` and ensure you pass `current_scope` as needed
 - Phoenix v1.8 moved the `<.flash_group>` component to the `Layouts` module. You are **forbidden** from calling `<.flash_group>` outside of the `layouts.ex` module
-- Out of the box, `core_components.ex` imports an `<.icon name="hero-x-mark" class="w-5 h-5"/>` component for hero icons. **Always** use the `<.icon>` component for icons, **never** use `Heroicons` modules or similar
-- **Always** use the imported `<.input>` component for form inputs from `core_components.ex` when available. `<.input>` is imported and using it will save steps and prevent errors
-- If you override the default input classes (`<.input class="myclass px-2 py-1 rounded-lg">)`) class with your own values, no default classes are inherited, so your
-custom classes must fully style the input
+- `core_components.ex` imports an `<.icon name="hero-x-mark" class="w-5 h-5"/>` component for hero icons. **Always** use the `<.icon>` component for icons, **never** use `Heroicons` modules or similar
+- **Build every screen from Joystick**, the app's component library, such as `<Joystick.field>` for a form input and `<Joystick.button>` for a button. See [Joystick](CODING_STANDARDS.md#joystick) before you add or change a component
 
 ### JS and CSS guidelines
 
@@ -88,6 +83,12 @@ _A code generation and project patching framework_
 
 [igniter usage rules](deps/igniter/usage-rules.md)
 <!-- igniter-end -->
+<!-- mdex-start -->
+## mdex usage
+_Fast and extensible Markdown for Elixir_
+
+[mdex usage rules](deps/mdex/usage-rules.md)
+<!-- mdex-end -->
 <!-- phoenix:ecto-start -->
 ## phoenix:ecto usage
 [phoenix:ecto usage rules](deps/phoenix/usage-rules/ecto.md)
@@ -108,6 +109,12 @@ _A code generation and project patching framework_
 ## phoenix:phoenix usage
 [phoenix:phoenix usage rules](deps/phoenix/usage-rules/phoenix.md)
 <!-- phoenix:phoenix-end -->
+<!-- playwright-start -->
+## playwright usage
+_Elixir client for Playwright: a port of the official JavaScript client._
+
+[playwright usage rules](deps/playwright/usage-rules.md)
+<!-- playwright-end -->
 <!-- sobelow-start -->
 ## sobelow usage
 _Security-focused static analysis for Elixir & the Phoenix framework_

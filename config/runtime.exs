@@ -20,6 +20,13 @@ if System.get_env("PHX_SERVER") do
   config :monkey_pilot, MonkeyPilotWeb.Endpoint, server: true
 end
 
+# A copy run from source keeps its data in its checkout. A release has none, and
+# its start script always sets `RELEASE_NAME`. This is decided here and not when
+# the app compiles, because a new worktree starts with a copy of `_build`.
+if !System.get_env("RELEASE_NAME") do
+  config :monkey_pilot, :checkout, Path.expand("..", __DIR__)
+end
+
 # A git worktree made with worktrunk gets its own port, so several copies of the
 # app can run at once. The hooks in github.com/zorn/dotfiles write it to
 # `.env.worktree`. The primary checkout has no such file.
@@ -36,7 +43,7 @@ worktree_port =
 shell_port = if System.get_env("PORT") != "", do: System.get_env("PORT")
 
 config :monkey_pilot, MonkeyPilotWeb.Endpoint,
-  http: [port: String.to_integer(shell_port || worktree_port || "4000")]
+  http: [port: String.to_integer(shell_port || worktree_port || "4140")]
 
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
@@ -50,7 +57,9 @@ if config_env() == :dev do
         ~r"priv/gettext/.*\.po$"E,
         # Router, Controllers, LiveViews and LiveComponents
         ~r"lib/monkey_pilot_web/router\.ex$"E,
-        ~r"lib/monkey_pilot_web/(controllers|live|components)/.*\.(ex|heex)$"E
+        ~r"lib/monkey_pilot_web/(controllers|live|components|joystick)/.*\.(ex|heex)$"E,
+        # Stories
+        ~r"storybook/.*\.exs$"E
       ]
     ]
 end

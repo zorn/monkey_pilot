@@ -1,5 +1,9 @@
+# credo:disable-for-this-file Credo.Check.Refactor.ModuleDependencies
+# A router names every screen and controller.
 defmodule MonkeyPilotWeb.Router do
   use MonkeyPilotWeb, :router
+
+  import MonkeyPilotWeb.Storybook.Routes
 
   pipeline :browser do
     plug :accepts, ["html"]
@@ -15,11 +19,11 @@ defmodule MonkeyPilotWeb.Router do
     # - `font-src` allows `data:` URLs because LiveDashboard's CSS embeds its
     #   font as one.
     # - `style-src` allows `'unsafe-inline'` for the inline styles that
-    #   LiveDashboard and the generated components set.
+    #   LiveDashboard and Phoenix Storybook set.
     #
-    # `put_csp_nonce` below adds a per-request nonce to `script-src`, so the
-    # inline theme `<script>` in the root layout runs without opening
-    # `script-src` to `'unsafe-inline'`. The full policy stays a literal here,
+    # `put_csp_nonce` below adds a per-request nonce to `script-src`, so
+    # LiveDashboard's inline `<script>` runs without opening `script-src` to
+    # `'unsafe-inline'`. The full policy stays a literal here,
     # because Sobelow's `Config.CSP` check reads it statically.
     #
     # https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP
@@ -35,7 +39,11 @@ defmodule MonkeyPilotWeb.Router do
     plug :accepts, ["json"]
   end
 
-  # Generates a per-request nonce, assigns it to the conn so the root layout can
+  pipeline :captures do
+    plug :put_secure_browser_headers, %{"content-security-policy" => "default-src 'none'"}
+  end
+
+  # Generates a per-request nonce, assigns it to the conn so LiveDashboard can
   # stamp it onto its inline `<script>`, and splices it into the `script-src`
   # directive of the CSP header set by `put_secure_browser_headers`.
   defp put_csp_nonce(conn, _opts) do
@@ -51,8 +59,27 @@ defmodule MonkeyPilotWeb.Router do
   scope "/", MonkeyPilotWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    # Every screen goes in here, because the frame needs its data.
+    live_session :default, on_mount: MonkeyPilotWeb.Frame do
+      live "/", HomeLive
+      live "/settings", SettingsLive
+      live "/settings/ai-tool", AiToolLive
+      live "/target-apps/new", AddTargetAppLive
+      live "/target-apps/:id", TargetAppLive
+      live "/target-apps/:target_app_id/test-plans/new", NewTestPlanLive
+      live "/test-plans/:id", TestPlanLive
+      live "/test-plans/:id/runs/new", StartTestRunLive
+      live "/test-runs/:id", TestRunLive
+    end
   end
+
+  scope "/captures", MonkeyPilotWeb do
+    pipe_through :captures
+
+    get "/:owner/:name", CaptureController, :show
+  end
+
+  storybook_routes()
 
   # Other scopes may use custom stacks.
   # scope "/api", MonkeyPilotWeb do
