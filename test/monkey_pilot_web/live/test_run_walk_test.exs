@@ -6,10 +6,12 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
   alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.FakeBrowser
   alias MonkeyPilot.ProcessConfig
+  alias MonkeyPilot.Repo
   alias MonkeyPilot.StandInApp
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
   alias MonkeyPilot.TestRuns
+  alias MonkeyPilot.TestRuns.TestRun
 
   # Real commands run, and the computer can be busy.
   @wait [timeout: 15_000]
@@ -106,16 +108,32 @@ defmodule MonkeyPilotWeb.TestRunWalkTest do
     |> assert_has("nav a", text: "Add a to-do 1 of 3 not met, 1 of 3 not reached, 2 bugs")
   end
 
-  test "a run works when captures of another run with its number are left",
+  test "a run that gets the number of an earlier run leaves its captures alone",
        ~M{conn, test_plan} do
     # As after the user went back to an older copy of the database.
-    {:ok, path} = Captures.save("1", "001-before.png", "from the other run")
+    calls = [result(1, "met"), result(2, "met"), result(3, "met"), {"finish_run", %{}}]
+    conn |> run(test_plan, calls) |> assert_has("h1", text: "No bugs", timeout: 15_000)
+    [%{id: id, capture_owner: earlier} = run] = Repo.all(TestRun)
+    path = "captures/#{earlier}/001-before.png"
+    {:ok, _path} = Captures.save(earlier, "kept.png", "from the earlier run")
+    Repo.delete!(run)
+    Repo.query!("DELETE FROM deleted_captures")
+    Repo.query!("UPDATE sqlite_sequence SET seq = 0 WHERE name = 'test_runs'")
 
     conn
-    |> run(test_plan, [result(1, "met"), result(2, "met"), result(3, "met"), {"finish_run", %{}}])
+    |> run(test_plan, calls)
     |> assert_has("h1", text: "No bugs", timeout: 15_000)
 
+    assert [%{id: ^id} = again] = Repo.all(TestRun)
+    assert again.capture_owner != earlier
     assert Captures.read(path) == {:ok, FakeBrowser.image()}
+    assert Captures.read("captures/#{earlier}/kept.png") == {:ok, "from the earlier run"}
+    assert Captures.read("captures/#{again.capture_owner}/001-before.png") != :error
+
+    # Deleting the later run does not touch them either.
+    :ok = TestRuns.delete_test_plan(test_plan)
+    assert Captures.read("captures/#{again.capture_owner}/001-before.png") == :error
+    assert Captures.read("captures/#{earlier}/kept.png") == {:ok, "from the earlier run"}
   end
 
   test "a bug has the screenshots of the view that shows it, even when it is reported late",

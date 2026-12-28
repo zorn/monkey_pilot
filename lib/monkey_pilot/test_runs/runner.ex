@@ -21,7 +21,6 @@ defmodule MonkeyPilot.TestRuns.Runner do
   alias Ecto.Changeset
   alias MonkeyPilot.AiTool
   alias MonkeyPilot.Browser
-  alias MonkeyPilot.Captures
   alias MonkeyPilot.DataFolder
   alias MonkeyPilot.ProcessConfig
   alias MonkeyPilot.Repo
@@ -180,12 +179,7 @@ defmodule MonkeyPilot.TestRuns.Runner do
   end
 
   defp open_browser(%{target_app: %{url: url}} = state) do
-    owner = TestRuns.capture_owner(state.run.id)
-
-    # After the user went back to an older copy of the database, the numbers of test runs
-    # repeat, and another run's captures can be there.
-    with :ok <- Captures.set_aside(owner),
-         {:ok, browser} <- Browser.open(url, owner),
+    with {:ok, browser} <- Browser.open(url, state.run.capture_owner),
          state = %{state | browser: browser},
          {:navigate, state, {:ok, opening}} <- {:navigate, state, Browser.navigate(browser, url)} do
       state |> save_steps(Step.update(state.run.steps, open_browser: :done)) |> walk(opening)
@@ -468,14 +462,14 @@ defmodule MonkeyPilot.TestRuns.Runner do
 
       # It was deleted. `stop_if_deleted/0` is about to come, unless this was the end.
       {:error, _changeset} ->
-        :ok = TestRuns.delete_captures([state.run.id])
+        :ok = TestRuns.delete_captures([state.run.capture_owner])
         state
     end
   end
 
   defp clean_up_deleted(state) do
     state = release(state)
-    :ok = TestRuns.delete_captures([state.run.id])
+    :ok = TestRuns.delete_captures([state.run.capture_owner])
     # Ended, as far as `terminate/2` is concerned.
     %{state | run: %{state.run | ended_at: DateTime.utc_now(:second)}}
   end

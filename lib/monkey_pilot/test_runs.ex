@@ -327,25 +327,22 @@ defmodule MonkeyPilot.TestRuns do
 
   # A test run that starts after the list is read deletes its own captures.
   defp delete_with_runs(owner, delete) do
-    ids = Repo.all(from run in runs_of(owner), select: run.id)
+    captures = Repo.all(from run in runs_of(owner), select: run.capture_owner)
     :ok = delete.(owner)
     :ok = Runner.stop_if_deleted()
-    :ok = delete_captures(ids)
+    :ok = delete_captures(captures)
     broadcast()
   end
 
   @doc false
-  @spec delete_captures([integer()]) :: :ok
-  def delete_captures(ids) do
-    _ =
-      for id <- ids, {:error, message} <- [Captures.delete(capture_owner(id))] do
-        Logger.warning(message)
+  @spec delete_captures([Captures.owner()]) :: :ok
+  def delete_captures(owners) do
+    Enum.each(owners, fn owner ->
+      case Captures.delete(owner) do
+        :ok -> Repo.delete_all(from d in "deleted_captures", where: d.owner == ^owner)
+        # The next launch tries again.
+        {:error, message} -> Logger.warning(message)
       end
-
-    :ok
+    end)
   end
-
-  @doc "The owner of a test run's captures, as `MonkeyPilot.Captures` takes it."
-  @spec capture_owner(integer()) :: Captures.owner()
-  def capture_owner(id), do: Integer.to_string(id)
 end

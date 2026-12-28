@@ -2,8 +2,8 @@ defmodule MonkeyPilot.Captures do
   @moduledoc """
   The files that a test run captures, such as screenshots.
 
-  This is the only code that reads, writes, moves, or deletes them. A capture
-  belongs to an owner, which is the id of its test run, and lives in the caller's
+  This is the only code that reads, writes, or deletes them. A capture
+  belongs to an owner, which its test run names, and lives in the caller's
   data folder under `captures/<owner>/<name>`. That relative path is what the
   database stores, and `/` in front of it makes the URL that serves the capture.
   See [ADR 0005](0005-one-data-folder.md).
@@ -22,7 +22,7 @@ defmodule MonkeyPilot.Captures do
   @owner ~r/\A[A-Za-z0-9_-]+\z/
   @name ~r/\A[A-Za-z0-9_-]+\.png\z/
 
-  @typedoc "Whose captures these are: the id of a test run."
+  @typedoc "Whose captures these are: the `capture_owner` of a test run."
   @type owner() :: String.t()
 
   @typedoc "A path relative to the data folder, such as `captures/12/001-before.png`."
@@ -66,39 +66,6 @@ defmodule MonkeyPilot.Captures do
       {:ok, file}
     else
       _error -> :error
-    end
-  end
-
-  @doc "Lists the owners that have a folder of captures. It leaves out links."
-  @spec owners() :: [owner()]
-  def owners do
-    captures = Path.join(DataFolder.current().path, @folder)
-
-    with :directory <- type(captures),
-         {:ok, names} <- File.ls(captures) do
-      Enum.filter(names, &(&1 =~ @owner and type(Path.join(captures, &1)) == :directory))
-    else
-      _none -> []
-    end
-  end
-
-  @doc """
-  Makes room for the captures of a new `owner`. Any that it has already are kept in a
-  folder of another name, next to it.
-  """
-  @spec set_aside(owner()) :: :ok | {:error, String.t()}
-  # sobelow_skip ["Traversal.FileModule"]
-  def set_aside(owner) do
-    aside = "#{owner}-#{System.os_time(:microsecond)}"
-
-    with {:ok, folder} <- owner_folder(owner),
-         {:ok, aside} <- owner_folder(aside),
-         :ok <- File.rename(folder, aside) do
-      :ok
-    else
-      :error -> {:error, "#{inspect(owner)} is not an owner of captures."}
-      {:error, :enoent} -> :ok
-      {:error, reason} -> {:error, "Can't move #{owner}: #{:file.format_error(reason)}."}
     end
   end
 

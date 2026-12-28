@@ -88,7 +88,7 @@ defmodule MonkeyPilot.TestRunsTest do
       kept = insert_run(test_plan)
       deleted = insert_run(test_plan)
       Repo.delete!(deleted)
-      for run <- [kept, deleted], do: save_capture("#{run.id}")
+      for run <- [kept, deleted], do: save_capture(run.capture_owner)
 
       ~M{kept, deleted, captures: Path.join(data_folder.path, "captures")}
     end
@@ -98,47 +98,47 @@ defmodule MonkeyPilot.TestRunsTest do
       :ok = stop_supervised(TestRuns)
       start_supervised!({TestRuns, [data_folder]})
 
-      StandInApp.wait_until(fn -> not File.exists?(Path.join(captures, "#{deleted.id}")) end)
-      assert {:ok, "x"} = Captures.read("captures/#{kept.id}/001.png")
+      folder = Path.join(captures, deleted.capture_owner)
+      StandInApp.wait_until(fn -> not File.exists?(folder) end)
+      assert {:ok, "x"} = Captures.read("captures/#{kept.capture_owner}/001.png")
     end
 
-    test "are the only thing that is deleted", ~M{deleted, captures, tmp_dir} do
-      # An id that this database never gave out belongs to a newer copy of it.
-      never_given = "#{deleted.id + 1}"
-      others = [never_given, "0", "-1", "0#{deleted.id}", "#{deleted.id}-copy", "notes"]
+    test "are the only thing that is deleted", ~M{deleted, captures} do
+      # A folder that this database doesn't know can belong to another copy of it.
+      others = ["#{deleted.id}", "#{deleted.capture_owner}-copy", Ecto.UUID.generate(), "notes"]
       Enum.each(others, &save_capture/1)
       File.write!(Path.join(captures, "a file"), "")
 
       assert LeftoverCaptures.delete_all() == :ok
 
-      refute File.exists?(Path.join(captures, "#{deleted.id}"))
+      refute File.exists?(Path.join(captures, deleted.capture_owner))
       for name <- others, do: assert({:ok, "x"} = Captures.read("captures/#{name}/001.png"))
       assert File.exists?(Path.join(captures, "a file"))
-
-      # A link is left alone, and so is what it leads to.
-      elsewhere = Path.join(tmp_dir, "elsewhere")
-      File.mkdir!(elsewhere)
-      File.write!(Path.join(elsewhere, "001.png"), "x")
-      File.ln_s!(elsewhere, Path.join(captures, "#{deleted.id}"))
-
-      assert LeftoverCaptures.delete_all() == :ok
-      assert File.exists?(Path.join([captures, "#{deleted.id}", "001.png"]))
     end
 
-    test "are not looked for behind a link", ~M{deleted, captures, tmp_dir} do
-      elsewhere = Path.join(tmp_dir, "elsewhere")
-      File.rename!(captures, elsewhere)
-      File.ln_s!(elsewhere, captures)
+    test "are deleted once, so a folder of that name can come back", ~M{deleted} do
+      assert LeftoverCaptures.delete_all() == :ok
+      save_capture(deleted.capture_owner)
 
       assert LeftoverCaptures.delete_all() == :ok
-      assert File.exists?(Path.join([elsewhere, "#{deleted.id}", "001.png"]))
+      assert {:ok, "x"} = Captures.read("captures/#{deleted.capture_owner}/001.png")
     end
 
-    test "stay when the test runs can't be read", ~M{deleted, captures} do
-      Repo.query!("ALTER TABLE test_runs RENAME TO elsewhere")
+    test "keep what a link in their place leads to", ~M{deleted, captures, tmp_dir} do
+      elsewhere = Path.join(tmp_dir, "elsewhere")
+      File.rename!(Path.join(captures, deleted.capture_owner), elsewhere)
+      File.ln_s!(elsewhere, Path.join(captures, deleted.capture_owner))
+
+      assert LeftoverCaptures.delete_all() == :ok
+      assert File.exists?(Path.join(elsewhere, "001.png"))
+    end
+
+    test "stay when the list of them can't be read", ~M{deleted, captures} do
+      Repo.query!("DROP TRIGGER keep_capture_owner")
+      Repo.query!("ALTER TABLE deleted_captures RENAME TO elsewhere")
 
       assert_raise Exqlite.Error, &LeftoverCaptures.delete_all/0
-      assert File.exists?(Path.join(captures, "#{deleted.id}"))
+      assert File.exists?(Path.join(captures, deleted.capture_owner))
     end
   end
 

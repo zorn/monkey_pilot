@@ -6,10 +6,12 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
   alias MonkeyPilot.FakeAiTool
   alias MonkeyPilot.FakeBrowser
   alias MonkeyPilot.GitRepo
+  alias MonkeyPilot.Repo
   alias MonkeyPilot.StandInApp
   alias MonkeyPilot.TargetApps
   alias MonkeyPilot.TestPlans
   alias MonkeyPilot.TestRuns
+  alias MonkeyPilot.TestRuns.TestRun
 
   # Real commands run, and the computer can be busy.
   @wait [timeout: 15_000]
@@ -28,6 +30,12 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
   defp change(target_app, attrs) do
     {:ok, _target_app} = TargetApps.update_target_app(target_app, attrs)
     :ok
+  end
+
+  # The URL of the last screenshot of the test run at `path`.
+  defp capture(path) do
+    run = Repo.get!(TestRun, Path.basename(path))
+    "/captures/#{run.capture_owner}/001-after.png"
   end
 
   # Presses Run and confirms.
@@ -452,7 +460,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
       session = conn |> run(test_plan) |> assert_has("h1", [text: @report] ++ @wait)
 
       path = PhoenixTest.Driver.current_path(session)
-      capture = "/captures/#{Path.basename(path)}/001-after.png"
+      capture = capture(path)
       assert get(conn, capture).status == 200
 
       session
@@ -474,8 +482,7 @@ defmodule MonkeyPilotWeb.TestRunLiveTest do
          ~M{conn, target_app, test_plan} do
       session = conn |> run(test_plan, "v1") |> assert_has("h1", [text: @report] ++ @wait)
 
-      capture =
-        "/captures/#{Path.basename(PhoenixTest.Driver.current_path(session))}/001-after.png"
+      capture = session |> PhoenixTest.Driver.current_path() |> capture()
 
       assert get(conn, capture).status == 200
 

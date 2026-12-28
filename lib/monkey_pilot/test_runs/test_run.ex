@@ -89,6 +89,7 @@ defmodule MonkeyPilot.TestRuns.TestRun do
           expected_results: [ExpectedResult.t()] | Ecto.Association.NotLoaded.t(),
           findings: [Finding.t()] | Ecto.Association.NotLoaded.t(),
           test_plan_text: String.t() | nil,
+          capture_owner: String.t() | nil,
           label: String.t() | nil,
           release_at_start: Release.t() | nil,
           release_at_end: Release.t() | nil,
@@ -114,6 +115,10 @@ defmodule MonkeyPilot.TestRuns.TestRun do
 
   schema "test_runs" do
     field :test_plan_text, :string
+
+    # Not the id, because ids repeat after the user goes back to an older copy of the
+    # database, and the captures of both copies share a folder.
+    field :capture_owner, :string, autogenerate: {Ecto.UUID, :generate, []}
     field :label, :string
     field :state, Ecto.Enum, values: [:getting_ready, :running, :finished, :stopped, :failed]
 
