@@ -5,7 +5,7 @@ defmodule MonkeyPilot.TestRuns.PlanOutline do
   A step is a heading that starts with a number, such as `## 1. Save a draft`. A plan
   without any uses its numbered list instead. An expected result is a line that starts
   with "Expect:" or "Expected:", bold or not, in the step above it. Both are counted
-  from 1, whatever numbers the user wrote.
+  from 1, whatever numbers the user wrote. A code block has neither.
 
   The user writes the plan by hand, so a plan may have neither.
   """
@@ -16,6 +16,9 @@ defmodule MonkeyPilot.TestRuns.PlanOutline do
 
   # Anything else goes on with the line above it, as in Markdown.
   @new_block ~r/^\s*(?:$|[-*+][ \t]|\d+[.)][ \t]|#|>|```)/
+
+  # The start of a code block, which can be in a list.
+  @fence ~r/^\s*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}(?=[^`]*$)|~{3,})/
 
   @type step() :: %{number: pos_integer(), title: String.t()}
   @type expected_result() :: %{
@@ -28,7 +31,7 @@ defmodule MonkeyPilot.TestRuns.PlanOutline do
   @doc "Returns the steps and the expected results of the test plan `text`, in order."
   @spec parse(String.t()) :: t()
   def parse(text) do
-    lines = String.split(text, ~r/\r?\n/)
+    lines = text |> String.split(~r/\r?\n/) |> without_code()
     step = if Enum.any?(lines, &(&1 =~ @heading)), do: @heading, else: @list_item
 
     outline =
@@ -38,6 +41,26 @@ defmodule MonkeyPilot.TestRuns.PlanOutline do
       steps: Enum.reverse(outline.steps),
       expected_results: Enum.reverse(outline.expected_results)
     }
+  end
+
+  # Leaves a blank line for each line of a code block.
+  defp without_code(lines) do
+    {lines, _fence} =
+      Enum.map_reduce(lines, nil, fn line, fence ->
+        cond do
+          fence -> {"", if(closes?(line, fence), do: nil, else: fence)}
+          match = Regex.run(@fence, line) -> {"", Enum.at(match, 1)}
+          true -> {line, nil}
+        end
+      end)
+
+    lines
+  end
+
+  # A fence of the same characters, at least as long, with nothing after it.
+  defp closes?(line, fence) do
+    line = String.trim(line)
+    String.starts_with?(line, fence) and String.trim(line, String.first(fence)) == ""
   end
 
   defp read(line, outline, step) do

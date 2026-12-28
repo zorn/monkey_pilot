@@ -95,6 +95,37 @@ defmodule MonkeyPilot.TestRuns.PlanOutlineTest do
              {["Save"], [{1, "it is saved, and the list shows it."}, {1, "a message says so."}]}
   end
 
+  test "an example in a code block is neither a step nor an expected result" do
+    for {open, close} <- [
+          {"```", "```"},
+          {"```markdown", "````"},
+          {"~~~", "~~~"},
+          {"  ```", "  ```"}
+        ] do
+      text = """
+      ## 1. Save
+      - Expect: it is saved,
+      #{open}
+      ## 2. Example
+      - **Expect:** an example.
+      ~~
+      #{close}
+      - Expect: a message says so.
+      """
+
+      assert outline(text) == {["Save"], [{1, "it is saved,"}, {1, "a message says so."}]}
+    end
+  end
+
+  test "a code block ends only at a fence like its own, or at the end of the plan" do
+    text = "1. Save\n````\n```\n~~~~\n```` elixir\n2. Example\n````\n2. Close\n```\n3. Example"
+    assert outline(text) == {["Save", "Close"], []}
+  end
+
+  test "code within a line does not start a code block" do
+    assert outline("1. Save\n```a``` is code\n2. Close") == {["Save", "Close"], []}
+  end
+
   test "lines can end as on Windows" do
     assert outline("## 1. Save\r\n- Expect: it is saved,\r\n  and shown.\r\n## 2. Close\r\n") ==
              {["Save", "Close"], [{1, "it is saved, and shown."}]}
